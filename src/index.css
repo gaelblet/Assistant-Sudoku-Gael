@@ -1,0 +1,20 @@
+:root {
+  --bleu: #1e3a8a;
+  --fond: #f4f6f9;
+  --texte: #111827;
+  color-scheme: light;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  color: var(--texte);
+  background: var(--fond);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  min-height: 100dvh;
+  margin: 0;
+}

@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Icône de l'Assistant Sudoku : plateau 9x9, cases du motif en jaune, cibles en vert. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <title>Assistant Sudoku</title>
+  <rect x="8" y="8" width="240" height="240" rx="44" fill="#1E3A8A"/>
+  <rect x="34" y="34" width="188" height="188" rx="6" fill="#FFFFFF"/>
+  <g>
+    <rect x="54.89" y="117.56" width="20.89" height="20.89" fill="#FEF08A"/>
+    <rect x="75.78" y="117.56" width="20.89" height="20.89" fill="#FEF08A"/>
+    <rect x="96.67" y="117.56" width="20.89" height="20.89" fill="#FEF08A"/>
+    <rect x="138.44" y="117.56" width="20.89" height="20.89" fill="#FEF08A"/>
+    <rect x="159.33" y="117.56" width="20.89" height="20.89" fill="#FEF08A"/>
+    <rect x="180.22" y="117.56" width="20.89" height="20.89" fill="#FEF08A"/>
+    <rect x="117.56" y="117.56" width="20.89" height="20.89" fill="#BBF7D0"/>
+    <rect x="117.56" y="54.89" width="20.89" height="20.89" fill="#BBF7D0"/>
+    <rect x="117.56" y="180.22" width="20.89" height="20.89" fill="#BBF7D0"/>
+  </g>
+  <g stroke="#CBD5E1" stroke-width="1.2">
+    <line x1="54.89" y1="34" x2="54.89" y2="222"/>
+    <line x1="75.78" y1="34" x2="75.78" y2="222"/>
+    <line x1="117.56" y1="34" x2="117.56" y2="222"/>
+    <line x1="138.44" y1="34" x2="138.44" y2="222"/>
+    <line x1="180.22" y1="34" x2="180.22" y2="222"/>
+    <line x1="201.11" y1="34" x2="201.11" y2="222"/>
+    <line x1="34" y1="54.89" x2="222" y2="54.89"/>
+    <line x1="34" y1="75.78" x2="222" y2="75.78"/>
+    <line x1="34" y1="117.56" x2="222" y2="117.56"/>
+    <line x1="34" y1="138.44" x2="222" y2="138.44"/>
+    <line x1="34" y1="180.22" x2="222" y2="180.22"/>
+    <line x1="34" y1="201.11" x2="222" y2="201.11"/>
+  </g>
+  <g stroke="#1E293B" stroke-width="3.2" stroke-linecap="square">
+    <line x1="96.67" y1="34" x2="96.67" y2="222"/>
+    <line x1="159.33" y1="34" x2="159.33" y2="222"/>
+    <line x1="34" y1="96.67" x2="222" y2="96.67"/>
+    <line x1="34" y1="159.33" x2="222" y2="159.33"/>
+  </g>
+  <rect x="34" y="34" width="188" height="188" rx="6" fill="none" stroke="#1E293B" stroke-width="3.2"/>
+  <g font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="bold" text-anchor="middle">
+    <text x="44.44" y="51.64" fill="#111827">5</text>
+    <text x="65.33" y="51.64" fill="#111827">3</text>
+    <text x="107.11" y="72.53" fill="#111827">6</text>
+    <text x="86.22" y="93.42" fill="#111827">9</text>
+    <text x="148.89" y="114.31" fill="#1D4ED8">8</text>
+    <text x="128.00" y="135.20" fill="#1D4ED8">7</text>
+    <text x="65.33" y="156.09" fill="#111827">4</text>
+    <text x="169.78" y="176.98" fill="#111827">2</text>
+    <text x="128.00" y="197.87" fill="#1D4ED8">1</text>
+    <text x="211.56" y="218.76" fill="#111827">9</text>
+    <text x="190.67" y="114.31" fill="#111827">3</text>
+    <text x="86.22" y="176.98" fill="#111827">6</text>
+  </g>
+</svg>
