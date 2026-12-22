@@ -34,26 +34,26 @@ Feature: Topologie fixe d'une grille Sudoku 9×9
   Rule: The system shall define exactly 81 cells, 27 houses and correct peer sets for every cell
 
     @nominal
-    Scenario: La grille contient 81 cases réparties en 27 maisons
+    Scenario: REQ-DOM-001-S01 : La grille contient 81 cases réparties en 27 maisons
       Given une topologie de grille 9×9 initialisée
       When j'inspecte les coordonnées et les maisons
       Then la grille contient exactement 81 coordonnées
       And elle contient 9 lignes, 9 colonnes et 9 blocs 3×3
 
     @nominal
-    Scenario: Chaque case centrale possède 20 voisins distincts
+    Scenario: REQ-DOM-001-S02 : Chaque case centrale possède 20 voisins distincts
       Given la case centrale L5C5
       When je demande ses voisins
       Then elle possède exactement 20 voisins distincts et ne s'inclut pas elle-même
 
     @robustesse
-    Scenario: Une coordonnée hors limites lève une ValueError
+    Scenario: REQ-DOM-001-S03 : Une coordonnée hors limites lève une ValueError
       Given les indices (9, 0), (0, 9) ou (-1, 0)
       When j'instancie un Coord avec ces valeurs
       Then une ValueError est levée
 
     @limite
-    Scenario: BoardTopology est un singleton
+    Scenario: REQ-DOM-001-S04 : BoardTopology est un singleton
       When j'appelle BoardTopology.default() deux fois
       Then les deux références pointent vers le même objet
 
@@ -71,13 +71,13 @@ Feature: État mutable d'une case (valeur, candidats, exclusions)
   Rule: The system shall propagate value placement to peers when cleanup_peers is True
 
     @nominal
-    Scenario: Poser un chiffre retire ce candidat chez tous les voisins
+    Scenario: REQ-DOM-002-S01 : Poser un chiffre retire ce candidat chez tous les voisins
       Given le candidat 5 présent en L1C1, L1C5, L5C1 et L2C2
       When je pose la valeur 5 en L1C1 avec cleanup_peers=True
       Then 5 n'est plus candidat en L1C5, L5C1 et L2C2
 
     @limite
-    Scenario: Poser sans cleanup laisse les candidats voisins intacts
+    Scenario: REQ-DOM-002-S02 : Poser sans cleanup laisse les candidats voisins intacts
       Given le candidat 7 présent en L1C5
       When je pose 7 en L1C1 avec cleanup_peers=False
       Then 7 reste candidat en L1C5
@@ -85,7 +85,7 @@ Feature: État mutable d'une case (valeur, candidats, exclusions)
   Rule: The system shall respect manual exclusions and not repopulate them
 
     @nominal
-    Scenario: Un candidat exclu n'est pas réintroduit par populate
+    Scenario: REQ-DOM-002-S03 : Un candidat exclu n'est pas réintroduit par populate
       Given le candidat 4 retiré de L1C1 avec record_exclusion=True
       When je lance populate_candidates_for_digit(4)
       Then 4 n'est pas présent dans les candidats de L1C1
@@ -94,7 +94,7 @@ Feature: État mutable d'une case (valeur, candidats, exclusions)
   Rule: The system shall compute allowed digits from peer values
 
     @nominal
-    Scenario: allowed_digits exclut les chiffres posés chez les voisins
+    Scenario: REQ-DOM-002-S04 : allowed_digits exclut les chiffres posés chez les voisins
       Given 1 posé en L1C2, 2 posé en L2C1, 3 posé en L2C2
       When je demande les chiffres autorisés en L1C1
       Then {1, 2, 3} sont absents du résultat et {4..9} sont présents
@@ -113,14 +113,14 @@ Feature: Capture et restauration immuable de l'état de la grille
   Rule: The board shall restore a snapshot exactly, including candidates and exclusions
 
     @nominal
-    Scenario: La restauration reproduit valeurs, candidats et exclusions
+    Scenario: REQ-DOM-003-S01 : La restauration reproduit valeurs, candidats et exclusions
       Given une grille avec 5 donné en L1C1, le candidat 7 en L1C2 et 7 exclu en L1C3
       When je prends un snapshot puis modifie la grille
       And je restaure le snapshot
       Then L1C1 vaut 5 (given), L1C2 a le candidat 7, L1C3 a 7 dans ses exclusions
 
     @robustesse
-    Scenario: Restaurer un snapshot de mauvaise taille lève une ValueError
+    Scenario: REQ-DOM-003-S02 : Restaurer un snapshot de mauvaise taille lève une ValueError
       Given un snapshot avec 80 cases au lieu de 81
       When j'appelle board.restore(snapshot)
       Then une ValueError est levée
@@ -143,13 +143,13 @@ Feature: Détection et pose d'un Naked Single
   Rule: The solver shall detect a naked single and propose its placement
 
     @nominal
-    Scenario: Une case avec un seul candidat est détectée comme Naked Single
+    Scenario: REQ-SOL-001-S01 : Une case avec un seul candidat est détectée comme Naked Single
       Given une case L4C4 avec l'unique candidat {6}
       When je cherche un indice naked_single
       Then le hint pointe vers L4C4 avec le chiffre 6
 
     @nominal
-    Scenario: La boucle Naked Single pose en cascade jusqu'à épuisement
+    Scenario: REQ-SOL-001-S02 : La boucle Naked Single pose en cascade jusqu'à épuisement
       Given L1C1 avec {7} et L1C2 avec {7, 5} (7 sera retiré par propagation)
       When j'exécute apply_naked_singles_until_exhausted
       Then L1C1 reçoit 7 et L1C2 reçoit 5 en une seule passe
@@ -168,7 +168,7 @@ Feature: Détection et pose d'un Hidden Single
   Rule: The solver shall detect a hidden single in any house
 
     @nominal
-    Scenario: Seule L1C5 possède le candidat 4 dans la ligne 1
+    Scenario: REQ-SOL-002-S01 : Seule L1C5 possède le candidat 4 dans la ligne 1
       Given le candidat 4 uniquement en L1C5 dans la ligne 1
       When je cherche un indice hidden_single pour le chiffre 4
       Then le hint propose de poser 4 en L1C5
@@ -187,14 +187,14 @@ Feature: Élimination par alignement (Pointing)
   Rule: The solver shall eliminate a digit from a line or column when it is confined to one row or column within a box
 
     @nominal
-    Scenario: Le chiffre 6 dans le bloc 1 aligné sur la ligne 1 élimine 6 hors du bloc
+    Scenario: REQ-SOL-003-S01 : Le chiffre 6 dans le bloc 1 aligné sur la ligne 1 élimine 6 hors du bloc
       Given le candidat 6 uniquement en L1C1 et L1C2 dans le bloc 1
       And le candidat 6 présent en L1C7 hors du bloc 1
       When je cherche un indice pointing et je l'applique
       Then 6 est retiré de L1C7 et conservé en L1C1 et L1C2
 
     @nominal
-    Scenario: Pointing sur une colonne élimine le candidat hors du bloc
+    Scenario: REQ-SOL-003-S02 : Pointing sur une colonne élimine le candidat hors du bloc
       Given le candidat 8 uniquement en L1C1 et L2C1 dans le bloc 1
       And le candidat 8 présent en L7C1 hors du bloc 1
       When je cherche un indice pointing et je l'applique
@@ -215,7 +215,7 @@ Feature: Détection et application d'un Naked Pair
   Rule: The solver shall eliminate pair digits from all other cells in the house
 
     @nominal
-    Scenario: La paire {2, 7} en L1C1 et L1C2 élimine 2 et 7 de L1C9
+    Scenario: REQ-SOL-004-S01 : La paire {2, 7} en L1C1 et L1C2 élimine 2 et 7 de L1C9
       Given L1C1 et L1C2 avec exactement {2, 7} et L1C9 avec {2, 7, 8}
       When je cherche un indice naked_pair et je l'applique
       Then 2 et 7 sont retirés de L1C9 et 8 est conservé
@@ -235,7 +235,7 @@ Feature: Détection et application d'un Hidden Pair
   Rule: The solver shall remove all candidates except the hidden pair from the two matching cells
 
     @nominal
-    Scenario: Les chiffres 2 et 7 confinés en L1C1 et L1C2 éliminent les autres candidats
+    Scenario: REQ-SOL-005-S01 : Les chiffres 2 et 7 confinés en L1C1 et L1C2 éliminent les autres candidats
       Given L1C1 avec {2, 7, 5}, L1C2 avec {2, 7, 5, 9}, L1C3 avec {5, 9}
       When je cherche un indice hidden_pair et je l'applique
       Then L1C1 et L1C2 ne conservent que {2, 7}
@@ -255,7 +255,7 @@ Feature: Détection et application d'un Naked Triple
   Rule: The solver shall eliminate triple digits from all other cells in the house
 
     @nominal
-    Scenario: Le triplet {1,3,6} en L2C1-L2C3 élimine ces chiffres de L2C4
+    Scenario: REQ-SOL-006-S01 : Le triplet {1,3,6} en L2C1-L2C3 élimine ces chiffres de L2C4
       Given L2C1 avec {1,3}, L2C2 avec {3,6}, L2C3 avec {1,6}, L2C4 avec {1,3,6,8}
       When je cherche un indice naked_triple et je l'applique
       Then L2C4 ne conserve que {8}
@@ -275,7 +275,7 @@ Feature: Détection et application d'un Hidden Triple
   Rule: The solver shall remove all candidates except the hidden triple digits from the three matching cells
 
     @nominal
-    Scenario: Le triplet caché {3,4,5} en L3C1-L3C3 élimine les intrus
+    Scenario: REQ-SOL-007-S01 : Le triplet caché {3,4,5} en L3C1-L3C3 élimine les intrus
       Given le triplet {3,4,5} confiné en L3C1, L3C2, L3C3 avec 2 en L3C1 et 9 en L3C2-L3C3
       When je cherche un indice hidden_triple et je l'applique
       Then 2 est retiré de L3C1, 9 est retiré de L3C2 et L3C3
@@ -296,13 +296,13 @@ Feature: Détection et application d'un XY-Wing
   Rule: The solver shall eliminate digit Z from all cells seeing both pincers
 
     @nominal
-    Scenario: Le pivot {2,3} avec pinces {2,8} et {3,8} élimine 8 de L5C5
+    Scenario: REQ-SOL-008-S01 : Le pivot {2,3} avec pinces {2,8} et {3,8} élimine 8 de L5C5
       Given pivot L1C1 {2,3}, pince1 L1C5 {2,8}, pince2 L5C1 {3,8}, cible L5C5 {8,7}
       When je cherche un indice xy_wing et je l'applique
       Then 8 est retiré de L5C5 et 7 est conservé
 
     @regression
-    Scenario: Le texte de l'indice XY-Wing est inchangé par la factorisation avec l'XYZ-Wing
+    Scenario: REQ-SOL-008-S02 : Le texte de l'indice XY-Wing est inchangé par la factorisation avec l'XYZ-Wing
       Given le pivot L1C1 {2,3} avec pinces L1C5 {2,8} et L5C1 {3,8}
       When l'indice est produit
       Then le titre est "XY-Wing (2/3 -> 8)" et le texte "XY-Wing pivot L1C1 {2, 3} avec pinces L1C5 {2, 8} et L5C1 {3, 8} : éliminer 8 en L5C5."
@@ -322,7 +322,7 @@ Feature: Détection et application d'une X-Chain
   Rule: The solver shall detect an alternating strong-weak chain and eliminate the digit from cells seeing both ends
 
     @nominal
-    Scenario: La chaîne L3C3=L3C7-L7C7=L7C1 élimine 3 en L1C1, L2C1 et L9C3
+    Scenario: REQ-SOL-009-S01 : La chaîne L3C3=L3C7-L7C7=L7C1 élimine 3 en L1C1, L2C1 et L9C3
       Given les liens forts sur le chiffre 3 : L3C3=L3C7 et L7C7=L7C1
       And le candidat 3 présent en L1C1, L2C1 et L9C3
       When je cherche un indice x_chain et je l'applique
@@ -345,19 +345,19 @@ Feature: Détection et application d'un Swordfish
   Rule: The solver shall eliminate the digit from all non-base cells in the covered columns or rows
 
     @nominal
-    Scenario: Swordfish ligne sur le chiffre 5 élimine 5 en L2C5 et L9C2
+    Scenario: REQ-SOL-010-S01 : Swordfish ligne sur le chiffre 5 élimine 5 en L2C5 et L9C2
       Given le chiffre 5 en L1(C2,C5), L4(C5,C8), L7(C2,C8) et en L2C5, L9C2
       When je cherche un indice swordfish et je l'applique
       Then 5 est retiré de L2C5 et L9C2 et conservé sur les 6 cases du motif
 
     @nominal
-    Scenario: Swordfish colonne sur le chiffre 6 élimine 6 en L2C9 et L8C3
+    Scenario: REQ-SOL-010-S02 : Swordfish colonne sur le chiffre 6 élimine 6 en L2C9 et L8C3
       Given le chiffre 6 en C1(L2,L5), C4(L5,L8), C7(L2,L8) et en L2C9, L8C3
       When je cherche un indice swordfish et je l'applique
       Then 6 est retiré de L2C9 et L8C3
 
     @regression
-    Scenario: Le texte de l'indice Swordfish est inchangé par la factorisation avec l'X-Wing
+    Scenario: REQ-SOL-010-S03 : Le texte de l'indice Swordfish est inchangé par la factorisation avec l'X-Wing
       Given le Swordfish en lignes sur le chiffre 5 ci-dessus
       When l'indice est produit
       Then le texte est "Swordfish sur le chiffre 5 (lignes L1, L4, L7 / colonnes C2, C5, C8) : éliminer 5 en L9C2, L2C5."
@@ -377,7 +377,7 @@ Feature: Détection et application d'un Unique Rectangle Type 1
   Rule: The solver shall eliminate the pair digits from the extra cell to avoid a deadly pattern
 
     @nominal
-    Scenario: Trois coins {3,8} et un coin {3,8,5} → 3 et 8 retirés du coin extra
+    Scenario: REQ-SOL-011-S01 : Trois coins {3,8} et un coin {3,8,5} → 3 et 8 retirés du coin extra
       Given L1C1, L1C4, L2C1 avec {3,8} et L2C4 avec {3,8,5}
       When je cherche un indice unique_rectangle et je l'applique
       Then L2C4 ne conserve que {5}
@@ -397,7 +397,7 @@ Feature: Détection et application d'un Unique Rectangle Type 2
   Rule: The solver shall eliminate the extra digit from all common peers of the two extra cells
 
     @nominal
-    Scenario: Deux coins diagonaux {5,9,3} éliminent 3 de leurs voisins communs
+    Scenario: REQ-SOL-012-S01 : Deux coins diagonaux {5,9,3} éliminent 3 de leurs voisins communs
       Given L1C1 et L2C4 avec {5,9,3}, L1C4 et L2C1 avec {5,9}, et L2C3 avec {3}
       When je cherche un indice unique_rectangle et je l'applique
       Then le hint est de type UR Type 2 et 3 est retiré de L2C3
@@ -416,7 +416,7 @@ Feature: Détection et application d'un Hidden Rectangle
   Rule: The solver shall eliminate digit d from the roof cell when conjugate links form a hidden rectangle
 
     @nominal
-    Scenario: Hidden Rectangle {4,9} → 4 éliminé du toit L1C1
+    Scenario: REQ-SOL-013-S01 : Hidden Rectangle {4,9} → 4 éliminé du toit L1C1
       Given la paire {4,9} sur les 4 coins avec liens forts conjugués en place
       When je cherche un indice hidden_rectangle
       Then le hint élimine 4 en L1C1 et expose 4 liens forts
@@ -436,7 +436,7 @@ Feature: Évaluation complète de tous les chiffres jusqu'à convergence
   Rule: The solver shall iterate over all digits until no change occurs in a full pass
 
     @nominal
-    Scenario: L'évaluation converge en au moins 2 passes et pose les singles évidents
+    Scenario: REQ-SOL-014-S01 : L'évaluation converge en au moins 2 passes et pose les singles évidents
       Given une grille partiellement remplie
       When j'exécute run_full_evaluation
       Then au moins 2 passes sont effectuées et la seconde passe ne produit aucun changement
@@ -444,7 +444,7 @@ Feature: Évaluation complète de tous les chiffres jusqu'à convergence
   Rule: The solver shall guard complex strategies behind the full evaluation gate
 
     @robustesse
-    Scenario: Appeler naked_pair avant l'évaluation complète lève une PermissionError
+    Scenario: REQ-SOL-014-S02 : Appeler naked_pair avant l'évaluation complète lève une PermissionError
       Given allow_complex=False
       When j'appelle find_by_strategy("naked_pair", ...)
       Then une PermissionError est levée
@@ -463,13 +463,13 @@ Feature: Graphe de liens forts et faibles entre candidats
   Rule: The graph shall return a strong link only when exactly two candidates exist in a house for a digit
 
     @nominal
-    Scenario: Deux occurrences de 3 en ligne 1 → un seul lien fort
+    Scenario: REQ-SOL-015-S01 : Deux occurrences de 3 en ligne 1 → un seul lien fort
       Given le candidat 3 en L1C5 et L1C9 uniquement dans la ligne 1
       When je demande les liens forts pour le chiffre 3
       Then un unique lien fort STRONG relie L1C5 et L1C9
 
     @limite
-    Scenario: Trois occurrences dans une maison → aucun lien fort
+    Scenario: REQ-SOL-015-S02 : Trois occurrences dans une maison → aucun lien fort
       Given le candidat 4 en L1C1, L1C5 et L1C9
       When je cherche le lien fort du chiffre 4 dans la ligne 1
       Then le résultat est None
@@ -477,13 +477,13 @@ Feature: Graphe de liens forts et faibles entre candidats
   Rule: The graph shall return weak links from a node to all same-digit candidates in peer cells
 
     @nominal
-    Scenario: Les liens faibles de (8@L1C5) couvrent L1C1 et L4C5
+    Scenario: REQ-SOL-015-S03 : Les liens faibles de (8@L1C5) couvrent L1C1 et L4C5
       Given le candidat 8 en L1C1, L1C5 et L4C5
       When je demande les liens faibles de (8@L1C5)
       Then les cibles sont {L1C1, L4C5}
 
     @limite
-    Scenario: Nœud sans candidat → liste vide
+    Scenario: REQ-SOL-015-S04 : Nœud sans candidat → liste vide
       Given une grille sans aucun candidat
       When je demande les liens faibles de (5@L1C1)
       Then la liste retournée est vide
@@ -503,25 +503,25 @@ Feature: Solution de référence et validation des actions
   Rule: The solver shall compute the unique solution of a grid from its givens only, and report no solution when the grid has zero or several solutions
 
     @nominal
-    Scenario: Grille96, 97 et 98 ont chacune une solution unique
+    Scenario: REQ-SOL-016-S01 : Grille96, 97 et 98 ont chacune une solution unique
       Given l'énoncé d'une grille du dossier data
       When la solution est calculée
       Then 81 valeurs sont retournées, respectant les 27 maisons et les cases données
 
     @limite
-    Scenario: Grille à plusieurs solutions → pas de solution
+    Scenario: REQ-SOL-016-S02 : Grille à plusieurs solutions → pas de solution
       Given les 15 premiers chiffres donnés de Grille96
       When la solution est calculée
       Then aucune solution n'est retournée
 
     @robustesse
-    Scenario: Deux mêmes chiffres donnés dans une ligne → pas de solution
+    Scenario: REQ-SOL-016-S03 : Deux mêmes chiffres donnés dans une ligne → pas de solution
       Given 1 en L1C1 et 1 en L1C9
       When la solution est calculée
       Then aucune solution n'est retournée, sans exploration de la grille
 
     @regression
-    Scenario: Un chiffre faux posé par le joueur ne désactive pas l'oracle
+    Scenario: REQ-SOL-016-S04 : Un chiffre faux posé par le joueur ne désactive pas l'oracle
       Given une partie chargée contenant un chiffre faux joué en plus de l'énoncé
       When l'oracle est initialisé
       Then l'oracle est actif et sa solution est celle de l'énoncé seul
@@ -529,13 +529,13 @@ Feature: Solution de référence et validation des actions
   Rule: The oracle shall judge a placement wrong when the digit differs from the solution of the cell
 
     @nominal
-    Scenario: Placement incorrect → erroné
+    Scenario: REQ-SOL-016-S05 : Placement incorrect → erroné
       Given un oracle actif
       When je valide un chiffre différent de la solution en L1C1
       Then le verdict est erroné
 
     @limite
-    Scenario: Oracle inactif → tout est jugé correct
+    Scenario: REQ-SOL-016-S06 : Oracle inactif → tout est jugé correct
       Given un oracle sans solution
       When je valide un placement quelconque
       Then le verdict est correct
@@ -543,13 +543,13 @@ Feature: Solution de référence et validation des actions
   Rule: The oracle shall judge an elimination wrong when the eliminated digit is the solution of the cell
 
     @nominal
-    Scenario: Éliminer le chiffre solution → erroné
+    Scenario: REQ-SOL-016-S07 : Éliminer le chiffre solution → erroné
       Given un oracle actif
       When je valide l'élimination du chiffre solution de L1C1
       Then le verdict est erroné
 
     @nominal
-    Scenario: Éliminer un autre chiffre → correct
+    Scenario: REQ-SOL-016-S08 : Éliminer un autre chiffre → correct
       Given un oracle actif
       When je valide l'élimination d'un chiffre différent de la solution de L1C1
       Then le verdict est correct
@@ -569,19 +569,19 @@ Feature: Chaîne alternée de candidats avec changement de chiffre
   Rule: The solver shall propose only an alternating chain of 3 to 10 links that starts and ends with a strong link and never repeats a candidate
 
     @nominal
-    Scenario: Position bloquée de Maestro-45 → AIC de 5 liens
+    Scenario: REQ-SOL-017-S01 : Position bloquée de Maestro-45 → AIC de 5 liens
       Given la position de Maestro-45 où les 13 autres techniques ne trouvent plus rien
       When je cherche un indice aic
       Then une chaîne de 5 liens alternés, forte à ses deux extrémités, est retournée
 
     @limite
-    Scenario: Limite de 4 liens → aucun indice
+    Scenario: REQ-SOL-017-S02 : Limite de 4 liens → aucun indice
       Given la même position et une longueur maximale de 4 liens
       When je cherche un indice aic
       Then aucun indice n'est retourné
 
     @limite
-    Scenario: Grille sans candidats → aucun indice
+    Scenario: REQ-SOL-017-S03 : Grille sans candidats → aucun indice
       Given une grille sans aucun candidat
       When je cherche un indice aic
       Then aucun indice n'est retourné
@@ -589,13 +589,13 @@ Feature: Chaîne alternée de candidats avec changement de chiffre
   Rule: The solver shall link two digits of the same cell, strongly when the cell has exactly two candidates and weakly otherwise
 
     @nominal
-    Scenario: Case à deux candidats → lien interne fort et faible
+    Scenario: REQ-SOL-017-S04 : Case à deux candidats → lien interne fort et faible
       Given L1C1 avec les seuls candidats 3 et 5
       When je demande les voisins de 3@L1C1
       Then 5@L1C1 est voisin fort et voisin faible
 
     @limite
-    Scenario: Case à trois candidats → lien interne faible seulement
+    Scenario: REQ-SOL-017-S05 : Case à trois candidats → lien interne faible seulement
       Given L1C1 avec les candidats 3, 5 et 8
       When je demande les voisins forts de 3@L1C1
       Then aucun lien interne n'est fort
@@ -603,25 +603,25 @@ Feature: Chaîne alternée de candidats avec changement de chiffre
   Rule: The solver shall eliminate every candidate outside the chain that has a weak link with both ends
 
     @nominal
-    Scenario: Extrémités de chiffres différents dans deux cases qui se voient
+    Scenario: REQ-SOL-017-S06 : Extrémités de chiffres différents dans deux cases qui se voient
       Given la chaîne 6@L1C1 = 6@L1C7 - 6@L2C7 = 3@L2C7 - 3@L2C3 = 7@L2C3
       When l'indice est produit
       Then 7 est éliminé de L1C1
 
     @nominal
-    Scenario: Extrémités de même chiffre
+    Scenario: REQ-SOL-017-S07 : Extrémités de même chiffre
       Given 3@L3C3 = 3@L3C7 - 3@L7C7 = 3@L7C1
       When l'indice est produit
       Then 3 est éliminé de L1C1, L2C1 et L9C3
 
     @nominal
-    Scenario: Extrémités dans une même case
+    Scenario: REQ-SOL-017-S08 : Extrémités dans une même case
       Given 1@L1C1 = 1@L1C5 - 2@L1C5 = 2@L1C1 et le candidat 3 en L1C1
       When l'indice est produit
       Then 3 est éliminé de L1C1
 
     @limite
-    Scenario: Case des extrémités sans autre candidat → aucun indice
+    Scenario: REQ-SOL-017-S09 : Case des extrémités sans autre candidat → aucun indice
       Given L1C1 et L1C5 avec les seuls candidats 1 et 2
       When je cherche un indice aic
       Then aucun indice n'est retourné
@@ -629,7 +629,7 @@ Feature: Chaîne alternée de candidats avec changement de chiffre
   Rule: The solver shall never eliminate the solution digit of a cell
 
     @nominal
-    Scenario: Vérification par l'oracle sur Grille96, 97, 98 et Maestro-45
+    Scenario: REQ-SOL-017-S10 : Vérification par l'oracle sur Grille96, 97, 98 et Maestro-45
       Given chaque position rencontrée pendant la résolution de ces quatre grilles
       When l'indice aic est produit
       Then aucune élimination ne retire le chiffre solution de sa case
@@ -637,13 +637,13 @@ Feature: Chaîne alternée de candidats avec changement de chiffre
   Rule: The solver shall propose the AIC only after the simpler techniques and only once the magic evaluation has run
 
     @nominal
-    Scenario: Une technique plus simple passe avant l'AIC
+    Scenario: REQ-SOL-017-S11 : Une technique plus simple passe avant l'AIC
       Given une position où une technique antérieure et l'AIC trouvent un indice
       When je demande le premier indice
       Then l'indice retourné est celui de la technique antérieure
 
     @robustesse
-    Scenario: Recherche de l'AIC avant la Touche magique → PermissionError
+    Scenario: REQ-SOL-017-S12 : Recherche de l'AIC avant la Touche magique → PermissionError
       Given allow_complex=False
       When je cherche la stratégie aic
       Then une PermissionError est levée
@@ -664,31 +664,31 @@ Feature: Détection et application d'un X-Wing
   Rule: The solver shall eliminate the digit from all non-base cells of the two covered columns when it has exactly two positions in each of two rows, in the same two columns, and symmetrically for columns
 
     @nominal
-    Scenario: X-Wing en lignes sur le chiffre 5 élimine 5 en L1C3 et L9C7
+    Scenario: REQ-SOL-018-S01 : X-Wing en lignes sur le chiffre 5 élimine 5 en L1C3 et L9C7
       Given le chiffre 5 en L2(C3,C7) et L6(C3,C7) et en L1C3, L9C7
       When je cherche un indice x_wing et je l'applique
       Then 5 est retiré de L1C3 et L9C7 et conservé sur les 4 cases du motif
 
     @nominal
-    Scenario: X-Wing en colonnes sur le chiffre 4 élimine 4 en L1C5 et L5C9
+    Scenario: REQ-SOL-018-S02 : X-Wing en colonnes sur le chiffre 4 élimine 4 en L1C5 et L5C9
       Given le chiffre 4 en C2(L1,L5) et C8(L1,L5) et en L1C5, L5C9
       When je cherche un indice x_wing et je l'applique
       Then 4 est retiré de L1C5 et L5C9
 
     @limite
-    Scenario: Trois colonnes occupées par les deux lignes → pas d'X-Wing
+    Scenario: REQ-SOL-018-S03 : Trois colonnes occupées par les deux lignes → pas d'X-Wing
       Given le chiffre 5 en L2(C3,C7) et L6(C3,C9)
       When je cherche un indice x_wing
       Then aucun indice n'est retourné
 
     @limite
-    Scenario: Une ligne de base avec trois positions → pas d'X-Wing
+    Scenario: REQ-SOL-018-S04 : Une ligne de base avec trois positions → pas d'X-Wing
       Given le chiffre 5 en L2(C3,C7,C9), L6(C3,C7) et en L1C3
       When je cherche un indice x_wing
       Then aucun indice n'est retourné
 
     @limite
-    Scenario: Motif sans case à éliminer → aucun indice
+    Scenario: REQ-SOL-018-S05 : Motif sans case à éliminer → aucun indice
       Given le chiffre 5 seulement en L2(C3,C7) et L6(C3,C7)
       When je cherche un indice x_wing
       Then aucun indice n'est retourné
@@ -696,7 +696,7 @@ Feature: Détection et application d'un X-Wing
   Rule: The solver shall explain the pattern with the rows, the columns and the eliminated cells
 
     @nominal
-    Scenario: Texte de l'indice
+    Scenario: REQ-SOL-018-S06 : Texte de l'indice
       Given l'X-Wing en lignes sur le chiffre 5 ci-dessus
       When l'indice est produit
       Then le titre est "X-Wing (5)" et le texte "X-Wing sur le chiffre 5 (lignes L2, L6 / colonnes C3, C7) : éliminer 5 en L1C3, L9C7."
@@ -704,19 +704,19 @@ Feature: Détection et application d'un X-Wing
   Rule: The solver shall propose the X-Wing before XY-Wing and X-Chain and only once the magic evaluation has run
 
     @nominal
-    Scenario: Rang dans le moteur
+    Scenario: REQ-SOL-018-S07 : Rang dans le moteur
       Given la liste des techniques du moteur
       When je lis l'ordre des techniques
       Then x_wing précède xy_wing et x_chain
 
     @robustesse
-    Scenario: Recherche de l'X-Wing avant la Touche magique → PermissionError
+    Scenario: REQ-SOL-018-S08 : Recherche de l'X-Wing avant la Touche magique → PermissionError
       Given allow_complex=False
       When je cherche la stratégie x_wing
       Then une PermissionError est levée
 
     @nominal @ui
-    Scenario: X-Wing proposé dans le menu des techniques avancées
+    Scenario: REQ-SOL-018-S09 : X-Wing proposé dans le menu des techniques avancées
       Given les techniques avancées débloquées et un X-Wing en lignes sur le chiffre 5
       When je choisis X-Wing, je cherche puis je valide le coup
       Then 2 pastilles d'élimination sont tracées, aucun lien n'est dessiné, et 5 est retiré en une seule entrée annulable
@@ -724,7 +724,7 @@ Feature: Détection et application d'un X-Wing
   Rule: The solver shall never eliminate the solution digit of a cell
 
     @nominal
-    Scenario: Vérification par l'oracle sur Grille96, 97, 98 et Maestro-45
+    Scenario: REQ-SOL-018-S10 : Vérification par l'oracle sur Grille96, 97, 98 et Maestro-45
       Given chaque position rencontrée pendant la résolution de ces quatre grilles
       When un indice x_wing ou swordfish est produit
       Then aucune élimination ne retire le chiffre solution de sa case
@@ -745,37 +745,37 @@ Feature: Détection et application d'un XYZ-Wing
   Rule: The solver shall eliminate digit Z from all cells seeing the pivot and both pincers
 
     @nominal
-    Scenario: Le pivot {1,2,3} avec pinces {1,3} et {2,3} élimine 3 de L5C4 et L5C6
+    Scenario: REQ-SOL-019-S01 : Le pivot {1,2,3} avec pinces {1,3} et {2,3} élimine 3 de L5C4 et L5C6
       Given pivot L5C5 {1,2,3}, pince L5C1 {1,3}, pince L6C4 {2,3}, cibles L5C4 et L5C6 contenant 3
       When je cherche un indice xyz_wing et je l'applique
       Then 3 est retiré de L5C4 et L5C6 et conservé sur le pivot et les deux pinces
 
     @limite
-    Scenario: Une case qui voit les deux pinces mais pas le pivot n'est pas touchée
+    Scenario: REQ-SOL-019-S02 : Une case qui voit les deux pinces mais pas le pivot n'est pas touchée
       Given le même motif et le candidat 3 en L6C1, qui voit L5C1 et L6C4 mais pas L5C5
       When je cherche un indice xyz_wing et je l'applique
       Then 3 reste candidat en L6C1
 
     @limite
-    Scenario: Pivot à deux candidats → pas d'XYZ-Wing
+    Scenario: REQ-SOL-019-S03 : Pivot à deux candidats → pas d'XYZ-Wing
       Given pivot L5C5 {1,2}, pince L5C1 {1,3}, pince L6C4 {2,3} et une cible contenant 3
       When je cherche un indice xyz_wing
       Then aucun indice n'est retourné
 
     @limite
-    Scenario: Pinces dont le chiffre commun n'est pas dans le pivot → pas d'XYZ-Wing
+    Scenario: REQ-SOL-019-S04 : Pinces dont le chiffre commun n'est pas dans le pivot → pas d'XYZ-Wing
       Given pivot L5C5 {1,2,3}, pince L5C1 {1,4}, pince L6C4 {2,4} et une cible contenant 4
       When je cherche un indice xyz_wing
       Then aucun indice n'est retourné
 
     @limite
-    Scenario: Motif sans case à éliminer → aucun indice
+    Scenario: REQ-SOL-019-S05 : Motif sans case à éliminer → aucun indice
       Given pivot L5C5 {1,2,3}, pince L5C1 {1,3} et pince L6C4 {2,3} sans autre candidat 3 commun
       When je cherche un indice xyz_wing
       Then aucun indice n'est retourné
 
     @limite
-    Scenario: Filtre de chiffre différent du chiffre éliminé → aucun indice
+    Scenario: REQ-SOL-019-S06 : Filtre de chiffre différent du chiffre éliminé → aucun indice
       Given le motif du premier scénario et le chiffre 7 demandé
       When je cherche un indice xyz_wing
       Then aucun indice n'est retourné
@@ -783,7 +783,7 @@ Feature: Détection et application d'un XYZ-Wing
   Rule: The solver shall explain the pivot, the pincers and the eliminated cells
 
     @nominal
-    Scenario: Texte de l'indice
+    Scenario: REQ-SOL-019-S07 : Texte de l'indice
       Given le motif du premier scénario
       When l'indice est produit
       Then le titre est "XYZ-Wing (1/2/3)" et le texte "XYZ-Wing pivot L5C5 {1, 2, 3} avec pinces L5C1 {1, 3} et L6C4 {2, 3} : éliminer 3 en L5C4, L5C6."
@@ -791,19 +791,19 @@ Feature: Détection et application d'un XYZ-Wing
   Rule: The solver shall propose the XYZ-Wing right after the XY-Wing and only once the magic evaluation has run
 
     @nominal
-    Scenario: Rang dans le moteur
+    Scenario: REQ-SOL-019-S08 : Rang dans le moteur
       Given la liste des techniques du moteur
       When je lis l'ordre des techniques
       Then xy_wing précède xyz_wing et xyz_wing précède x_chain
 
     @robustesse
-    Scenario: Recherche de l'XYZ-Wing avant la Touche magique → PermissionError
+    Scenario: REQ-SOL-019-S09 : Recherche de l'XYZ-Wing avant la Touche magique → PermissionError
       Given allow_complex=False
       When je cherche la stratégie xyz_wing
       Then une PermissionError est levée
 
     @nominal @ui
-    Scenario: XYZ-Wing proposé dans le menu des techniques avancées
+    Scenario: REQ-SOL-019-S10 : XYZ-Wing proposé dans le menu des techniques avancées
       Given les techniques avancées débloquées et le motif du premier scénario
       When je choisis XYZ-Wing, je cherche puis je valide le coup
       Then 2 pastilles d'élimination sont tracées, aucun lien n'est dessiné, et 3 est retiré en une seule entrée annulable
@@ -811,7 +811,7 @@ Feature: Détection et application d'un XYZ-Wing
   Rule: The solver shall solve Giga-101 without the AIC once the XYZ-Wing is available
 
     @nominal
-    Scenario: Giga-101 se résout avec XYZ-Wing mais pas sans lui
+    Scenario: REQ-SOL-019-S11 : Giga-101 se résout avec XYZ-Wing mais pas sans lui
       Given Giga-101 et un moteur sans AIC
       When le moteur résout la grille avec puis sans xyz_wing
       Then la grille est complète sans erreur avec xyz_wing, et reste incomplète sans lui
@@ -819,7 +819,7 @@ Feature: Détection et application d'un XYZ-Wing
   Rule: The solver shall never eliminate the solution digit of a cell
 
     @nominal
-    Scenario: Vérification par l'oracle sur Grille96, 97, 98, Maestro-45 et Giga-101
+    Scenario: REQ-SOL-019-S12 : Vérification par l'oracle sur Grille96, 97, 98, Maestro-45 et Giga-101
       Given chaque position rencontrée pendant la résolution de ces cinq grilles
       When un indice xyz_wing est produit
       Then aucune élimination ne retire le chiffre solution de sa case
@@ -840,55 +840,55 @@ Feature: Détection et application d'un Sashimi X-Wing
   Rule: The solver shall eliminate the digit from every cell of the two cover columns, outside the base rows, that sees all the fins, when one base row has the digit in exactly the two cover columns and the other has it in only one of them plus fins located in the box of the missing corner
 
     @nominal
-    Scenario: Sashimi en lignes sur le chiffre 5 élimine 5 en L4C7 et L5C7
+    Scenario: REQ-SOL-020-S01 : Sashimi en lignes sur le chiffre 5 élimine 5 en L4C7 et L5C7
       Given le chiffre 5 en L2(C3,C7), en L6C3 et L6C8 (aileron), en L4C7, L5C7 et en L8C3
       When je cherche un indice sashimi_x_wing et je l'applique
       Then 5 est retiré de L4C7 et L5C7 et conservé sur les cases du motif
 
     @nominal
-    Scenario: Sashimi en colonnes sur le chiffre 4 élimine 4 en L7C4 et L7C5
+    Scenario: REQ-SOL-020-S02 : Sashimi en colonnes sur le chiffre 4 élimine 4 en L7C4 et L7C5
       Given le chiffre 4 en C2(L3,L7), en L3C6 et L8C6 (aileron), en L7C4, L7C5 et en L3C8
       When je cherche un indice sashimi_x_wing et je l'applique
       Then 4 est retiré de L7C4 et L7C5
 
     @limite
-    Scenario: Le même motif peut se lire en lignes puis en colonnes
+    Scenario: REQ-SOL-020-S03 : Le même motif peut se lire en lignes puis en colonnes
       Given le chiffre 5 en L2(C3,C7), L6C3, L6C8, L4C7 et L5C7, sans L8C3
       When je cherche un indice sashimi_x_wing
       Then l'indice proposé est la lecture en lignes, qui élimine 5 en L4C7 et L5C7, et la lecture en colonnes (C3 complète, ailerons L4C7 et L5C7) est elle aussi valable : elle élimine 5 en L6C8
 
     @limite
-    Scenario: Une case de la colonne de couverture hors de la boîte des ailerons n'est pas touchée
+    Scenario: REQ-SOL-020-S04 : Une case de la colonne de couverture hors de la boîte des ailerons n'est pas touchée
       Given le motif en lignes ci-dessus et le candidat 5 en L9C7 et L4C3
       When je cherche un indice sashimi_x_wing et je l'applique
       Then 5 reste candidat en L9C7 et L4C3
 
     @limite
-    Scenario: Les quatre coins présents → pas de Sashimi X-Wing
+    Scenario: REQ-SOL-020-S05 : Les quatre coins présents → pas de Sashimi X-Wing
       Given le motif en lignes et le candidat 5 en L6C7 (le coin manquant)
       When je cherche un indice sashimi_x_wing
       Then aucun indice n'est retourné
 
     @limite
-    Scenario: Ailerons dans deux boîtes différentes → pas de Sashimi X-Wing
+    Scenario: REQ-SOL-020-S06 : Ailerons dans deux boîtes différentes → pas de Sashimi X-Wing
       Given le motif en lignes et un deuxième aileron en L6C1
       When je cherche un indice sashimi_x_wing
       Then aucun indice n'est retourné
 
     @limite
-    Scenario: Aucun aileron → pas de Sashimi X-Wing
+    Scenario: REQ-SOL-020-S07 : Aucun aileron → pas de Sashimi X-Wing
       Given le chiffre 5 en L2(C3,C7), en L6C3 et en L4C7, L5C7
       When je cherche un indice sashimi_x_wing
       Then aucun indice n'est retourné
 
     @limite
-    Scenario: Aileron hors de la boîte du coin manquant → pas de Sashimi X-Wing
+    Scenario: REQ-SOL-020-S08 : Aileron hors de la boîte du coin manquant → pas de Sashimi X-Wing
       Given le chiffre 5 en L2(C3,C7), en L6C3 et en L6C1 (aileron dans la boîte du coin présent)
       When je cherche un indice sashimi_x_wing
       Then aucun indice n'est retourné
 
     @limite
-    Scenario: Filtre de chiffre différent du chiffre éliminé → aucun indice
+    Scenario: REQ-SOL-020-S09 : Filtre de chiffre différent du chiffre éliminé → aucun indice
       Given le motif en lignes et le chiffre 7 demandé
       When je cherche un indice sashimi_x_wing
       Then aucun indice n'est retourné
@@ -896,7 +896,7 @@ Feature: Détection et application d'un Sashimi X-Wing
   Rule: The solver shall explain the pattern with the rows, the columns, the fins and the eliminated cells
 
     @nominal
-    Scenario: Texte de l'indice
+    Scenario: REQ-SOL-020-S10 : Texte de l'indice
       Given le Sashimi en lignes sur le chiffre 5 ci-dessus
       When l'indice est produit
       Then le titre est "Sashimi X-Wing (5)" et le texte "Sashimi X-Wing sur le chiffre 5 (lignes L2, L6 / colonnes C3, C7 / aileron L6C8) : éliminer 5 en L4C7, L5C7."
@@ -904,19 +904,19 @@ Feature: Détection et application d'un Sashimi X-Wing
   Rule: The solver shall propose the Sashimi X-Wing after the Swordfish and before the Unique Rectangle, and only once the magic evaluation has run
 
     @nominal
-    Scenario: Rang dans le moteur
+    Scenario: REQ-SOL-020-S11 : Rang dans le moteur
       Given la liste des techniques du moteur
       When je lis l'ordre des techniques
       Then swordfish précède sashimi_x_wing et sashimi_x_wing précède unique_rectangle
 
     @robustesse
-    Scenario: Recherche du Sashimi X-Wing avant la Touche magique → PermissionError
+    Scenario: REQ-SOL-020-S12 : Recherche du Sashimi X-Wing avant la Touche magique → PermissionError
       Given allow_complex=False
       When je cherche la stratégie sashimi_x_wing
       Then une PermissionError est levée
 
     @nominal @ui
-    Scenario: Sashimi X-Wing proposé dans le menu des techniques avancées
+    Scenario: REQ-SOL-020-S13 : Sashimi X-Wing proposé dans le menu des techniques avancées
       Given les techniques avancées débloquées et le motif en lignes ci-dessus
       When je choisis Sashimi X-Wing, je cherche puis je valide le coup
       Then 2 pastilles d'élimination sont tracées, aucun lien n'est dessiné, et 5 est retiré en une seule entrée annulable
@@ -924,7 +924,7 @@ Feature: Détection et application d'un Sashimi X-Wing
   Rule: The solver shall never eliminate the solution digit of a cell
 
     @nominal
-    Scenario: Vérification par l'oracle sur les grilles de data
+    Scenario: REQ-SOL-020-S14 : Vérification par l'oracle sur les grilles de data
       Given chaque position rencontrée pendant la résolution de Grille96, 97, 98, Maestro-45, Maestro-71, Maestro-78, Giga-99 et Giga-101
       When un indice sashimi_x_wing est produit
       Then aucune élimination ne retire le chiffre solution de sa case
@@ -946,55 +946,55 @@ Feature: Détection et application d'un BUG+1
   Rule: The solver shall place digit d in the only three-candidate cell when every other unsolved cell has exactly two candidates and removing d from it would leave every unsolved digit of every house with exactly two candidates
 
     @nominal
-    Scenario: Position réelle de Giga-101 → poser 5 en L3C7
+    Scenario: REQ-SOL-021-S01 : Position réelle de Giga-101 → poser 5 en L3C7
       Given une position de Giga-101 où toutes les cases non résolues sont bivaluées sauf L3C7 qui a trois candidats
       When je cherche un indice bug_plus_one
       Then l'indice pose 5 en L3C7
 
     @nominal
-    Scenario: Positions réelles de Maestro-45 et de Maestro-71
+    Scenario: REQ-SOL-021-S02 : Positions réelles de Maestro-45 et de Maestro-71
       Given une position de Maestro-45 puis une de Maestro-71 de cette forme
       When je cherche un indice bug_plus_one
       Then l'indice pose 3 en L8C1 pour Maestro-45 et 9 en L4C8 pour Maestro-71
 
     @nominal
-    Scenario: Motif minimal construit sur un rectangle mortel
+    Scenario: REQ-SOL-021-S03 : Motif minimal construit sur un rectangle mortel
       Given une grille résolue dont quatre cases en rectangle sur deux boîtes sont vides avec les candidats a et b, l'une d'elles ayant un candidat c en plus
       When je cherche un indice bug_plus_one
       Then l'indice pose c dans la case à trois candidats
 
     @limite
-    Scenario: Deux cases à trois candidats → aucun indice
+    Scenario: REQ-SOL-021-S04 : Deux cases à trois candidats → aucun indice
       Given le motif minimal et une deuxième case à trois candidats
       When je cherche un indice bug_plus_one
       Then aucun indice n'est retourné
 
     @limite
-    Scenario: Une case à quatre candidats → aucun indice
+    Scenario: REQ-SOL-021-S05 : Une case à quatre candidats → aucun indice
       Given le motif minimal dont la case supplémentaire a quatre candidats
       When je cherche un indice bug_plus_one
       Then aucun indice n'est retourné
 
     @limite
-    Scenario: Toutes les cases bivaluées, sans case à trois candidats → aucun indice
+    Scenario: REQ-SOL-021-S06 : Toutes les cases bivaluées, sans case à trois candidats → aucun indice
       Given le motif minimal sans le candidat supplémentaire
       When je cherche un indice bug_plus_one
       Then aucun indice n'est retourné
 
     @limite
-    Scenario: Bonne forme mais comptes de candidats incorrects → aucun indice
+    Scenario: REQ-SOL-021-S07 : Bonne forme mais comptes de candidats incorrects → aucun indice
       Given une position réelle de Maestro-71 où une seule case a trois candidats et toutes les autres deux, sans que le retrait d'un chiffre donne un BUG
       When je cherche un indice bug_plus_one
       Then aucun indice n'est retourné
 
     @limite
-    Scenario: Grille complète → aucun indice
+    Scenario: REQ-SOL-021-S08 : Grille complète → aucun indice
       Given une grille sans case vide
       When je cherche un indice bug_plus_one
       Then aucun indice n'est retourné
 
     @limite
-    Scenario: Filtre de chiffre différent du chiffre posé → aucun indice
+    Scenario: REQ-SOL-021-S09 : Filtre de chiffre différent du chiffre posé → aucun indice
       Given le motif minimal et un chiffre demandé différent de c
       When je cherche un indice bug_plus_one
       Then aucun indice n'est retourné
@@ -1002,13 +1002,13 @@ Feature: Détection et application d'un BUG+1
   Rule: The solver shall present the BUG+1 as a placement hint explained by the uniqueness of the solution
 
     @nominal
-    Scenario: Contenu de l'indice
+    Scenario: REQ-SOL-021-S10 : Contenu de l'indice
       Given le BUG+1 de Giga-101
       When l'indice est produit
       Then il contient une pose (5 en L3C7), aucune élimination ni lien, la case L3C7 est mise en évidence et le texte rappelle que la grille aurait plusieurs solutions sans ce chiffre
 
     @nominal
-    Scenario: Appliquer l'indice pose le chiffre
+    Scenario: REQ-SOL-021-S11 : Appliquer l'indice pose le chiffre
       Given le BUG+1 de Giga-101
       When j'applique l'indice
       Then 5 est posé en L3C7 et la case n'est plus vide
@@ -1016,19 +1016,19 @@ Feature: Détection et application d'un BUG+1
   Rule: The solver shall propose the BUG+1 after the Hidden Rectangle and before the AIC, and only once the magic evaluation has run
 
     @nominal
-    Scenario: Rang dans le moteur
+    Scenario: REQ-SOL-021-S12 : Rang dans le moteur
       Given la liste des techniques du moteur
       When je lis l'ordre des techniques
       Then hidden_rectangle précède bug_plus_one et bug_plus_one précède aic
 
     @robustesse
-    Scenario: Recherche du BUG+1 avant la Touche magique → PermissionError
+    Scenario: REQ-SOL-021-S13 : Recherche du BUG+1 avant la Touche magique → PermissionError
       Given allow_complex=False
       When je cherche la stratégie bug_plus_one
       Then une PermissionError est levée
 
     @nominal @ui
-    Scenario: BUG+1 proposé dans le menu des techniques avancées
+    Scenario: REQ-SOL-021-S14 : BUG+1 proposé dans le menu des techniques avancées
       Given les techniques avancées débloquées et le motif minimal
       When je choisis BUG+1, je cherche puis je valide le coup
       Then la case est mise en évidence, c est posé en une seule entrée annulable et Annuler le retire
@@ -1036,7 +1036,7 @@ Feature: Détection et application d'un BUG+1
   Rule: The solver shall never place a digit different from the solution of the cell
 
     @nominal
-    Scenario: Vérification par l'oracle sur les grilles de data
+    Scenario: REQ-SOL-021-S15 : Vérification par l'oracle sur les grilles de data
       Given chaque position rencontrée pendant la résolution de Grille96, 97, 98, Maestro-45, Maestro-71, Maestro-78, Giga-99 et Giga-101
       When un indice bug_plus_one est produit
       Then le chiffre posé est le chiffre solution de la case
@@ -1059,13 +1059,13 @@ Feature: Saisie et validation d'une nouvelle grille (mode setup)
   Rule: The UI shall allow entering given digits cell by cell and lock them on validation
 
     @nominal @ui
-    Scenario: Saisir 5 en L1C1 puis valider → L1C1 est donnée et non modifiable
+    Scenario: REQ-UI-001-S01 : Saisir 5 en L1C1 puis valider → L1C1 est donnée et non modifiable
       Given le mode setup actif
       When je tape "5" sur L1C1 puis clique "Valider la grille"
       Then L1C1 vaut 5 avec given=True et l'historique est vierge
 
     @limite @ui
-    Scenario: BackSpace en mode setup efface la valeur d'une case
+    Scenario: REQ-UI-001-S02 : BackSpace en mode setup efface la valeur d'une case
       Given le mode setup actif avec 3 en L2C3
       When j'appuie sur BackSpace
       Then L2C3 vaut None
@@ -1084,7 +1084,7 @@ Feature: Navigation au clavier dans la grille
   Rule: The UI shall move selection with arrow keys and wrap around grid boundaries
 
     @nominal @ui
-    Scenario: Les touches fléchées déplacent la sélection
+    Scenario: REQ-UI-002-S01 : Les touches fléchées déplacent la sélection
       Given L1C1 sélectionné
       When j'appuie sur "Up" (rebouclage) puis "Right"
       Then la case sélectionnée est L9C2
@@ -1103,19 +1103,19 @@ Feature: Basculement entre mode annotation (crayon) et mode chiffre
   Rule: The UI shall add a candidate in note mode and set a value in digit mode
 
     @nominal @ui
-    Scenario: Mode annotation — taper 7 ajoute le candidat 7
+    Scenario: REQ-UI-003-S01 : Mode annotation — taper 7 ajoute le candidat 7
       Given le mode annotation actif et L1C1 vide
       When je tape "7"
       Then 7 est présent dans les candidats de L1C1 et aucune valeur n'est posée
 
     @nominal @ui
-    Scenario: Mode chiffre — taper 4 pose la valeur 4
+    Scenario: REQ-UI-003-S02 : Mode chiffre — taper 4 pose la valeur 4
       Given le mode chiffre actif et L3C3 vide
       When je tape "4"
       Then L3C3 vaut 4, given=False et l'historique contient 1 entrée
 
     @robustesse @ui
-    Scenario: Une case donnée ne peut pas être écrasée en mode chiffre
+    Scenario: REQ-UI-003-S03 : Une case donnée ne peut pas être écrasée en mode chiffre
       Given L1C1 donnée avec la valeur 5
       When je tape "9" en mode chiffre
       Then L1C1 reste à 5
@@ -1123,25 +1123,25 @@ Feature: Basculement entre mode annotation (crayon) et mode chiffre
   Rule: The UI shall let the player put back by hand a candidate he removed, while the automatic filling of candidates shall not restore it
 
     @regression @ui
-    Scenario: Retirer puis retaper le même chiffre remet le candidat (grille-bug-annotation)
+    Scenario: REQ-UI-003-S04 : Retirer puis retaper le même chiffre remet le candidat (grille-bug-annotation)
       Given une grille après la Touche magique, le mode annotation actif et une case avec plusieurs candidats
       When je tape deux fois le même chiffre candidat sur cette case
       Then le candidat est retiré puis remis, sans passer par Annuler, et l'historique compte 2 entrées de plus
 
     @regression
-    Scenario: Annuler après la remise retire de nouveau le candidat
+    Scenario: REQ-UI-003-S05 : Annuler après la remise retire de nouveau le candidat
       Given un candidat retiré puis remis à la main
       When j'exécute Undo
       Then le candidat est de nouveau retiré
 
     @limite
-    Scenario: Un chiffre déjà posé dans une maison de la case ne peut pas être remis
+    Scenario: REQ-UI-003-S06 : Un chiffre déjà posé dans une maison de la case ne peut pas être remis
       Given 9 posé en L1C1 et 9 retiré de L1C7
       When je tente de remettre 9 en L1C7
       Then le candidat n'est pas ajouté et l'historique n'enregistre rien
 
     @nominal
-    Scenario: Le remplissage automatique ne remet pas un candidat retiré à la main
+    Scenario: REQ-UI-003-S07 : Le remplissage automatique ne remet pas un candidat retiré à la main
       Given 9 retiré à la main de L1C7
       When le remplissage automatique des candidats 9 s'exécute
       Then 9 reste absent de L1C7 et apparaît dans les autres cases vides
@@ -1160,7 +1160,7 @@ Feature: Sélection d'une case par clic souris
   Rule: The UI shall select the clicked cell based on canvas coordinates
 
     @nominal @ui
-    Scenario: Cliquer au centre de L2C3 sélectionne L2C3
+    Scenario: REQ-UI-004-S01 : Cliquer au centre de L2C3 sélectionne L2C3
       Given la grille affichée (CELL_SIZE=68, MARGIN=16)
       When je clique au centre de la case row=1, col=2
       Then selected == L2C3
@@ -1180,7 +1180,7 @@ Feature: Annulation et rétablissement des actions (Undo/Redo)
   Rule: The UI shall undo and redo actions through history stack
 
     @nominal @ui
-    Scenario: Poser 9 puis Undo remet None, Redo repose 9
+    Scenario: REQ-UI-005-S01 : Poser 9 puis Undo remet None, Redo repose 9
       Given la valeur 9 posée en L1C1
       When j'appelle undo_action puis redo_action
       Then la valeur est None après Undo et 9 après Redo
@@ -1188,7 +1188,7 @@ Feature: Annulation et rétablissement des actions (Undo/Redo)
   Rule: The history stack shall clear the redo stack after a new command
 
     @nominal
-    Scenario: Une nouvelle commande après Undo vide la pile Redo
+    Scenario: REQ-UI-005-S02 : Une nouvelle commande après Undo vide la pile Redo
       Given L1C1 reçoit 3 puis Undo ramène None
       When je pose 5 en L1C1
       Then la pile Redo est vide et L1C1 vaut 5
@@ -1207,7 +1207,7 @@ Feature: Réinitialisation de la grille à l'énoncé initial
   Rule: The UI shall restore only given cells and erase all player moves
 
     @nominal @ui
-    Scenario: reset_game conserve les donnés et efface les coups joués
+    Scenario: REQ-UI-006-S01 : reset_game conserve les donnés et efface les coups joués
       Given L1C1 donné (8) et L1C2 posé par le joueur (3)
       When j'appelle reset_game
       Then L1C1 vaut 8 (given) et L1C2 vaut None
@@ -1226,7 +1226,7 @@ Feature: Tableau de suivi de l'avancement par chiffre
   Rule: The UI shall display a count and a status symbol per digit
 
     @nominal @ui
-    Scenario: Chiffre complété → rond vert, chiffre évalué → croix orange, chiffre vierge → rond rouge
+    Scenario: REQ-UI-007-S01 : Chiffre complété → rond vert, chiffre évalué → croix orange, chiffre vierge → rond rouge
       Given le chiffre 1 posé 9 fois, le chiffre 2 évalué (candidats présents), le chiffre 3 vierge
       When la grille est affichée
       Then le chiffre 1 affiche un rond vert, le chiffre 2 une croix orange, le chiffre 3 un rond rouge
@@ -1245,7 +1245,7 @@ Feature: Visualisation des liens forts sur la grille
   Rule: The UI shall draw strong links as solid red lines with rings, and weak links as blue dashed lines
 
     @nominal @ui
-    Scenario: Liens forts désactivés par défaut, activés par bascule
+    Scenario: REQ-UI-008-S01 : Liens forts désactivés par défaut, activés par bascule
       Given un lien fort actif sur le chiffre 3 en ligne 1
       When j'ouvre la fenêtre
       Then aucun élément strong_link n'est tracé
@@ -1253,7 +1253,7 @@ Feature: Visualisation des liens forts sur la grille
       Then chaque extrémité est tracée comme un anneau creux
 
     @nominal @ui
-    Scenario: Filtrage par chiffre n'affiche que les liens du chiffre sélectionné
+    Scenario: REQ-UI-008-S02 : Filtrage par chiffre n'affiche que les liens du chiffre sélectionné
       Given les chiffres 3 et 6 avec des liens forts
       When je filtre sur le chiffre 3
       Then seul le lien du chiffre 3 est visible
@@ -1273,13 +1273,13 @@ Feature: Touche magique — évaluation complète et déblocage des techniques a
   Rule: The UI shall unlock advanced strategies permanently after one full evaluation
 
     @nominal @ui
-    Scenario: La touche magique débloque Naked Single et le menu des techniques
+    Scenario: REQ-UI-009-S01 : La touche magique débloque Naked Single et le menu des techniques
       Given une grille vierge
       When je clique "Touche magique"
       Then le bouton Naked Single et le menu des techniques avancées passent en état NORMAL
 
     @robustesse @ui
-    Scenario: Évaluer les chiffres un par un ne débloque pas les techniques avancées
+    Scenario: REQ-UI-009-S02 : Évaluer les chiffres un par un ne débloque pas les techniques avancées
       Given les chiffres 1 à 9 évalués individuellement via le tableau de suivi
       When je vérifie l'état du menu des techniques avancées
       Then il reste désactivé
@@ -1298,13 +1298,13 @@ Feature: Affichage et application d'un indice de stratégie
   Rule: The UI shall highlight focus cells in yellow and target cells in green for the current hint
 
     @nominal @ui
-    Scenario: Une X-Chain affiche des liens forts rouges et un lien faible bleu pointillé
+    Scenario: REQ-UI-010-S01 : Une X-Chain affiche des liens forts rouges et un lien faible bleu pointillé
       Given une X-Chain détectée sur le chiffre 3
       When l'indice est affiché
       Then 2 lignes rouges pleines, 1 ligne bleue pointillée et 3 pastilles d'élimination sont tracées
 
     @nominal @ui
-    Scenario: Une AIC trace aussi les liens à l'intérieur d'une case
+    Scenario: REQ-UI-010-S02 : Une AIC trace aussi les liens à l'intérieur d'une case
       Given l'AIC 6@L1C1 = 6@L1C7 - 6@L2C7 = 3@L2C7 - 3@L2C3 = 7@L2C3
       When l'indice est affiché
       Then 3 traits forts dont 2 internes à une case, 2 traits faibles et 1 pastille d'élimination sont tracés
@@ -1324,13 +1324,13 @@ Feature: Signalement des erreurs du joueur
   Rule: The UI shall enable the validation controls only when the oracle is active, starting in deferred mode
 
     @nominal @ui
-    Scenario: Grille valide validée ou chargée → contrôles actifs en mode DIFFÉRÉ
+    Scenario: REQ-UI-011-S01 : Grille valide validée ou chargée → contrôles actifs en mode DIFFÉRÉ
       Given une grille à solution unique
       When je valide la grille ou je charge une partie
       Then le bouton de validation est actif et affiche DIFFÉRÉ
 
     @limite @ui
-    Scenario: Grille vide ou ambiguë → contrôles désactivés
+    Scenario: REQ-UI-011-S02 : Grille vide ou ambiguë → contrôles désactivés
       Given une grille sans solution unique
       When l'oracle est initialisé
       Then le bouton de validation et le bouton "Où est mon erreur ?" sont désactivés
@@ -1338,7 +1338,7 @@ Feature: Signalement des erreurs du joueur
   Rule: The UI shall let the player switch between immediate and deferred mode at any time
 
     @nominal @ui
-    Scenario: Le bouton alterne DIFFÉRÉ et IMMÉDIAT
+    Scenario: REQ-UI-011-S03 : Le bouton alterne DIFFÉRÉ et IMMÉDIAT
       Given le mode DIFFÉRÉ
       When je clique deux fois sur le bouton de validation
       Then le mode passe à IMMÉDIAT puis revient à DIFFÉRÉ
@@ -1346,25 +1346,25 @@ Feature: Signalement des erreurs du joueur
   Rule: The UI shall display every wrong placed digit in red on a red background in immediate mode, including errors already present when switching
 
     @nominal @ui
-    Scenario: Chiffre faux posé en mode IMMÉDIAT → case rouge
+    Scenario: REQ-UI-011-S04 : Chiffre faux posé en mode IMMÉDIAT → case rouge
       Given le mode IMMÉDIAT
       When je pose un chiffre différent de la solution
       Then la case est affichée sur fond rouge clair et le chiffre en rouge foncé
 
     @nominal @ui
-    Scenario: Bascule vers IMMÉDIAT avec une erreur en place → signalée
+    Scenario: REQ-UI-011-S05 : Bascule vers IMMÉDIAT avec une erreur en place → signalée
       Given le mode DIFFÉRÉ et un chiffre faux en place
       When je passe en mode IMMÉDIAT
       Then la case erronée est affichée sur fond rouge clair
 
     @nominal @ui
-    Scenario: Passage en mode DIFFÉRÉ → plus de rouge
+    Scenario: REQ-UI-011-S06 : Passage en mode DIFFÉRÉ → plus de rouge
       Given le mode IMMÉDIAT et une case erronée
       When je passe en mode DIFFÉRÉ
       Then aucune case n'est affichée en rouge
 
     @limite @ui
-    Scenario: Les chiffres de l'énoncé et les candidats ne sont jamais signalés
+    Scenario: REQ-UI-011-S07 : Les chiffres de l'énoncé et les candidats ne sont jamais signalés
       Given le mode IMMÉDIAT
       When la grille est redessinée
       Then seuls les chiffres joués faux sont en rouge
@@ -1372,25 +1372,25 @@ Feature: Signalement des erreurs du joueur
   Rule: The UI shall locate the first error on request in either mode
 
     @nominal @ui
-    Scenario: "Où est mon erreur ?" sélectionne la première erreur
+    Scenario: REQ-UI-011-S08 : "Où est mon erreur ?" sélectionne la première erreur
       Given une erreur posée par le joueur
       When je clique sur "Où est mon erreur ?"
       Then la case est sélectionnée et le message donne le chiffre posé et le chiffre attendu
 
     @limite @ui
-    Scenario: Erreur absente du journal (action groupée ou partie sans historique) → trouvée quand même
+    Scenario: REQ-UI-011-S09 : Erreur absente du journal (action groupée ou partie sans historique) → trouvée quand même
       Given un chiffre faux sans entrée correspondante dans le journal
       When je clique sur "Où est mon erreur ?"
       Then la première case erronée par ordre de grille est sélectionnée
 
     @limite @ui
-    Scenario: Aucune erreur → message dédié
+    Scenario: REQ-UI-011-S10 : Aucune erreur → message dédié
       Given aucune erreur dans la partie
       When je clique sur "Où est mon erreur ?"
       Then le message indique qu'aucune erreur n'est détectée
 
     @limite @ui
-    Scenario: Élimination fautive → message sans sélection
+    Scenario: REQ-UI-011-S11 : Élimination fautive → message sans sélection
       Given un candidat solution retiré d'une case par le joueur
       When je clique sur "Où est mon erreur ?"
       Then le message indique le candidat et la case, sans changer la sélection
@@ -1413,19 +1413,19 @@ Feature: Sauvegarde et restauration complète d'une partie en JSON
   Rule: The storage shall persist board state, candidates, exclusions and full undo/redo stacks
 
     @nominal
-    Scenario: Sauvegarder puis charger préserve valeurs, candidats, exclusions et historique
+    Scenario: REQ-STO-001-S01 : Sauvegarder puis charger préserve valeurs, candidats, exclusions et historique
       Given une grille avec 5 donné en L1C1, 7 joué en L1C2, 4 exclu en L2C2 et 1 Undo en attente
       When j'enregistre puis je recharge la partie
       Then la grille rechargée reproduit exactement l'état, les exclusions et les piles Undo/Redo
 
     @nominal
-    Scenario: Redo sur la partie rechargée rétablit le coup annulé
+    Scenario: REQ-STO-001-S02 : Redo sur la partie rechargée rétablit le coup annulé
       Given une partie rechargée avec 1 entrée Redo
       When j'exécute Redo
       Then le coup est rétabli
 
     @limite
-    Scenario: Sauvegarder une grille vide sans historique et la recharger
+    Scenario: REQ-STO-001-S03 : Sauvegarder une grille vide sans historique et la recharger
       Given une grille entièrement vide sans historique
       When j'enregistre puis je recharge
       Then toutes les cases sont vides et les piles Undo/Redo sont vides
@@ -1444,19 +1444,19 @@ Feature: Validation et rejet des fichiers de sauvegarde invalides
   Rule: The storage shall reject files with a schema version other than 2 or 3, malformed JSON or wrong cell count
 
     @robustesse
-    Scenario: Version de schéma inconnue → ValueError
+    Scenario: REQ-STO-002-S01 : Version de schéma inconnue → ValueError
       Given un fichier JSON avec schema_version=999 (seules les versions 2 et 3 sont acceptées)
       When je tente de charger la partie
       Then une ValueError est levée
 
     @robustesse
-    Scenario: JSON syntaxiquement invalide → exception
+    Scenario: REQ-STO-002-S02 : JSON syntaxiquement invalide → exception
       Given un fichier contenant du texte non-JSON
       When je tente de charger la partie
       Then une JSONDecodeError ou ValueError est levée
 
     @robustesse
-    Scenario: Board avec 80 cases au lieu de 81 → ValueError
+    Scenario: REQ-STO-002-S03 : Board avec 80 cases au lieu de 81 → ValueError
       Given un fichier JSON schema v2 avec 80 cases dans "board"
       When je tente de charger la partie
       Then une ValueError est levée
@@ -1476,13 +1476,13 @@ Feature: Journal des erreurs dans le fichier de sauvegarde
   Rule: The storage shall write schema version 3 and still read schema version 2 files
 
     @nominal
-    Scenario: Une sauvegarde porte schema_version 3
+    Scenario: REQ-STO-003-S01 : Une sauvegarde porte schema_version 3
       Given une partie quelconque
       When je l'enregistre
       Then le fichier contient "schema_version": 3
 
     @nominal
-    Scenario: Les fichiers Grille96, 97 et 98 en version 2 se chargent
+    Scenario: REQ-STO-003-S02 : Les fichiers Grille96, 97 et 98 en version 2 se chargent
       Given un fichier en schéma 2 sans champ error
       When je le charge
       Then la partie est restaurée sans erreur
@@ -1490,25 +1490,25 @@ Feature: Journal des erreurs dans le fichier de sauvegarde
   Rule: The storage shall add an "error" field (kind, coord, played, expected) to each history entry whose placement or elimination contradicts the solution, when the oracle is active
 
     @nominal
-    Scenario: Placement faux → champ error de type placement
+    Scenario: REQ-STO-003-S03 : Placement faux → champ error de type placement
       Given un chiffre faux posé et un oracle actif
       When j'enregistre la partie
       Then l'entrée d'historique contient error avec kind "placement", la case, le chiffre joué et le chiffre attendu
 
     @nominal
-    Scenario: Élimination du chiffre solution → champ error de type elimination
+    Scenario: REQ-STO-003-S04 : Élimination du chiffre solution → champ error de type elimination
       Given le candidat solution d'une case retiré et un oracle actif
       When j'enregistre la partie
       Then l'entrée d'historique contient error avec kind "elimination"
 
     @nominal
-    Scenario: Placement correct → pas de champ error
+    Scenario: REQ-STO-003-S05 : Placement correct → pas de champ error
       Given un chiffre correct posé et un oracle actif
       When j'enregistre la partie
       Then l'entrée d'historique ne contient pas de champ error
 
     @limite
-    Scenario: Sans oracle → aucune annotation
+    Scenario: REQ-STO-003-S06 : Sans oracle → aucune annotation
       Given une partie contenant un chiffre faux et aucun oracle fourni
       When j'enregistre la partie
       Then aucune entrée ne contient de champ error
@@ -1516,7 +1516,7 @@ Feature: Journal des erreurs dans le fichier de sauvegarde
   Rule: The storage shall evaluate only the first placement, or failing that the first elimination, of each history entry
 
     @limite
-    Scenario: Action groupée (Touche magique, boucle Naked Single) → seule la première action est évaluée
+    Scenario: REQ-STO-003-S07 : Action groupée (Touche magique, boucle Naked Single) → seule la première action est évaluée
       Given une entrée d'historique qui pose plusieurs chiffres dont le deuxième est faux
       When j'enregistre la partie
       Then l'entrée n'est pas annotée
@@ -1524,7 +1524,7 @@ Feature: Journal des erreurs dans le fichier de sauvegarde
   Rule: The storage shall annotate only the entries present in the undo and redo stacks
 
     @limite
-    Scenario: Un coup faux annulé puis remplacé par un autre coup n'est pas conservé
+    Scenario: REQ-STO-003-S08 : Un coup faux annulé puis remplacé par un autre coup n'est pas conservé
       Given un coup faux annulé puis un nouveau coup joué
       When j'enregistre la partie
       Then le coup faux n'apparaît pas dans le fichier
@@ -1547,7 +1547,7 @@ Feature: Historique Undo/Redo basé sur des snapshots immuables
   Rule: The history stack shall not record a command that produces no state change
 
     @nominal
-    Scenario: Une commande sans effet ne s'empile pas
+    Scenario: REQ-TRV-001-S01 : Une commande sans effet ne s'empile pas
       Given une grille vide
       When j'exécute SetValueCommand(L1C1, None) (aucun changement)
       Then can_undo est faux
@@ -1555,7 +1555,7 @@ Feature: Historique Undo/Redo basé sur des snapshots immuables
   Rule: The history stack shall restore the exact board state on undo and redo
 
     @nominal
-    Scenario: Undo puis Redo restaure l'état exact
+    Scenario: REQ-TRV-001-S02 : Undo puis Redo restaure l'état exact
       Given la valeur 9 posée en L1C1
       When j'exécute Undo puis Redo
       Then L1C1 est None après Undo et 9 après Redo
@@ -1575,7 +1575,7 @@ Feature: Détection des erreurs de jeu
   Rule: The system shall detect wrong actions by comparing them with the solution instead of searching duplicates in houses
 
     @nominal
-    Scenario: Voir REQ-SOL-016 (oracle), REQ-UI-011 (modes d'affichage) et REQ-STO-003 (journal)
+    Scenario: REQ-TRV-002-S01 : Voir REQ-SOL-016 (oracle), REQ-UI-011 (modes d'affichage) et REQ-STO-003 (journal)
       Given une grille à solution unique
       When une action contredit la solution
       Then elle est signalée selon le mode choisi et annotée dans la sauvegarde
@@ -1583,7 +1583,7 @@ Feature: Détection des erreurs de jeu
   Rule: The system shall not restore the board to the state preceding the first error
 
     @limite
-    Scenario: "Revenir au premier conflit" n'est pas retenu
+    Scenario: REQ-TRV-002-S02 : "Revenir au premier conflit" n'est pas retenu
       Given une erreur en place
       When je clique sur "Où est mon erreur ?"
       Then la case est localisée sans modifier la grille ni la pile Undo
@@ -1603,49 +1603,49 @@ Feature: Installation de l'application en un exécutable autoporteur avec lanceu
   Rule: The installer shall build one executable bundling the interpreter and Tcl/Tk and install it as `sudoku` in the destination directory, `$HOME/bin` by default
 
     @nominal
-    Scenario: Installation dans le dossier par défaut
+    Scenario: REQ-TRV-003-S01 : Installation dans le dossier par défaut
       Given un système avec Python, Tkinter et le module venv
       When je lance install.sh sans option
       Then $HOME/bin/sudoku existe, est exécutable et démarre sans Python ni PYTHONPATH dans l'environnement
 
     @nominal
-    Scenario: Installation dans un autre dossier avec --dest
+    Scenario: REQ-TRV-003-S02 : Installation dans un autre dossier avec --dest
       Given un dossier de destination quelconque
       When je lance install.sh --dest ce dossier
       Then l'exécutable y est installé sous le nom sudoku et le lanceur pointe vers lui
 
     @limite
-    Scenario: Le dossier de destination n'existe pas
+    Scenario: REQ-TRV-003-S03 : Le dossier de destination n'existe pas
       Given un dossier de destination inexistant
       When je lance install.sh --dest ce dossier
       Then le dossier est créé et l'exécutable y est installé
 
     @limite
-    Scenario: Réinstallation par-dessus une version existante
+    Scenario: REQ-TRV-003-S04 : Réinstallation par-dessus une version existante
       Given sudoku déjà installé
       When je relance install.sh
       Then l'exécutable est remplacé par la nouvelle version
 
     @robustesse
-    Scenario: Tkinter absent → message explicite et rien n'est installé
+    Scenario: REQ-TRV-003-S05 : Tkinter absent → message explicite et rien n'est installé
       Given un Python sans Tkinter
       When je lance install.sh
       Then le script s'arrête avec un code non nul, indique le paquet à installer et ne crée aucun fichier à destination
 
     @robustesse
-    Scenario: Échec de la compilation → l'exécutable existant est conservé
+    Scenario: REQ-TRV-003-S06 : Échec de la compilation → l'exécutable existant est conservé
       Given sudoku déjà installé et une compilation qui échoue
       When je lance install.sh
       Then le script s'arrête avec un code non nul et l'exécutable installé est inchangé
 
     @limite
-    Scenario: Installer un exécutable déjà compilé avec --binary
+    Scenario: REQ-TRV-003-S07 : Installer un exécutable déjà compilé avec --binary
       Given un exécutable déjà compilé
       When je lance install.sh --binary ce fichier
       Then il est installé sans compilation, avec le même lanceur et la même icône
 
     @robustesse
-    Scenario: Option inconnue → usage et code 2
+    Scenario: REQ-TRV-003-S08 : Option inconnue → usage et code 2
       Given une option que le script ne connaît pas
       When je lance install.sh avec cette option
       Then le script affiche l'usage, s'arrête avec le code 2 et ne modifie rien
@@ -1653,19 +1653,19 @@ Feature: Installation de l'application en un exécutable autoporteur avec lanceu
   Rule: The installer shall install a desktop launcher and an SVG icon in the user's XDG data directory
 
     @nominal
-    Scenario: Contenu du lanceur
+    Scenario: REQ-TRV-003-S09 : Contenu du lanceur
       Given une installation réussie
       When je lis le fichier applications/sudoku.desktop
       Then il déclare Name=Assistant Sudoku, Terminal=false, Categories=Game;LogicGame;, un Exec et un Icon en chemins absolus vers l'exécutable et l'icône installés, et desktop-file-validate l'accepte
 
     @nominal
-    Scenario: L'icône est un SVG bien formé
+    Scenario: REQ-TRV-003-S10 : L'icône est un SVG bien formé
       Given une installation réussie
       When je lis icons/hicolor/scalable/apps/sudoku.svg
       Then c'est un document XML dont la racine est svg
 
     @limite
-    Scenario: XDG_DATA_HOME défini
+    Scenario: REQ-TRV-003-S11 : XDG_DATA_HOME défini
       Given XDG_DATA_HOME pointant vers un dossier quelconque
       When je lance install.sh
       Then le lanceur et l'icône sont installés sous ce dossier et non sous $HOME/.local/share
@@ -1673,19 +1673,19 @@ Feature: Installation de l'application en un exécutable autoporteur avec lanceu
   Rule: The installer shall check that the executable starts before replacing the installed one, unless no display is available
 
     @nominal
-    Scenario: Contrôle de démarrage réussi
+    Scenario: REQ-TRV-003-S12 : Contrôle de démarrage réussi
       Given un affichage disponible
       When l'installation arrive à l'étape de contrôle
       Then l'exécutable est lancé quelques secondes dans un environnement minimal et le script constate qu'il tourne toujours
 
     @robustesse
-    Scenario: Un exécutable qui ne démarre pas n'est pas installé
+    Scenario: REQ-TRV-003-S13 : Un exécutable qui ne démarre pas n'est pas installé
       Given sudoku déjà installé et un nouvel exécutable qui s'arrête aussitôt
       When je lance install.sh
       Then le script s'arrête avec un code non nul, affiche l'erreur de l'exécutable et l'exécutable installé est inchangé
 
     @limite
-    Scenario: Pas d'affichage → contrôle ignoré avec un avertissement
+    Scenario: REQ-TRV-003-S14 : Pas d'affichage → contrôle ignoré avec un avertissement
       Given aucune variable DISPLAY ni WAYLAND_DISPLAY
       When l'installation arrive à l'étape de contrôle
       Then le script le signale, n'exécute pas l'exécutable et poursuit l'installation
@@ -1693,13 +1693,13 @@ Feature: Installation de l'application en un exécutable autoporteur avec lanceu
   Rule: The installer shall remove exactly what it installed on --uninstall and nothing else
 
     @nominal
-    Scenario: Désinstallation
+    Scenario: REQ-TRV-003-S15 : Désinstallation
       Given une installation réussie et un autre fichier dans le dossier de destination
       When je lance install.sh --uninstall
       Then l'exécutable, le lanceur et l'icône sont supprimés et l'autre fichier est intact
 
     @limite
-    Scenario: Désinstallation sans installation préalable
+    Scenario: REQ-TRV-003-S16 : Désinstallation sans installation préalable
       Given rien d'installé
       When je lance install.sh --uninstall
       Then le script se termine avec succès en indiquant qu'il n'y avait rien à supprimer
@@ -1707,7 +1707,7 @@ Feature: Installation de l'application en un exécutable autoporteur avec lanceu
   Rule: The installer shall not modify the user's shell configuration files
 
     @nominal
-    Scenario: Destination absente du PATH → simple avertissement
+    Scenario: REQ-TRV-003-S17 : Destination absente du PATH → simple avertissement
       Given un dossier de destination qui n'est pas dans le PATH
       When je lance install.sh --dest ce dossier
       Then le script affiche la ligne à ajouter au PATH et ne modifie aucun fichier de configuration du shell
@@ -1730,31 +1730,31 @@ Feature: Application web statique publiée sur GitHub Pages
   Rule: The build shall produce static files whose URLs are relative to the repository sub-path, `/Assistant-Sudoku-Gael/` by default
 
     @nominal
-    Scenario: Construction de production
+    Scenario: REQ-WEB-001-S01 : Construction de production
       Given le projet publié sur GitHub Pages à l'adresse d'un dépôt nommé Assistant-Sudoku-Gael
       When je construis l'application
       Then index.html référence ses scripts et ses styles sous /Assistant-Sudoku-Gael/assets/
 
     @limite
-    Scenario: Serveur de développement à la racine
+    Scenario: REQ-WEB-001-S02 : Serveur de développement à la racine
       Given le serveur de développement
       When il sert l'application
       Then les adresses sont à la racine /
 
     @regression
-    Scenario: Aperçu local de la construction
+    Scenario: REQ-WEB-001-S03 : Aperçu local de la construction
       Given une construction de production
       When je la sers avec l'aperçu local (vite preview)
       Then elle est servie sous /Assistant-Sudoku-Gael/, comme sur GitHub Pages, et non à la racine
 
     @limite
-    Scenario: Dépôt renommé ou copié
+    Scenario: REQ-WEB-001-S04 : Dépôt renommé ou copié
       Given la variable BASE_PATH valant /Autre-Nom/
       When je construis l'application
       Then les adresses commencent par /Autre-Nom/
 
     @robustesse
-    Scenario: BASE_PATH sans barres obligatoires est normalisé
+    Scenario: REQ-WEB-001-S05 : BASE_PATH sans barres obligatoires est normalisé
       Given la variable BASE_PATH valant Autre-Nom
       When je construis l'application
       Then les adresses commencent par /Autre-Nom/
@@ -1762,7 +1762,7 @@ Feature: Application web statique publiée sur GitHub Pages
   Rule: The page shall display the application name and its version
 
     @nominal
-    Scenario: Page d'accueil
+    Scenario: REQ-WEB-001-S06 : Page d'accueil
       Given l'application ouverte
       When la page s'affiche
       Then le titre « Assistant Sudoku » et le numéro de version du paquet sont visibles
@@ -1770,13 +1770,13 @@ Feature: Application web statique publiée sur GitHub Pages
   Rule: The deployment workflow shall publish only when lint, tests and build all succeed
 
     @nominal
-    Scenario: Publication sur la branche main
+    Scenario: REQ-WEB-001-S07 : Publication sur la branche main
       Given un envoi sur la branche main
       When le workflow s'exécute
       Then il lance le lint, les tests et la construction, puis seulement après il déploie
 
     @robustesse
-    Scenario: Échec d'une étape → pas de déploiement
+    Scenario: REQ-WEB-001-S08 : Échec d'une étape → pas de déploiement
       Given un test qui échoue
       When le workflow s'exécute
       Then la tâche de déploiement n'est pas lancée, car elle dépend de la tâche de construction
@@ -1796,19 +1796,19 @@ Feature: Application web progressive (PWA)
   Rule: The application shall declare a web manifest with its names, French language, standalone display, relative start URL and scope, colours and PNG icons
 
     @nominal
-    Scenario: Contenu du manifeste
+    Scenario: REQ-WEB-002-S01 : Contenu du manifeste
       Given la construction de production
       When je lis manifest.webmanifest
       Then il contient name « Assistant Sudoku », short_name « Sudoku », lang fr, display standalone, des couleurs de thème et de fond, et des icônes 192, 512 et 512 maskable
 
     @nominal
-    Scenario: Les icônes existent aux bonnes dimensions
+    Scenario: REQ-WEB-002-S02 : Les icônes existent aux bonnes dimensions
       Given les icônes déclarées dans le manifeste
       When je lis leur en-tête PNG
       Then elles mesurent 192×192, 512×512 et 512×512 pixels
 
     @limite
-    Scenario: Adresses relatives
+    Scenario: REQ-WEB-002-S03 : Adresses relatives
       Given l'application publiée sous un sous-chemin
       When je lis start_url et scope
       Then ils sont relatifs au manifeste et non à la racine du site
@@ -1816,13 +1816,13 @@ Feature: Application web progressive (PWA)
   Rule: The application shall register a service worker that precaches the build so that it opens without network after a first visit
 
     @nominal
-    Scenario: Pré-cache de la construction
+    Scenario: REQ-WEB-002-S04 : Pré-cache de la construction
       Given la construction de production
       When je lis le service worker généré
       Then il pré-charge index.html, les scripts, les styles et les icônes
 
     @nominal
-    Scenario: Ouverture hors ligne
+    Scenario: REQ-WEB-002-S05 : Ouverture hors ligne
       Given une première visite avec réseau, service worker actif
       When je coupe le réseau et recharge la page
       Then l'application s'affiche normalement
@@ -1830,7 +1830,7 @@ Feature: Application web progressive (PWA)
   Rule: The page shall carry the mobile metadata (viewport, theme colour, Apple touch icon and web-app capability)
 
     @nominal
-    Scenario: En-tête de la page
+    Scenario: REQ-WEB-002-S06 : En-tête de la page
       Given index.html
       When je le lis
       Then il déclare lang fr, un viewport adapté aux encoches, theme-color, apple-touch-icon et l'indication d'application web
@@ -1850,19 +1850,19 @@ Feature: Fixtures de parité exportées depuis Python v2.3
   Rule: The exporter shall read the Python repository only when it is at tag v2.3 with a clean working tree
 
     @nominal
-    Scenario: Dépôt Python conforme
+    Scenario: REQ-WEB-003-S01 : Dépôt Python conforme
       Given le dépôt Python au tag v2.3, arbre propre
       When j'exécute l'exporteur
       Then les fixtures sont écrites et le manifeste enregistre le tag et le commit
 
     @robustesse
-    Scenario: Dépôt Python hors tag
+    Scenario: REQ-WEB-003-S02 : Dépôt Python hors tag
       Given le dépôt Python sur un autre commit que celui du tag v2.3
       When j'exécute l'exporteur
       Then il s'arrête avec un message d'erreur sans rien écrire
 
     @robustesse
-    Scenario: Arbre Python modifié
+    Scenario: REQ-WEB-003-S03 : Arbre Python modifié
       Given le dépôt Python au tag v2.3 avec une modification non validée
       When j'exécute l'exporteur
       Then il s'arrête avec un message d'erreur sans rien écrire
@@ -1870,13 +1870,13 @@ Feature: Fixtures de parité exportées depuis Python v2.3
   Rule: The exporter shall produce byte-identical output on every run and shall detect drift with a check mode
 
     @nominal
-    Scenario: Sortie déterministe
+    Scenario: REQ-WEB-003-S04 : Sortie déterministe
       Given deux exécutions successives de l'exporteur
       When je compare les fichiers produits
       Then ils sont identiques octet pour octet, sans date ni chemin local
 
     @robustesse
-    Scenario: Détection de dérive
+    Scenario: REQ-WEB-003-S05 : Détection de dérive
       Given une fixture modifiée à la main
       When j'exécute l'exporteur avec l'option --check
       Then il signale le fichier divergent, sort en erreur et ne modifie rien
@@ -1884,13 +1884,13 @@ Feature: Fixtures de parité exportées depuis Python v2.3
   Rule: The fixtures shall encode every position losslessly (values, givens, candidates, exclusions)
 
     @nominal
-    Scenario: Aller-retour d'une position
+    Scenario: REQ-WEB-003-S06 : Aller-retour d'une position
       Given une position encodée dans une fixture
       When je la décode puis recalcule son empreinte
       Then l'empreinte est celle enregistrée par l'exporteur
 
     @limite
-    Scenario: Grille vide
+    Scenario: REQ-WEB-003-S07 : Grille vide
       Given une grille sans aucune donnée
       When je l'encode
       Then les 81 cases ont une valeur nulle et tous les candidats sont présents
@@ -1898,19 +1898,19 @@ Feature: Fixtures de parité exportées depuis Python v2.3
   Rule: The fixtures shall record, for every position and every technique, the hint expected from Python
 
     @nominal
-    Scenario: Indice de chaque technique
+    Scenario: REQ-WEB-003-S08 : Indice de chaque technique
       Given des positions issues des grilles réelles, de constructions synthétiques et de variantes perturbées à graine fixe
       When j'exporte les indices des 17 techniques
       Then chaque position porte, par technique, l'indice complet (titre, texte, case, poses, éliminations, liens) ou nul
 
     @nominal
-    Scenario: Couverture des techniques
+    Scenario: REQ-WEB-003-S09 : Couverture des techniques
       Given l'ensemble des positions exportées
       When je compte les indices non nuls par technique
       Then chacune des 17 techniques a au moins une position qui produit un indice
 
     @limite
-    Scenario: Filtre par chiffre
+    Scenario: REQ-WEB-003-S10 : Filtre par chiffre
       Given une sélection de positions
       When j'exporte les indices avec un filtre de chiffre actif
       Then les variantes filtrées figurent dans les fixtures
@@ -1918,19 +1918,19 @@ Feature: Fixtures de parité exportées depuis Python v2.3
   Rule: The fixtures shall record complete step-by-step resolutions for each reference grid under several engine configurations
 
     @nominal
-    Scenario: Résolution pas à pas
+    Scenario: REQ-WEB-003-S11 : Résolution pas à pas
       Given une grille de data/ et une configuration du moteur
       When j'exporte la suite des indices appliqués jusqu'au blocage ou à la fin
       Then chaque étape porte l'indice et l'empreinte de la position résultante
 
     @limite
-    Scenario: Grille bloquée sans technique
+    Scenario: REQ-WEB-003-S12 : Grille bloquée sans technique
       Given Maestro-45 avec la configuration sans AIC
       When j'exporte la résolution
       Then elle se termine à l'étape de blocage avec l'empreinte finale
 
     @robustesse
-    Scenario: Techniques complexes verrouillées
+    Scenario: REQ-WEB-003-S13 : Techniques complexes verrouillées
       Given un moteur sans autorisation des techniques complexes
       When j'exporte la demande d'une technique complexe
       Then la fixture contient l'erreur de permission et son message
@@ -1938,25 +1938,25 @@ Feature: Fixtures de parité exportées depuis Python v2.3
   Rule: The fixtures shall cover the domain operations, the command history, the backtracking solutions and the storage load and save
 
     @nominal
-    Scenario: Opérations du domaine
+    Scenario: REQ-WEB-003-S14 : Opérations du domaine
       Given des séquences d'opérations tirées à graine fixe
       When j'exporte les empreintes après chaque opération
       Then le moteur TypeScript peut les rejouer et comparer
 
     @nominal
-    Scenario: Sauvegarde et chargement
+    Scenario: REQ-WEB-003-S15 : Sauvegarde et chargement
       Given les fichiers de data/ et des sauvegardes construites
       When j'exporte le résultat du chargement et le contenu de la sauvegarde
       Then les fixtures contiennent l'état restauré, l'historique et les annotations d'erreur
 
     @robustesse
-    Scenario: Fichiers invalides
+    Scenario: REQ-WEB-003-S16 : Fichiers invalides
       Given des charges utiles invalides
       When j'exporte leur chargement
       Then les fixtures contiennent le type d'erreur et son message
 
     @limite
-    Scenario: Solutions du backtracking
+    Scenario: REQ-WEB-003-S17 : Solutions du backtracking
       Given des grilles valides, vides, sans solution et à solutions multiples
       When j'exporte le résultat du résolveur
       Then chaque cas porte la solution unique ou la raison de l'absence d'oracle
