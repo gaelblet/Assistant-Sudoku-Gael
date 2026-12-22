@@ -17,3 +17,5 @@ coverage/
 
 # Résultats de couverture et de tests
 .vitest-cache/
+__pycache__/
+*.pyc
