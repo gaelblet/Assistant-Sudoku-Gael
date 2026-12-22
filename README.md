@@ -5,22 +5,46 @@ Assistant de résolution de Sudoku qui propose des indices pas à pas selon des 
 fonctionne hors ligne sur ordinateur, Android et iOS, et que l'on peut alimenter en photographiant une grille.
 
 Ce projet est le successeur de l'application Python/Tkinter, figée au tag **v2.3** de son dépôt.
-Le moteur y est porté en TypeScript, l'interface est écrite en React.
+Le moteur y sera porté en TypeScript, l'interface est écrite en React.
 
 ## État
 
-Initialisation. Rien n'est encore construit : le moteur, l'interface et la capture par photo sont à venir.
+Squelette installable et publiable sur GitHub Pages : une page qui affiche le nom et la version, un manifeste,
+des icônes, un service worker (ouverture hors ligne) et un workflow de déploiement. Le moteur, l'interface de jeu
+et la capture par photo sont à venir.
 
-## Feuille de route
+## Prérequis
 
-1. Squelette du projet (Vite, React, TypeScript, Vitest) et publication sur GitHub Pages.
-2. Fixtures de parité exportées depuis la version Python v2.3, puis portage du moteur
-   avec des tests qui comparent chaque indice à celui de Python.
-3. Couche « session » (logique du jeu sans interface) : annuler/rétablir, modes de validation, indices.
-4. Interface mobile d'abord, hors ligne, sauvegarde automatique, import et export des parties.
-5. Capture d'une grille par l'appareil photo, avec écran de vérification.
+Node 24 ou plus récent (voir `.nvmrc`). Vite 8 exige Node 20.19+ ou 22.12+, Vitest 5 exige Node 22.12+.
+
+## Commandes
+
+```bash
+npm install            # dépendances
+npm run dev            # serveur de développement (http://localhost:5173/)
+npm test               # 31 tests (Vitest)
+npm run lint           # oxlint
+npm run build          # vérification des types puis construction dans dist/
+npm run preview        # sert dist/ sous /Assistant-Sudoku-Gael/, comme GitHub Pages
+npm run verify:offline # dans un vrai Chrome : installable, service worker actif, ouverture hors ligne
+```
+
+`verify:offline` suppose `npm run build` fait avant et un Chrome ou Chromium (variable `CHROME_PATH` sinon).
+Option `-- --screenshot=fichier.png` pour une capture au format d'un téléphone.
+
+## Publication sur GitHub Pages
+
+1. Relier le dépôt : `git remote add origin git@github.com:<compte>/Assistant-Sudoku-Gael.git`
+   (si le dépôt GitHub contient déjà un README : `git pull --rebase origin main` avant le premier envoi).
+2. Dans GitHub : **Settings → Pages → Build and deployment → Source : GitHub Actions**.
+3. `git push -u origin main` : le workflow `.github/workflows/pages.yml` lance le lint, les tests et la
+   construction, puis déploie. Le site est publié à `https://<compte>.github.io/Assistant-Sudoku-Gael/`.
+
+GitHub Pages est gratuit pour un dépôt public ; un dépôt privé demande un plan payant.
+Le workflow passe le nom réel du dépôt à la construction (`BASE_PATH`) : renommer le dépôt suffit.
 
 ## Documentation
 
-- [Spécification](doc/SPEC.md) : exigences en Gherkin, héritées de la version Python v2.3 et à compléter
-  pour le web et la caméra.
+- [Spécification](doc/SPEC.md) : exigences en Gherkin, héritées de la version Python v2.3 (sections 1 à 5)
+  et propres au web (section 6).
+- [Conception du squelette](doc/conception/squelette-web.md) : choix d'outils, versions, vérifications.

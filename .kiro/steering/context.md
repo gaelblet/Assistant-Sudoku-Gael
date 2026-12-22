@@ -41,10 +41,20 @@ web et bureau.
 
 ## Outillage
 
-- Node : le Node de Gaël est la 18.19.1 d'Ubuntu, **trop ancienne** (Vite exige Node 20.19+ ou 22.12+, Vitest 5 exige
-  22.12+). Cible : Node 24 LTS (supportée jusqu'en avril 2028) ou 26 LTS. À poser dans `.nvmrc` et `engines`.
+- Node 24.24.0 installé dans `~/.local/opt/node` (lien vers `node-v24.24.0-linux-x64`). Le Node d'Ubuntu (18.19.1) reste dans
+  `/usr/bin` et est trop ancien. Si `node --version` n'affiche pas v24, il manque dans `~/.bashrc` la ligne
+  `export PATH="$HOME/.local/opt/node/bin:$PATH"` ; dans les commandes de l'agent, préfixer le PATH de la même façon.
+- Pile (décembre 2026) : Vite 8, React 19, TypeScript 7, Vitest 5, oxlint, vite-plugin-pwa 2. Détail et raisons dans
+  `doc/conception/squelette-web.md`.
+- Commandes : `npm test`, `npm run lint`, `npm run build`, `npm run preview`, `npm run verify:offline` (Chrome réel).
 - Chrome est installé : captures d'écran en mode mobile pour vérifier l'interface.
 - La machine a 3,7 Go de RAM : éviter les outils lourds (émulateurs, navigateurs téléchargés par Playwright).
+
+## État
+
+Squelette terminé (REQ-WEB-001 et REQ-WEB-002, statut Testé) : page, manifeste, icônes, service worker, workflow
+GitHub Pages. Le workflow n'a pas encore tourné (aucun dépôt distant configuré). Prochaine étape : fixtures de parité
+exportées depuis la version Python v2.3, puis portage du moteur.
 
 ## Points ouverts
 

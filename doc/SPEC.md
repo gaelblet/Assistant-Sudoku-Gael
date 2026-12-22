@@ -1719,7 +1719,7 @@ Feature: Installation de l'application en un exécutable autoporteur avec lanceu
 <!-- REQ-WEB-001 : Publication statique sur GitHub Pages          -->
 <!-- Catégorie : Web                                              -->
 <!-- Priorité  : Must                                             -->
-<!-- Statut    : Spécifié                                         -->
+<!-- Statut    : Testé                                            -->
 <!-- Lié à     : REQ-WEB-002                                      -->
 <!-- ============================================================ -->
 
@@ -1740,6 +1740,12 @@ Feature: Application web statique publiée sur GitHub Pages
       Given le serveur de développement
       When il sert l'application
       Then les adresses sont à la racine /
+
+    @regression
+    Scenario: Aperçu local de la construction
+      Given une construction de production
+      When je la sers avec l'aperçu local (vite preview)
+      Then elle est servie sous /Assistant-Sudoku-Gael/, comme sur GitHub Pages, et non à la racine
 
     @limite
     Scenario: Dépôt renommé ou copié
@@ -1779,7 +1785,7 @@ Feature: Application web statique publiée sur GitHub Pages
 <!-- REQ-WEB-002 : Application installable et utilisable hors ligne -->
 <!-- Catégorie : Web                                              -->
 <!-- Priorité  : Must                                             -->
-<!-- Statut    : Spécifié                                         -->
+<!-- Statut    : Testé                                            -->
 <!-- Lié à     : REQ-WEB-001                                      -->
 <!-- ============================================================ -->
 
