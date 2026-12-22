@@ -1839,7 +1839,7 @@ Feature: Application web progressive (PWA)
 <!-- REQ-WEB-003 : Fixtures de parité exportées depuis Python v2.3 -->
 <!-- Catégorie : Web                                              -->
 <!-- Priorité  : Must                                             -->
-<!-- Statut    : Spécifié                                         -->
+<!-- Statut    : Testé                                            -->
 <!-- Lié à     : REQ-SOL-001, REQ-STO-001                         -->
 <!-- ============================================================ -->
 

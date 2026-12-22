@@ -22,7 +22,7 @@ Node 24 ou plus récent (voir `.nvmrc`). Vite 8 exige Node 20.19+ ou 22.12+, Vit
 ```bash
 npm install            # dépendances
 npm run dev            # serveur de développement (http://localhost:5173/)
-npm test               # 31 tests (Vitest)
+npm test               # 49 tests (Vitest)
 npm run lint           # oxlint
 npm run build          # vérification des types puis construction dans dist/
 npm run preview        # sert dist/ sous /Assistant-Sudoku-Gael/, comme GitHub Pages
@@ -31,6 +31,14 @@ npm run verify:offline # dans un vrai Chrome : installable, service worker actif
 
 `verify:offline` suppose `npm run build` fait avant et un Chrome ou Chromium (variable `CHROME_PATH` sinon).
 Option `-- --screenshot=fichier.png` pour une capture au format d'un téléphone.
+
+## Fixtures de parité
+```bash
+python3 tools/export_fixtures.py          # régénère tests/fixtures/parity/ depuis le dépôt Python au tag v2.3
+python3 tools/export_fixtures.py --check  # signale toute dérive
+tools/run_tests.sh                        # tests de l'exporteur (environ 2 minutes)
+```
+Le dépôt Python est cherché dans `../Sudoku` (ou `--python-repo`, ou `$SUDOKU_PYTHON_REPO`).
 
 ## Publication sur GitHub Pages
 
@@ -47,4 +55,5 @@ Le workflow passe le nom réel du dépôt à la construction (`BASE_PATH`) : ren
 
 - [Spécification](doc/SPEC.md) : exigences en Gherkin, héritées de la version Python v2.3 (sections 1 à 5)
   et propres au web (section 6).
+- [Fixtures de parité](doc/conception/fixtures-parite.md) : export du comportement de Python v2.3 pour tester le portage.
 - [Conception du squelette](doc/conception/squelette-web.md) : choix d'outils, versions, vérifications.

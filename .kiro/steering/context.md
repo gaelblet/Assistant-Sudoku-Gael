@@ -54,10 +54,15 @@ web et bureau.
 
 Squelette terminé (REQ-WEB-001 et REQ-WEB-002, statut Testé) : page, manifeste, icônes, service worker, workflow
 GitHub Pages. Le workflow n'a pas encore tourné (aucun dépôt distant configuré). Prochaine étape : fixtures de parité
-exportées depuis la version Python v2.3, puis portage du moteur.
+exportées depuis la version Python v2.3 (fait, voir ci-dessous), puis portage du moteur.
 
+Exporteur de fixtures terminé (REQ-WEB-003, Testé) : `tools/export_fixtures.py` + `tools/parity/`, sortie dans
+`tests/fixtures/parity/` (157 positions, 32 résolutions, opérations, stockage), tests Python via `tools/run_tests.sh`,
+tests d'intégrité TypeScript dans `tests/parity/`. Description : `doc/conception/fixtures-parite.md`.
+Prochaine étape : portage du moteur dans `src/engine/` (domaine, graphe, puis techniques) en comparant aux fixtures.
 ## Points ouverts
 
 - Type de grille à photographier : imprimée (journal, livre), capture d'écran ou manuscrite ? Des photos types sont
   nécessaires pour valider la reconnaissance ; l'essai sur téléphone reste à la charge de Gaël.
-- Dépôt distant GitHub : `origin` à configurer (compte GitHub de Gaël à communiquer).
+- Dépôt distant GitHub : `origin` configuré (`gaelblet`), mais le dépôt distant est en SHA-256 et le local en SHA-1 :
+  migration à décider avant le premier envoi (Gaël pousse lui-même).
