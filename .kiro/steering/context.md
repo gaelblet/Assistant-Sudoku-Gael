@@ -64,5 +64,6 @@ Prochaine étape : portage du moteur dans `src/engine/` (domaine, graphe, puis t
 
 - Type de grille à photographier : imprimée (journal, livre), capture d'écran ou manuscrite ? Des photos types sont
   nécessaires pour valider la reconnaissance ; l'essai sur téléphone reste à la charge de Gaël.
-- Dépôt distant GitHub : `origin` configuré (`gaelblet`), mais le dépôt distant est en SHA-256 et le local en SHA-1 :
-  migration à décider avant le premier envoi (Gaël pousse lui-même).
+- Dépôt distant GitHub : `origin` configuré (`gaelblet`). Le distant est en SHA-256 : le dépôt local a été converti
+  (sauvegardes hors dépôt : `../Assistant-Sudoku-Gael-sha1.bundle` et `../Assistant-Sudoku-Gael.git-sha1-sauvegarde`) puis fusionné
+  avec le `main` distant (LICENSE MIT). Premier envoi à faire par Gaël : `git push -u origin main`.

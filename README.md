@@ -42,8 +42,9 @@ Le dépôt Python est cherché dans `../Sudoku` (ou `--python-repo`, ou `$SUDOKU
 
 ## Publication sur GitHub Pages
 
-1. Relier le dépôt : `git remote add origin git@github.com:<compte>/Assistant-Sudoku-Gael.git`
-   (si le dépôt GitHub contient déjà un README : `git pull --rebase origin main` avant le premier envoi).
+1. Relier le dépôt : `git remote add origin git@github.com:<compte>/Assistant-Sudoku-Gael.git`.
+   Un dépôt GitHub créé avec un README ou une licence utilise SHA-256 : créer le dépôt local avec
+   `git init --object-format=sha256`, puis fusionner le `main` distant (`git merge origin/main --allow-unrelated-histories`).
 2. Dans GitHub : **Settings → Pages → Build and deployment → Source : GitHub Actions**.
 3. `git push -u origin main` : le workflow `.github/workflows/pages.yml` lance le lint, les tests et la
    construction, puis déploie. Le site est publié à `https://<compte>.github.io/Assistant-Sudoku-Gael/`.
