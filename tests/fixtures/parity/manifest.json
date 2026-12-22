@@ -1,0 +1,10 @@
+{
+"python_tag":"v2.3",
+"python_commit":"639c704233af8a32f50643c2a51c8c8ea0477684",
+"strategy_order":["hidden_single","naked_single","pointing","naked_pair","hidden_pair","naked_triple","hidden_triple","x_wing","xy_wing","xyz_wing","x_chain","swordfish","sashimi_x_wing","unique_rectangle","hidden_rectangle","bug_plus_one","aic"],
+"complex_ids":["aic","bug_plus_one","hidden_pair","hidden_rectangle","hidden_triple","naked_pair","naked_triple","sashimi_x_wing","swordfish","unique_rectangle","x_chain","x_wing","xy_wing","xyz_wing"],
+"configs":{"default":[],"no_aic":["aic"],"reduced":["aic","x_wing","xyz_wing","sashimi_x_wing","bug_plus_one"]},
+"hash":"sha1 hexadécimal tronqué à 16 caractères de « v[g]:masqueCandidats:masqueExclusions » par case (v = '-' si vide, g si énoncé), cases jointes par '|' ; masque : bit (d-1) pour le chiffre d",
+"hint_coverage":{"hidden_single":75,"naked_single":59,"pointing":38,"naked_pair":57,"hidden_pair":75,"naked_triple":60,"hidden_triple":82,"x_wing":60,"xy_wing":35,"xyz_wing":33,"x_chain":96,"swordfish":21,"sashimi_x_wing":46,"unique_rectangle":14,"hidden_rectangle":8,"bug_plus_one":4,"aic":142},
+"counts":{"positions":157,"runs":32}
+}

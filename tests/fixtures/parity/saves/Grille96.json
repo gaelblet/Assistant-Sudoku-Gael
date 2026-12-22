@@ -1,0 +1,495 @@
+{
+  "schema_version": 2,
+  "board": [
+    {
+      "value": 9,
+      "given": true,
+      "candidates": [],
+      "excluded": []
+    },
+    {
+      "value": null,
+      "given": false,
+      "candidates": [],
+      "excluded": []
+    },
+    {
+      "value": null,
+      "given": false,
+      "candidates": [],
+      "excluded": []
+    },
+    {
+      "value": null,
+      "given": false,
+      "candidates": [],
+      "excluded": []
+    },
+    {
+      "value": null,
+      "given": false,
+      "candidates": [],
+      "excluded": []
+    },
+    {
+      "value": null,
+      "given": false,
+      "candidates": [],
+      "excluded": []
+    },
+    {
+      "value": null,
+      "given": false,
+      "candidates": [],
+      "excluded": []
+    },
+    {
+      "value": 4,
+      "given": true,
+      "candidates": [],
+      "excluded": []
+    },
+    {
+      "value": null,
+      "given": false,
+      "candidates": [],
+      "excluded": []
+    },
+    {
+      "value": null,
+      "given": false,
+      "candidates": [],
+      "excluded": []
+    },
+    {
+      "value": null,
+      "given": false,
+      "candidates": [],
+      "excluded": []
+    },
+    {
+      "value": null,
+      "given": false,
+      "candidates": [],
+      "excluded": []
+    },
+    {
+      "value": 6,
+      "given": true,
+      "candidates": [],
+      "excluded": []
+    },
+    {
+      "value": null,
+      "given": false,
+      "candidates": [],
+      "excluded": []
+    },
+    {
+      "value": 5,
+      "given": true,
+      "candidates": [],
+      "excluded": []
+    },
+    {
+      "value": null,
+      "given": false,
+      "candidates": [],
+      "excluded": []
+    },
+    {
+      "value": null,
+      "given": false,
+      "candidates": [],
+      "excluded": []
+    },
+    {
+      "value": null,
+      "given": false,
+      "candidates": [],
+      "excluded": []
+    },
+    {
+      "value": null,
+      "given": false,
+      "candidates": [],
+      "excluded": []
+    },
+    {
+      "value": null,
+      "given": false,
+      "candidates": [],
+      "excluded": []
+    },
+    {
+      "value": null,
+      "given": false,
+      "candidates": [],
+      "excluded": []
+    },
+    {
+      "value": null,
+      "given": false,
+      "candidates": [],
+      "excluded": []
+    },
+    {
+      "value": 7,
+      "given": true,
+      "candidates": [],
+      "excluded": []
+    },
+    {
+      "value": null,
+      "given": false,
+      "candidates": [],
+      "excluded": []
+    },
+    {
+      "value": null,
+      "given": false,
+      "candidates": [],
+      "excluded": []
+    },
+    {
+      "value": 3,
+      "given": true,
+      "candidates": [],
+      "excluded": []
+    },
+    {
+      "value": null,
+      "given": false,
+      "candidates": [],
+      "excluded": []
+    },
+    {
+      "value": null,
+      "given": false,
+      "candidates": [],
+      "excluded": []
+    },
+    {
+      "value": null,
+      "given": false,
+      "candidates": [],
+      "excluded": []
+    },
+    {
+      "value": 6,
+      "given": true,
+      "candidates": [],
+      "excluded": []
+    },
+    {
+      "value": 4,
+      "given": true,
+      "candidates": [],
+      "excluded": []
+    },
+    {
+      "value": null,
+      "given": false,
+      "candidates": [],
+      "excluded": []
+    },
+    {
+      "value": null,
+      "given": false,
+      "candidates": [],
+      "excluded": []
+    },
+    {
+      "value": 5,
+      "given": true,
+      "candidates": [],
+      "excluded": []
+    },
+    {
+      "value": null,
+      "given": false,
+      "candidates": [],
+      "excluded": []
+    },
+    {
+      "value": null,
+      "given": false,
+      "candidates": [],
+      "excluded": []
+    },
+    {
+      "value": null,
+      "given": false,
+      "candidates": [],
+      "excluded": []
+    },
+    {
+      "value": null,
+      "given": false,
+      "candidates": [],
+      "excluded": []
+    },
+    {
+      "value": 4,
+      "given": true,
+      "candidates": [],
+      "excluded": []
+    },
+    {
+      "value": null,
+      "given": false,
+      "candidates": [],
+      "excluded": []
+    },
+    {
+      "value": 8,
+      "given": true,
+      "candidates": [],
+      "excluded": []
+    },
+    {
+      "value": null,
+      "given": false,
+      "candidates": [],
+      "excluded": []
+    },
+    {
+      "value": 7,
+      "given": true,
+      "candidates": [],
+      "excluded": []
+    },
+    {
+      "value": 2,
+      "given": true,
+      "candidates": [],
+      "excluded": []
+    },
+    {
+      "value": null,
+      "given": false,
+      "candidates": [],
+      "excluded": []
+    },
+    {
+      "value": null,
+      "given": false,
+      "candidates": [],
+      "excluded": []
+    },
+    {
+      "value": null,
+      "given": false,
+      "candidates": [],
+      "excluded": []
+    },
+    {
+      "value": 5,
+      "given": true,
+      "candidates": [],
+      "excluded": []
+    },
+    {
+      "value": 2,
+      "given": true,
+      "candidates": [],
+      "excluded": []
+    },
+    {
+      "value": null,
+      "given": false,
+      "candidates": [],
+      "excluded": []
+    },
+    {
+      "value": null,
+      "given": false,
+      "candidates": [],
+      "excluded": []
+    },
+    {
+      "value": 8,
+      "given": true,
+      "candidates": [],
+      "excluded": []
+    },
+    {
+      "value": null,
+      "given": false,
+      "candidates": [],
+      "excluded": []
+    },
+    {
+      "value": null,
+      "given": false,
+      "candidates": [],
+      "excluded": []
+    },
+    {
+      "value": null,
+      "given": false,
+      "candidates": [],
+      "excluded": []
+    },
+    {
+      "value": null,
+      "given": false,
+      "candidates": [],
+      "excluded": []
+    },
+    {
+      "value": null,
+      "given": false,
+      "candidates": [],
+      "excluded": []
+    },
+    {
+      "value": null,
+      "given": false,
+      "candidates": [],
+      "excluded": []
+    },
+    {
+      "value": 3,
+      "given": true,
+      "candidates": [],
+      "excluded": []
+    },
+    {
+      "value": null,
+      "given": false,
+      "candidates": [],
+      "excluded": []
+    },
+    {
+      "value": null,
+      "given": false,
+      "candidates": [],
+      "excluded": []
+    },
+    {
+      "value": 9,
+      "given": true,
+      "candidates": [],
+      "excluded": []
+    },
+    {
+      "value": null,
+      "given": false,
+      "candidates": [],
+      "excluded": []
+    },
+    {
+      "value": null,
+      "given": false,
+      "candidates": [],
+      "excluded": []
+    },
+    {
+      "value": null,
+      "given": false,
+      "candidates": [],
+      "excluded": []
+    },
+    {
+      "value": null,
+      "given": false,
+      "candidates": [],
+      "excluded": []
+    },
+    {
+      "value": 9,
+      "given": true,
+      "candidates": [],
+      "excluded": []
+    },
+    {
+      "value": null,
+      "given": false,
+      "candidates": [],
+      "excluded": []
+    },
+    {
+      "value": 2,
+      "given": true,
+      "candidates": [],
+      "excluded": []
+    },
+    {
+      "value": null,
+      "given": false,
+      "candidates": [],
+      "excluded": []
+    },
+    {
+      "value": null,
+      "given": false,
+      "candidates": [],
+      "excluded": []
+    },
+    {
+      "value": null,
+      "given": false,
+      "candidates": [],
+      "excluded": []
+    },
+    {
+      "value": 2,
+      "given": true,
+      "candidates": [],
+      "excluded": []
+    },
+    {
+      "value": null,
+      "given": false,
+      "candidates": [],
+      "excluded": []
+    },
+    {
+      "value": null,
+      "given": false,
+      "candidates": [],
+      "excluded": []
+    },
+    {
+      "value": null,
+      "given": false,
+      "candidates": [],
+      "excluded": []
+    },
+    {
+      "value": null,
+      "given": false,
+      "candidates": [],
+      "excluded": []
+    },
+    {
+      "value": null,
+      "given": false,
+      "candidates": [],
+      "excluded": []
+    },
+    {
+      "value": null,
+      "given": false,
+      "candidates": [],
+      "excluded": []
+    },
+    {
+      "value": 8,
+      "given": true,
+      "candidates": [],
+      "excluded": []
+    },
+    {
+      "value": null,
+      "given": false,
+      "candidates": [],
+      "excluded": []
+    }
+  ],
+  "history": {
+    "undo": [],
+    "redo": []
+  }
+}
