@@ -1835,3 +1835,129 @@ Feature: Application web progressive (PWA)
       When je le lis
       Then il déclare lang fr, un viewport adapté aux encoches, theme-color, apple-touch-icon et l'indication d'application web
 
+<!-- ============================================================ -->
+<!-- REQ-WEB-003 : Fixtures de parité exportées depuis Python v2.3 -->
+<!-- Catégorie : Web                                              -->
+<!-- Priorité  : Must                                             -->
+<!-- Statut    : Spécifié                                         -->
+<!-- Lié à     : REQ-SOL-001, REQ-STO-001                         -->
+<!-- ============================================================ -->
+
+Feature: Fixtures de parité exportées depuis Python v2.3
+  En tant que mainteneur, je veux des fixtures JSON produites par le moteur Python figé au tag v2.3
+  afin de prouver que le moteur TypeScript se comporte à l'identique.
+
+  Rule: The exporter shall read the Python repository only when it is at tag v2.3 with a clean working tree
+
+    @nominal
+    Scenario: Dépôt Python conforme
+      Given le dépôt Python au tag v2.3, arbre propre
+      When j'exécute l'exporteur
+      Then les fixtures sont écrites et le manifeste enregistre le tag et le commit
+
+    @robustesse
+    Scenario: Dépôt Python hors tag
+      Given le dépôt Python sur un autre commit que celui du tag v2.3
+      When j'exécute l'exporteur
+      Then il s'arrête avec un message d'erreur sans rien écrire
+
+    @robustesse
+    Scenario: Arbre Python modifié
+      Given le dépôt Python au tag v2.3 avec une modification non validée
+      When j'exécute l'exporteur
+      Then il s'arrête avec un message d'erreur sans rien écrire
+
+  Rule: The exporter shall produce byte-identical output on every run and shall detect drift with a check mode
+
+    @nominal
+    Scenario: Sortie déterministe
+      Given deux exécutions successives de l'exporteur
+      When je compare les fichiers produits
+      Then ils sont identiques octet pour octet, sans date ni chemin local
+
+    @robustesse
+    Scenario: Détection de dérive
+      Given une fixture modifiée à la main
+      When j'exécute l'exporteur avec l'option --check
+      Then il signale le fichier divergent, sort en erreur et ne modifie rien
+
+  Rule: The fixtures shall encode every position losslessly (values, givens, candidates, exclusions)
+
+    @nominal
+    Scenario: Aller-retour d'une position
+      Given une position encodée dans une fixture
+      When je la décode puis recalcule son empreinte
+      Then l'empreinte est celle enregistrée par l'exporteur
+
+    @limite
+    Scenario: Grille vide
+      Given une grille sans aucune donnée
+      When je l'encode
+      Then les 81 cases ont une valeur nulle et tous les candidats sont présents
+
+  Rule: The fixtures shall record, for every position and every technique, the hint expected from Python
+
+    @nominal
+    Scenario: Indice de chaque technique
+      Given des positions issues des grilles réelles, de constructions synthétiques et de variantes perturbées à graine fixe
+      When j'exporte les indices des 17 techniques
+      Then chaque position porte, par technique, l'indice complet (titre, texte, case, poses, éliminations, liens) ou nul
+
+    @nominal
+    Scenario: Couverture des techniques
+      Given l'ensemble des positions exportées
+      When je compte les indices non nuls par technique
+      Then chacune des 17 techniques a au moins une position qui produit un indice
+
+    @limite
+    Scenario: Filtre par chiffre
+      Given une sélection de positions
+      When j'exporte les indices avec un filtre de chiffre actif
+      Then les variantes filtrées figurent dans les fixtures
+
+  Rule: The fixtures shall record complete step-by-step resolutions for each reference grid under several engine configurations
+
+    @nominal
+    Scenario: Résolution pas à pas
+      Given une grille de data/ et une configuration du moteur
+      When j'exporte la suite des indices appliqués jusqu'au blocage ou à la fin
+      Then chaque étape porte l'indice et l'empreinte de la position résultante
+
+    @limite
+    Scenario: Grille bloquée sans technique
+      Given Maestro-45 avec la configuration sans AIC
+      When j'exporte la résolution
+      Then elle se termine à l'étape de blocage avec l'empreinte finale
+
+    @robustesse
+    Scenario: Techniques complexes verrouillées
+      Given un moteur sans autorisation des techniques complexes
+      When j'exporte la demande d'une technique complexe
+      Then la fixture contient l'erreur de permission et son message
+
+  Rule: The fixtures shall cover the domain operations, the command history, the backtracking solutions and the storage load and save
+
+    @nominal
+    Scenario: Opérations du domaine
+      Given des séquences d'opérations tirées à graine fixe
+      When j'exporte les empreintes après chaque opération
+      Then le moteur TypeScript peut les rejouer et comparer
+
+    @nominal
+    Scenario: Sauvegarde et chargement
+      Given les fichiers de data/ et des sauvegardes construites
+      When j'exporte le résultat du chargement et le contenu de la sauvegarde
+      Then les fixtures contiennent l'état restauré, l'historique et les annotations d'erreur
+
+    @robustesse
+    Scenario: Fichiers invalides
+      Given des charges utiles invalides
+      When j'exporte leur chargement
+      Then les fixtures contiennent le type d'erreur et son message
+
+    @limite
+    Scenario: Solutions du backtracking
+      Given des grilles valides, vides, sans solution et à solutions multiples
+      When j'exporte le résultat du résolveur
+      Then chaque cas porte la solution unique ou la raison de l'absence d'oracle
+
