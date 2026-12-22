@@ -1,0 +1,16 @@
+# Dépendances et constructions
+node_modules/
+dist/
+coverage/
+.vite/
+*.tsbuildinfo
+
+# Environnement local
+.env
+.env.*
+*.local
+.DS_Store
+
+# Éditeurs
+.idea/
+.vscode/

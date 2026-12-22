@@ -1,0 +1,1710 @@
+# Spécification — Assistant Sudoku v2.3
+
+## Métadonnées
+- Version : 2.3
+- Date    : 2026-12-22
+- Statut  : Validé
+
+## Table des matières
+1. [Domaine](#1-domaine)
+2. [Solver](#2-solver)
+3. [UI](#3-ui)
+4. [Storage](#4-storage)
+5. [Transverse](#5-transverse)
+
+---
+
+## 1. Domaine
+
+<!-- ============================================================ -->
+<!-- REQ-DOM-001 : Topologie fixe d'une grille 9×9               -->
+<!-- Catégorie : Domaine                                          -->
+<!-- Priorité  : Must                                             -->
+<!-- Statut    : Testé                                            -->
+<!-- ============================================================ -->
+
+Feature: Topologie fixe d'une grille Sudoku 9×9
+  En tant qu'assistant sudoku, je veux modéliser la structure invariante d'une grille
+  afin que toutes les règles de voisinage et de maisons soient calculées une seule fois.
+
+  Rule: The system shall define exactly 81 cells, 27 houses and correct peer sets for every cell
+
+    @nominal
+    Scenario: La grille contient 81 cases réparties en 27 maisons
+      Given une topologie de grille 9×9 initialisée
+      When j'inspecte les coordonnées et les maisons
+      Then la grille contient exactement 81 coordonnées
+      And elle contient 9 lignes, 9 colonnes et 9 blocs 3×3
+
+    @nominal
+    Scenario: Chaque case centrale possède 20 voisins distincts
+      Given la case centrale L5C5
+      When je demande ses voisins
+      Then elle possède exactement 20 voisins distincts et ne s'inclut pas elle-même
+
+    @robustesse
+    Scenario: Une coordonnée hors limites lève une ValueError
+      Given les indices (9, 0), (0, 9) ou (-1, 0)
+      When j'instancie un Coord avec ces valeurs
+      Then une ValueError est levée
+
+    @limite
+    Scenario: BoardTopology est un singleton
+      When j'appelle BoardTopology.default() deux fois
+      Then les deux références pointent vers le même objet
+
+<!-- ============================================================ -->
+<!-- REQ-DOM-002 : État mutable d'une case                        -->
+<!-- Catégorie : Domaine                                          -->
+<!-- Priorité  : Must                                             -->
+<!-- Statut    : Testé                                            -->
+<!-- ============================================================ -->
+
+Feature: État mutable d'une case (valeur, candidats, exclusions)
+  En tant qu'assistant sudoku, je veux gérer la valeur posée, les candidats actifs
+  et les exclusions de chaque case afin de modéliser fidèlement l'avancement d'une partie.
+
+  Rule: The system shall propagate value placement to peers when cleanup_peers is True
+
+    @nominal
+    Scenario: Poser un chiffre retire ce candidat chez tous les voisins
+      Given le candidat 5 présent en L1C1, L1C5, L5C1 et L2C2
+      When je pose la valeur 5 en L1C1 avec cleanup_peers=True
+      Then 5 n'est plus candidat en L1C5, L5C1 et L2C2
+
+    @limite
+    Scenario: Poser sans cleanup laisse les candidats voisins intacts
+      Given le candidat 7 présent en L1C5
+      When je pose 7 en L1C1 avec cleanup_peers=False
+      Then 7 reste candidat en L1C5
+
+  Rule: The system shall respect manual exclusions and not repopulate them
+
+    @nominal
+    Scenario: Un candidat exclu n'est pas réintroduit par populate
+      Given le candidat 4 retiré de L1C1 avec record_exclusion=True
+      When je lance populate_candidates_for_digit(4)
+      Then 4 n'est pas présent dans les candidats de L1C1
+      And 4 est ajouté dans les autres cases autorisées
+
+  Rule: The system shall compute allowed digits from peer values
+
+    @nominal
+    Scenario: allowed_digits exclut les chiffres posés chez les voisins
+      Given 1 posé en L1C2, 2 posé en L2C1, 3 posé en L2C2
+      When je demande les chiffres autorisés en L1C1
+      Then {1, 2, 3} sont absents du résultat et {4..9} sont présents
+
+<!-- ============================================================ -->
+<!-- REQ-DOM-003 : Snapshot et restauration de la grille          -->
+<!-- Catégorie : Domaine                                          -->
+<!-- Priorité  : Must                                             -->
+<!-- Statut    : Testé                                            -->
+<!-- ============================================================ -->
+
+Feature: Capture et restauration immuable de l'état de la grille
+  En tant qu'assistant sudoku, je veux prendre une photo instantanée de la grille
+  afin de pouvoir l'annuler ou la rejouer fidèlement.
+
+  Rule: The board shall restore a snapshot exactly, including candidates and exclusions
+
+    @nominal
+    Scenario: La restauration reproduit valeurs, candidats et exclusions
+      Given une grille avec 5 donné en L1C1, le candidat 7 en L1C2 et 7 exclu en L1C3
+      When je prends un snapshot puis modifie la grille
+      And je restaure le snapshot
+      Then L1C1 vaut 5 (given), L1C2 a le candidat 7, L1C3 a 7 dans ses exclusions
+
+    @robustesse
+    Scenario: Restaurer un snapshot de mauvaise taille lève une ValueError
+      Given un snapshot avec 80 cases au lieu de 81
+      When j'appelle board.restore(snapshot)
+      Then une ValueError est levée
+
+---
+
+## 2. Solver
+
+<!-- ============================================================ -->
+<!-- REQ-SOL-001 : Naked Single                                   -->
+<!-- Catégorie : Solver                                           -->
+<!-- Priorité  : Must                                             -->
+<!-- Statut    : Testé                                            -->
+<!-- ============================================================ -->
+
+Feature: Détection et pose d'un Naked Single
+  En tant qu'utilisateur, je veux que l'assistant détecte une case n'ayant plus
+  qu'un seul candidat afin de me proposer ou de poser ce chiffre automatiquement.
+
+  Rule: The solver shall detect a naked single and propose its placement
+
+    @nominal
+    Scenario: Une case avec un seul candidat est détectée comme Naked Single
+      Given une case L4C4 avec l'unique candidat {6}
+      When je cherche un indice naked_single
+      Then le hint pointe vers L4C4 avec le chiffre 6
+
+    @nominal
+    Scenario: La boucle Naked Single pose en cascade jusqu'à épuisement
+      Given L1C1 avec {7} et L1C2 avec {7, 5} (7 sera retiré par propagation)
+      When j'exécute apply_naked_singles_until_exhausted
+      Then L1C1 reçoit 7 et L1C2 reçoit 5 en une seule passe
+
+<!-- ============================================================ -->
+<!-- REQ-SOL-002 : Hidden Single                                  -->
+<!-- Catégorie : Solver                                           -->
+<!-- Priorité  : Must                                             -->
+<!-- Statut    : Testé                                            -->
+<!-- ============================================================ -->
+
+Feature: Détection et pose d'un Hidden Single
+  En tant qu'utilisateur, je veux que l'assistant détecte qu'un chiffre n'a
+  qu'une seule position possible dans une maison afin de me proposer sa pose.
+
+  Rule: The solver shall detect a hidden single in any house
+
+    @nominal
+    Scenario: Seule L1C5 possède le candidat 4 dans la ligne 1
+      Given le candidat 4 uniquement en L1C5 dans la ligne 1
+      When je cherche un indice hidden_single pour le chiffre 4
+      Then le hint propose de poser 4 en L1C5
+
+<!-- ============================================================ -->
+<!-- REQ-SOL-003 : Pointing Elimination                           -->
+<!-- Catégorie : Solver                                           -->
+<!-- Priorité  : Must                                             -->
+<!-- Statut    : Testé                                            -->
+<!-- ============================================================ -->
+
+Feature: Élimination par alignement (Pointing)
+  En tant qu'utilisateur, je veux que l'assistant détecte qu'un chiffre dans un bloc
+  est aligné sur une ligne ou colonne afin d'éliminer ce chiffre hors du bloc.
+
+  Rule: The solver shall eliminate a digit from a line or column when it is confined to one row or column within a box
+
+    @nominal
+    Scenario: Le chiffre 6 dans le bloc 1 aligné sur la ligne 1 élimine 6 hors du bloc
+      Given le candidat 6 uniquement en L1C1 et L1C2 dans le bloc 1
+      And le candidat 6 présent en L1C7 hors du bloc 1
+      When je cherche un indice pointing et je l'applique
+      Then 6 est retiré de L1C7 et conservé en L1C1 et L1C2
+
+    @nominal
+    Scenario: Pointing sur une colonne élimine le candidat hors du bloc
+      Given le candidat 8 uniquement en L1C1 et L2C1 dans le bloc 1
+      And le candidat 8 présent en L7C1 hors du bloc 1
+      When je cherche un indice pointing et je l'applique
+      Then 8 est retiré de L7C1
+
+<!-- ============================================================ -->
+<!-- REQ-SOL-004 : Naked Pair                                     -->
+<!-- Catégorie : Solver                                           -->
+<!-- Priorité  : Must                                             -->
+<!-- Statut    : Testé                                            -->
+<!-- ============================================================ -->
+
+Feature: Détection et application d'un Naked Pair
+  En tant qu'utilisateur, je veux que l'assistant détecte deux cases d'une maison
+  partageant exactement la même paire de candidats afin d'éliminer ces chiffres
+  des autres cases de la maison.
+
+  Rule: The solver shall eliminate pair digits from all other cells in the house
+
+    @nominal
+    Scenario: La paire {2, 7} en L1C1 et L1C2 élimine 2 et 7 de L1C9
+      Given L1C1 et L1C2 avec exactement {2, 7} et L1C9 avec {2, 7, 8}
+      When je cherche un indice naked_pair et je l'applique
+      Then 2 et 7 sont retirés de L1C9 et 8 est conservé
+
+<!-- ============================================================ -->
+<!-- REQ-SOL-005 : Hidden Pair                                    -->
+<!-- Catégorie : Solver                                           -->
+<!-- Priorité  : Must                                             -->
+<!-- Statut    : Testé                                            -->
+<!-- ============================================================ -->
+
+Feature: Détection et application d'un Hidden Pair
+  En tant qu'utilisateur, je veux que l'assistant détecte deux chiffres n'apparaissant
+  que dans les mêmes deux cases d'une maison afin d'éliminer les autres candidats
+  de ces deux cases.
+
+  Rule: The solver shall remove all candidates except the hidden pair from the two matching cells
+
+    @nominal
+    Scenario: Les chiffres 2 et 7 confinés en L1C1 et L1C2 éliminent les autres candidats
+      Given L1C1 avec {2, 7, 5}, L1C2 avec {2, 7, 5, 9}, L1C3 avec {5, 9}
+      When je cherche un indice hidden_pair et je l'applique
+      Then L1C1 et L1C2 ne conservent que {2, 7}
+
+<!-- ============================================================ -->
+<!-- REQ-SOL-006 : Naked Triple                                   -->
+<!-- Catégorie : Solver                                           -->
+<!-- Priorité  : Must                                             -->
+<!-- Statut    : Testé                                            -->
+<!-- ============================================================ -->
+
+Feature: Détection et application d'un Naked Triple
+  En tant qu'utilisateur, je veux que l'assistant détecte trois cases d'une maison
+  dont l'union des candidats vaut exactement trois chiffres afin d'éliminer ces
+  chiffres des autres cases de la maison.
+
+  Rule: The solver shall eliminate triple digits from all other cells in the house
+
+    @nominal
+    Scenario: Le triplet {1,3,6} en L2C1-L2C3 élimine ces chiffres de L2C4
+      Given L2C1 avec {1,3}, L2C2 avec {3,6}, L2C3 avec {1,6}, L2C4 avec {1,3,6,8}
+      When je cherche un indice naked_triple et je l'applique
+      Then L2C4 ne conserve que {8}
+
+<!-- ============================================================ -->
+<!-- REQ-SOL-007 : Hidden Triple                                  -->
+<!-- Catégorie : Solver                                           -->
+<!-- Priorité  : Must                                             -->
+<!-- Statut    : Testé                                            -->
+<!-- ============================================================ -->
+
+Feature: Détection et application d'un Hidden Triple
+  En tant qu'utilisateur, je veux que l'assistant détecte trois chiffres confinés
+  dans les mêmes trois cases d'une maison afin d'éliminer les autres candidats
+  de ces trois cases.
+
+  Rule: The solver shall remove all candidates except the hidden triple digits from the three matching cells
+
+    @nominal
+    Scenario: Le triplet caché {3,4,5} en L3C1-L3C3 élimine les intrus
+      Given le triplet {3,4,5} confiné en L3C1, L3C2, L3C3 avec 2 en L3C1 et 9 en L3C2-L3C3
+      When je cherche un indice hidden_triple et je l'applique
+      Then 2 est retiré de L3C1, 9 est retiré de L3C2 et L3C3
+
+<!-- ============================================================ -->
+<!-- REQ-SOL-008 : XY-Wing                                        -->
+<!-- Catégorie : Solver                                           -->
+<!-- Priorité  : Must                                             -->
+<!-- Statut    : Testé                                            -->
+<!-- Lié à     : REQ-SOL-019                                      -->
+<!-- ============================================================ -->
+
+Feature: Détection et application d'un XY-Wing
+  En tant qu'utilisateur, je veux que l'assistant détecte un pivot bivalué voyant
+  deux pinces partageant un chiffre commun Z afin d'éliminer Z de toute case
+  voyant les deux pinces.
+
+  Rule: The solver shall eliminate digit Z from all cells seeing both pincers
+
+    @nominal
+    Scenario: Le pivot {2,3} avec pinces {2,8} et {3,8} élimine 8 de L5C5
+      Given pivot L1C1 {2,3}, pince1 L1C5 {2,8}, pince2 L5C1 {3,8}, cible L5C5 {8,7}
+      When je cherche un indice xy_wing et je l'applique
+      Then 8 est retiré de L5C5 et 7 est conservé
+
+    @regression
+    Scenario: Le texte de l'indice XY-Wing est inchangé par la factorisation avec l'XYZ-Wing
+      Given le pivot L1C1 {2,3} avec pinces L1C5 {2,8} et L5C1 {3,8}
+      When l'indice est produit
+      Then le titre est "XY-Wing (2/3 -> 8)" et le texte "XY-Wing pivot L1C1 {2, 3} avec pinces L1C5 {2, 8} et L5C1 {3, 8} : éliminer 8 en L5C5."
+
+<!-- ============================================================ -->
+<!-- REQ-SOL-009 : X-Chain                                        -->
+<!-- Catégorie : Solver                                           -->
+<!-- Priorité  : Must                                             -->
+<!-- Statut    : Testé                                            -->
+<!-- ============================================================ -->
+
+Feature: Détection et application d'une X-Chain
+  En tant qu'utilisateur, je veux que l'assistant détecte une chaîne alternée
+  de liens forts et faibles sur un même chiffre afin d'éliminer ce chiffre
+  de toute case voyant les deux extrémités de la chaîne.
+
+  Rule: The solver shall detect an alternating strong-weak chain and eliminate the digit from cells seeing both ends
+
+    @nominal
+    Scenario: La chaîne L3C3=L3C7-L7C7=L7C1 élimine 3 en L1C1, L2C1 et L9C3
+      Given les liens forts sur le chiffre 3 : L3C3=L3C7 et L7C7=L7C1
+      And le candidat 3 présent en L1C1, L2C1 et L9C3
+      When je cherche un indice x_chain et je l'applique
+      Then la chaîne expose 3 liens (STRONG, WEAK, STRONG)
+      And 3 est retiré de L1C1, L2C1 et L9C3
+
+<!-- ============================================================ -->
+<!-- REQ-SOL-010 : Swordfish                                      -->
+<!-- Catégorie : Solver                                           -->
+<!-- Priorité  : Must                                             -->
+<!-- Statut    : Testé                                            -->
+<!-- Lié à     : REQ-SOL-018                                      -->
+<!-- ============================================================ -->
+
+Feature: Détection et application d'un Swordfish
+  En tant qu'utilisateur, je veux que l'assistant détecte un motif Swordfish
+  (3 lignes × 3 colonnes ou 3 colonnes × 3 lignes) afin d'éliminer le chiffre
+  concerné des colonnes (ou lignes) couvertes.
+
+  Rule: The solver shall eliminate the digit from all non-base cells in the covered columns or rows
+
+    @nominal
+    Scenario: Swordfish ligne sur le chiffre 5 élimine 5 en L2C5 et L9C2
+      Given le chiffre 5 en L1(C2,C5), L4(C5,C8), L7(C2,C8) et en L2C5, L9C2
+      When je cherche un indice swordfish et je l'applique
+      Then 5 est retiré de L2C5 et L9C2 et conservé sur les 6 cases du motif
+
+    @nominal
+    Scenario: Swordfish colonne sur le chiffre 6 élimine 6 en L2C9 et L8C3
+      Given le chiffre 6 en C1(L2,L5), C4(L5,L8), C7(L2,L8) et en L2C9, L8C3
+      When je cherche un indice swordfish et je l'applique
+      Then 6 est retiré de L2C9 et L8C3
+
+    @regression
+    Scenario: Le texte de l'indice Swordfish est inchangé par la factorisation avec l'X-Wing
+      Given le Swordfish en lignes sur le chiffre 5 ci-dessus
+      When l'indice est produit
+      Then le texte est "Swordfish sur le chiffre 5 (lignes L1, L4, L7 / colonnes C2, C5, C8) : éliminer 5 en L9C2, L2C5."
+
+<!-- ============================================================ -->
+<!-- REQ-SOL-011 : Unique Rectangle Type 1                        -->
+<!-- Catégorie : Solver                                           -->
+<!-- Priorité  : Must                                             -->
+<!-- Statut    : Testé                                            -->
+<!-- ============================================================ -->
+
+Feature: Détection et application d'un Unique Rectangle Type 1
+  En tant qu'utilisateur, je veux que l'assistant détecte un rectangle sur deux blocs
+  où trois coins sont bivalués et un coin a des candidats supplémentaires, afin
+  d'éliminer la paire du coin extra.
+
+  Rule: The solver shall eliminate the pair digits from the extra cell to avoid a deadly pattern
+
+    @nominal
+    Scenario: Trois coins {3,8} et un coin {3,8,5} → 3 et 8 retirés du coin extra
+      Given L1C1, L1C4, L2C1 avec {3,8} et L2C4 avec {3,8,5}
+      When je cherche un indice unique_rectangle et je l'applique
+      Then L2C4 ne conserve que {5}
+
+<!-- ============================================================ -->
+<!-- REQ-SOL-012 : Unique Rectangle Type 2                        -->
+<!-- Catégorie : Solver                                           -->
+<!-- Priorité  : Must                                             -->
+<!-- Statut    : Testé                                            -->
+<!-- ============================================================ -->
+
+Feature: Détection et application d'un Unique Rectangle Type 2
+  En tant qu'utilisateur, je veux que l'assistant détecte un rectangle où deux coins
+  diagonaux portent le même chiffre extra afin d'éliminer ce chiffre de leurs
+  voisins communs.
+
+  Rule: The solver shall eliminate the extra digit from all common peers of the two extra cells
+
+    @nominal
+    Scenario: Deux coins diagonaux {5,9,3} éliminent 3 de leurs voisins communs
+      Given L1C1 et L2C4 avec {5,9,3}, L1C4 et L2C1 avec {5,9}, et L2C3 avec {3}
+      When je cherche un indice unique_rectangle et je l'applique
+      Then le hint est de type UR Type 2 et 3 est retiré de L2C3
+
+<!-- ============================================================ -->
+<!-- REQ-SOL-013 : Hidden Rectangle                               -->
+<!-- Catégorie : Solver                                           -->
+<!-- Priorité  : Must                                             -->
+<!-- Statut    : Testé                                            -->
+<!-- ============================================================ -->
+
+Feature: Détection et application d'un Hidden Rectangle
+  En tant qu'utilisateur, je veux que l'assistant détecte un rectangle caché avec
+  liens conjugués afin d'éliminer un chiffre du coin "toit".
+
+  Rule: The solver shall eliminate digit d from the roof cell when conjugate links form a hidden rectangle
+
+    @nominal
+    Scenario: Hidden Rectangle {4,9} → 4 éliminé du toit L1C1
+      Given la paire {4,9} sur les 4 coins avec liens forts conjugués en place
+      When je cherche un indice hidden_rectangle
+      Then le hint élimine 4 en L1C1 et expose 4 liens forts
+
+<!-- ============================================================ -->
+<!-- REQ-SOL-014 : Évaluation complète (Touche magique)           -->
+<!-- Catégorie : Solver                                           -->
+<!-- Priorité  : Must                                             -->
+<!-- Statut    : Testé                                            -->
+<!-- ============================================================ -->
+
+Feature: Évaluation complète de tous les chiffres jusqu'à convergence
+  En tant qu'utilisateur, je veux lancer une évaluation automatique de tous les
+  chiffres en boucle afin de remplir les candidats et poser les singles évidents
+  en une seule action.
+
+  Rule: The solver shall iterate over all digits until no change occurs in a full pass
+
+    @nominal
+    Scenario: L'évaluation converge en au moins 2 passes et pose les singles évidents
+      Given une grille partiellement remplie
+      When j'exécute run_full_evaluation
+      Then au moins 2 passes sont effectuées et la seconde passe ne produit aucun changement
+
+  Rule: The solver shall guard complex strategies behind the full evaluation gate
+
+    @robustesse
+    Scenario: Appeler naked_pair avant l'évaluation complète lève une PermissionError
+      Given allow_complex=False
+      When j'appelle find_by_strategy("naked_pair", ...)
+      Then une PermissionError est levée
+
+<!-- ============================================================ -->
+<!-- REQ-SOL-015 : Graphe de liens forts et faibles               -->
+<!-- Catégorie : Solver                                           -->
+<!-- Priorité  : Must                                             -->
+<!-- Statut    : Testé                                            -->
+<!-- ============================================================ -->
+
+Feature: Graphe de liens forts et faibles entre candidats
+  En tant qu'assistant sudoku, je veux modéliser les liens conjugués entre candidats
+  afin d'alimenter les techniques de chaînes (X-Chain, AIC).
+
+  Rule: The graph shall return a strong link only when exactly two candidates exist in a house for a digit
+
+    @nominal
+    Scenario: Deux occurrences de 3 en ligne 1 → un seul lien fort
+      Given le candidat 3 en L1C5 et L1C9 uniquement dans la ligne 1
+      When je demande les liens forts pour le chiffre 3
+      Then un unique lien fort STRONG relie L1C5 et L1C9
+
+    @limite
+    Scenario: Trois occurrences dans une maison → aucun lien fort
+      Given le candidat 4 en L1C1, L1C5 et L1C9
+      When je cherche le lien fort du chiffre 4 dans la ligne 1
+      Then le résultat est None
+
+  Rule: The graph shall return weak links from a node to all same-digit candidates in peer cells
+
+    @nominal
+    Scenario: Les liens faibles de (8@L1C5) couvrent L1C1 et L4C5
+      Given le candidat 8 en L1C1, L1C5 et L4C5
+      When je demande les liens faibles de (8@L1C5)
+      Then les cibles sont {L1C1, L4C5}
+
+    @limite
+    Scenario: Nœud sans candidat → liste vide
+      Given une grille sans aucun candidat
+      When je demande les liens faibles de (5@L1C1)
+      Then la liste retournée est vide
+
+<!-- ============================================================ -->
+<!-- REQ-SOL-016 : Oracle de validation par solution de référence -->
+<!-- Catégorie : Solver                                           -->
+<!-- Priorité  : Must                                             -->
+<!-- Statut    : Testé                                            -->
+<!-- Lié à     : REQ-UI-011, REQ-STO-003                          -->
+<!-- ============================================================ -->
+
+Feature: Solution de référence et validation des actions
+  En tant qu'utilisateur, je veux que l'assistant connaisse la solution de la grille
+  afin de savoir si mes actions et celles de l'assistant sont correctes.
+
+  Rule: The solver shall compute the unique solution of a grid from its givens only, and report no solution when the grid has zero or several solutions
+
+    @nominal
+    Scenario: Grille96, 97 et 98 ont chacune une solution unique
+      Given l'énoncé d'une grille du dossier data
+      When la solution est calculée
+      Then 81 valeurs sont retournées, respectant les 27 maisons et les cases données
+
+    @limite
+    Scenario: Grille à plusieurs solutions → pas de solution
+      Given les 15 premiers chiffres donnés de Grille96
+      When la solution est calculée
+      Then aucune solution n'est retournée
+
+    @robustesse
+    Scenario: Deux mêmes chiffres donnés dans une ligne → pas de solution
+      Given 1 en L1C1 et 1 en L1C9
+      When la solution est calculée
+      Then aucune solution n'est retournée, sans exploration de la grille
+
+    @regression
+    Scenario: Un chiffre faux posé par le joueur ne désactive pas l'oracle
+      Given une partie chargée contenant un chiffre faux joué en plus de l'énoncé
+      When l'oracle est initialisé
+      Then l'oracle est actif et sa solution est celle de l'énoncé seul
+
+  Rule: The oracle shall judge a placement wrong when the digit differs from the solution of the cell
+
+    @nominal
+    Scenario: Placement incorrect → erroné
+      Given un oracle actif
+      When je valide un chiffre différent de la solution en L1C1
+      Then le verdict est erroné
+
+    @limite
+    Scenario: Oracle inactif → tout est jugé correct
+      Given un oracle sans solution
+      When je valide un placement quelconque
+      Then le verdict est correct
+
+  Rule: The oracle shall judge an elimination wrong when the eliminated digit is the solution of the cell
+
+    @nominal
+    Scenario: Éliminer le chiffre solution → erroné
+      Given un oracle actif
+      When je valide l'élimination du chiffre solution de L1C1
+      Then le verdict est erroné
+
+    @nominal
+    Scenario: Éliminer un autre chiffre → correct
+      Given un oracle actif
+      When je valide l'élimination d'un chiffre différent de la solution de L1C1
+      Then le verdict est correct
+
+<!-- ============================================================ -->
+<!-- REQ-SOL-017 : AIC (chaîne d'inférences alternées)            -->
+<!-- Catégorie : Solver                                           -->
+<!-- Priorité  : Should                                           -->
+<!-- Statut    : Testé                                            -->
+<!-- Lié à     : REQ-SOL-008, REQ-SOL-009, REQ-SOL-015, REQ-SOL-016, REQ-UI-010 -->
+<!-- ============================================================ -->
+
+Feature: Chaîne alternée de candidats avec changement de chiffre
+  En tant qu'utilisateur, je veux un indice fondé sur une chaîne qui passe d'un chiffre à
+  un autre afin de poursuivre quand les techniques plus simples ne trouvent plus rien.
+
+  Rule: The solver shall propose only an alternating chain of 3 to 10 links that starts and ends with a strong link and never repeats a candidate
+
+    @nominal
+    Scenario: Position bloquée de Maestro-45 → AIC de 5 liens
+      Given la position de Maestro-45 où les 13 autres techniques ne trouvent plus rien
+      When je cherche un indice aic
+      Then une chaîne de 5 liens alternés, forte à ses deux extrémités, est retournée
+
+    @limite
+    Scenario: Limite de 4 liens → aucun indice
+      Given la même position et une longueur maximale de 4 liens
+      When je cherche un indice aic
+      Then aucun indice n'est retourné
+
+    @limite
+    Scenario: Grille sans candidats → aucun indice
+      Given une grille sans aucun candidat
+      When je cherche un indice aic
+      Then aucun indice n'est retourné
+
+  Rule: The solver shall link two digits of the same cell, strongly when the cell has exactly two candidates and weakly otherwise
+
+    @nominal
+    Scenario: Case à deux candidats → lien interne fort et faible
+      Given L1C1 avec les seuls candidats 3 et 5
+      When je demande les voisins de 3@L1C1
+      Then 5@L1C1 est voisin fort et voisin faible
+
+    @limite
+    Scenario: Case à trois candidats → lien interne faible seulement
+      Given L1C1 avec les candidats 3, 5 et 8
+      When je demande les voisins forts de 3@L1C1
+      Then aucun lien interne n'est fort
+
+  Rule: The solver shall eliminate every candidate outside the chain that has a weak link with both ends
+
+    @nominal
+    Scenario: Extrémités de chiffres différents dans deux cases qui se voient
+      Given la chaîne 6@L1C1 = 6@L1C7 - 6@L2C7 = 3@L2C7 - 3@L2C3 = 7@L2C3
+      When l'indice est produit
+      Then 7 est éliminé de L1C1
+
+    @nominal
+    Scenario: Extrémités de même chiffre
+      Given 3@L3C3 = 3@L3C7 - 3@L7C7 = 3@L7C1
+      When l'indice est produit
+      Then 3 est éliminé de L1C1, L2C1 et L9C3
+
+    @nominal
+    Scenario: Extrémités dans une même case
+      Given 1@L1C1 = 1@L1C5 - 2@L1C5 = 2@L1C1 et le candidat 3 en L1C1
+      When l'indice est produit
+      Then 3 est éliminé de L1C1
+
+    @limite
+    Scenario: Case des extrémités sans autre candidat → aucun indice
+      Given L1C1 et L1C5 avec les seuls candidats 1 et 2
+      When je cherche un indice aic
+      Then aucun indice n'est retourné
+
+  Rule: The solver shall never eliminate the solution digit of a cell
+
+    @nominal
+    Scenario: Vérification par l'oracle sur Grille96, 97, 98 et Maestro-45
+      Given chaque position rencontrée pendant la résolution de ces quatre grilles
+      When l'indice aic est produit
+      Then aucune élimination ne retire le chiffre solution de sa case
+
+  Rule: The solver shall propose the AIC only after the simpler techniques and only once the magic evaluation has run
+
+    @nominal
+    Scenario: Une technique plus simple passe avant l'AIC
+      Given une position où une technique antérieure et l'AIC trouvent un indice
+      When je demande le premier indice
+      Then l'indice retourné est celui de la technique antérieure
+
+    @robustesse
+    Scenario: Recherche de l'AIC avant la Touche magique → PermissionError
+      Given allow_complex=False
+      When je cherche la stratégie aic
+      Then une PermissionError est levée
+
+<!-- ============================================================ -->
+<!-- REQ-SOL-018 : X-Wing                                         -->
+<!-- Catégorie : Solver                                           -->
+<!-- Priorité  : Must                                             -->
+<!-- Statut    : Testé                                            -->
+<!-- Lié à     : REQ-SOL-010, REQ-SOL-009, REQ-SOL-020            -->
+<!-- ============================================================ -->
+
+Feature: Détection et application d'un X-Wing
+  En tant qu'utilisateur, je veux que l'assistant détecte un motif X-Wing
+  (2 lignes × 2 colonnes ou 2 colonnes × 2 lignes) afin d'éliminer le chiffre
+  concerné des colonnes (ou lignes) couvertes.
+
+  Rule: The solver shall eliminate the digit from all non-base cells of the two covered columns when it has exactly two positions in each of two rows, in the same two columns, and symmetrically for columns
+
+    @nominal
+    Scenario: X-Wing en lignes sur le chiffre 5 élimine 5 en L1C3 et L9C7
+      Given le chiffre 5 en L2(C3,C7) et L6(C3,C7) et en L1C3, L9C7
+      When je cherche un indice x_wing et je l'applique
+      Then 5 est retiré de L1C3 et L9C7 et conservé sur les 4 cases du motif
+
+    @nominal
+    Scenario: X-Wing en colonnes sur le chiffre 4 élimine 4 en L1C5 et L5C9
+      Given le chiffre 4 en C2(L1,L5) et C8(L1,L5) et en L1C5, L5C9
+      When je cherche un indice x_wing et je l'applique
+      Then 4 est retiré de L1C5 et L5C9
+
+    @limite
+    Scenario: Trois colonnes occupées par les deux lignes → pas d'X-Wing
+      Given le chiffre 5 en L2(C3,C7) et L6(C3,C9)
+      When je cherche un indice x_wing
+      Then aucun indice n'est retourné
+
+    @limite
+    Scenario: Une ligne de base avec trois positions → pas d'X-Wing
+      Given le chiffre 5 en L2(C3,C7,C9), L6(C3,C7) et en L1C3
+      When je cherche un indice x_wing
+      Then aucun indice n'est retourné
+
+    @limite
+    Scenario: Motif sans case à éliminer → aucun indice
+      Given le chiffre 5 seulement en L2(C3,C7) et L6(C3,C7)
+      When je cherche un indice x_wing
+      Then aucun indice n'est retourné
+
+  Rule: The solver shall explain the pattern with the rows, the columns and the eliminated cells
+
+    @nominal
+    Scenario: Texte de l'indice
+      Given l'X-Wing en lignes sur le chiffre 5 ci-dessus
+      When l'indice est produit
+      Then le titre est "X-Wing (5)" et le texte "X-Wing sur le chiffre 5 (lignes L2, L6 / colonnes C3, C7) : éliminer 5 en L1C3, L9C7."
+
+  Rule: The solver shall propose the X-Wing before XY-Wing and X-Chain and only once the magic evaluation has run
+
+    @nominal
+    Scenario: Rang dans le moteur
+      Given la liste des techniques du moteur
+      When je lis l'ordre des techniques
+      Then x_wing précède xy_wing et x_chain
+
+    @robustesse
+    Scenario: Recherche de l'X-Wing avant la Touche magique → PermissionError
+      Given allow_complex=False
+      When je cherche la stratégie x_wing
+      Then une PermissionError est levée
+
+    @nominal @ui
+    Scenario: X-Wing proposé dans le menu des techniques avancées
+      Given les techniques avancées débloquées et un X-Wing en lignes sur le chiffre 5
+      When je choisis X-Wing, je cherche puis je valide le coup
+      Then 2 pastilles d'élimination sont tracées, aucun lien n'est dessiné, et 5 est retiré en une seule entrée annulable
+
+  Rule: The solver shall never eliminate the solution digit of a cell
+
+    @nominal
+    Scenario: Vérification par l'oracle sur Grille96, 97, 98 et Maestro-45
+      Given chaque position rencontrée pendant la résolution de ces quatre grilles
+      When un indice x_wing ou swordfish est produit
+      Then aucune élimination ne retire le chiffre solution de sa case
+
+<!-- ============================================================ -->
+<!-- REQ-SOL-019 : XYZ-Wing                                       -->
+<!-- Catégorie : Solver                                           -->
+<!-- Priorité  : Must                                             -->
+<!-- Statut    : Testé                                            -->
+<!-- Lié à     : REQ-SOL-008, REQ-UI-010                          -->
+<!-- ============================================================ -->
+
+Feature: Détection et application d'un XYZ-Wing
+  En tant qu'utilisateur, je veux que l'assistant détecte un pivot à trois candidats
+  {X,Y,Z} voyant deux pinces {X,Z} et {Y,Z} afin d'éliminer Z de toute case voyant à
+  la fois le pivot et les deux pinces.
+
+  Rule: The solver shall eliminate digit Z from all cells seeing the pivot and both pincers
+
+    @nominal
+    Scenario: Le pivot {1,2,3} avec pinces {1,3} et {2,3} élimine 3 de L5C4 et L5C6
+      Given pivot L5C5 {1,2,3}, pince L5C1 {1,3}, pince L6C4 {2,3}, cibles L5C4 et L5C6 contenant 3
+      When je cherche un indice xyz_wing et je l'applique
+      Then 3 est retiré de L5C4 et L5C6 et conservé sur le pivot et les deux pinces
+
+    @limite
+    Scenario: Une case qui voit les deux pinces mais pas le pivot n'est pas touchée
+      Given le même motif et le candidat 3 en L6C1, qui voit L5C1 et L6C4 mais pas L5C5
+      When je cherche un indice xyz_wing et je l'applique
+      Then 3 reste candidat en L6C1
+
+    @limite
+    Scenario: Pivot à deux candidats → pas d'XYZ-Wing
+      Given pivot L5C5 {1,2}, pince L5C1 {1,3}, pince L6C4 {2,3} et une cible contenant 3
+      When je cherche un indice xyz_wing
+      Then aucun indice n'est retourné
+
+    @limite
+    Scenario: Pinces dont le chiffre commun n'est pas dans le pivot → pas d'XYZ-Wing
+      Given pivot L5C5 {1,2,3}, pince L5C1 {1,4}, pince L6C4 {2,4} et une cible contenant 4
+      When je cherche un indice xyz_wing
+      Then aucun indice n'est retourné
+
+    @limite
+    Scenario: Motif sans case à éliminer → aucun indice
+      Given pivot L5C5 {1,2,3}, pince L5C1 {1,3} et pince L6C4 {2,3} sans autre candidat 3 commun
+      When je cherche un indice xyz_wing
+      Then aucun indice n'est retourné
+
+    @limite
+    Scenario: Filtre de chiffre différent du chiffre éliminé → aucun indice
+      Given le motif du premier scénario et le chiffre 7 demandé
+      When je cherche un indice xyz_wing
+      Then aucun indice n'est retourné
+
+  Rule: The solver shall explain the pivot, the pincers and the eliminated cells
+
+    @nominal
+    Scenario: Texte de l'indice
+      Given le motif du premier scénario
+      When l'indice est produit
+      Then le titre est "XYZ-Wing (1/2/3)" et le texte "XYZ-Wing pivot L5C5 {1, 2, 3} avec pinces L5C1 {1, 3} et L6C4 {2, 3} : éliminer 3 en L5C4, L5C6."
+
+  Rule: The solver shall propose the XYZ-Wing right after the XY-Wing and only once the magic evaluation has run
+
+    @nominal
+    Scenario: Rang dans le moteur
+      Given la liste des techniques du moteur
+      When je lis l'ordre des techniques
+      Then xy_wing précède xyz_wing et xyz_wing précède x_chain
+
+    @robustesse
+    Scenario: Recherche de l'XYZ-Wing avant la Touche magique → PermissionError
+      Given allow_complex=False
+      When je cherche la stratégie xyz_wing
+      Then une PermissionError est levée
+
+    @nominal @ui
+    Scenario: XYZ-Wing proposé dans le menu des techniques avancées
+      Given les techniques avancées débloquées et le motif du premier scénario
+      When je choisis XYZ-Wing, je cherche puis je valide le coup
+      Then 2 pastilles d'élimination sont tracées, aucun lien n'est dessiné, et 3 est retiré en une seule entrée annulable
+
+  Rule: The solver shall solve Giga-101 without the AIC once the XYZ-Wing is available
+
+    @nominal
+    Scenario: Giga-101 se résout avec XYZ-Wing mais pas sans lui
+      Given Giga-101 et un moteur sans AIC
+      When le moteur résout la grille avec puis sans xyz_wing
+      Then la grille est complète sans erreur avec xyz_wing, et reste incomplète sans lui
+
+  Rule: The solver shall never eliminate the solution digit of a cell
+
+    @nominal
+    Scenario: Vérification par l'oracle sur Grille96, 97, 98, Maestro-45 et Giga-101
+      Given chaque position rencontrée pendant la résolution de ces cinq grilles
+      When un indice xyz_wing est produit
+      Then aucune élimination ne retire le chiffre solution de sa case
+
+<!-- ============================================================ -->
+<!-- REQ-SOL-020 : Sashimi X-Wing                                 -->
+<!-- Catégorie : Solver                                           -->
+<!-- Priorité  : Should                                           -->
+<!-- Statut    : Testé                                            -->
+<!-- Lié à     : REQ-SOL-018, REQ-SOL-010                         -->
+<!-- ============================================================ -->
+
+Feature: Détection et application d'un Sashimi X-Wing
+  En tant qu'utilisateur, je veux que l'assistant détecte un X-Wing dont un coin manque
+  et que des ailerons complètent, afin d'éliminer le chiffre des cases des colonnes (ou
+  lignes) de couverture qui voient tous les ailerons.
+
+  Rule: The solver shall eliminate the digit from every cell of the two cover columns, outside the base rows, that sees all the fins, when one base row has the digit in exactly the two cover columns and the other has it in only one of them plus fins located in the box of the missing corner
+
+    @nominal
+    Scenario: Sashimi en lignes sur le chiffre 5 élimine 5 en L4C7 et L5C7
+      Given le chiffre 5 en L2(C3,C7), en L6C3 et L6C8 (aileron), en L4C7, L5C7 et en L8C3
+      When je cherche un indice sashimi_x_wing et je l'applique
+      Then 5 est retiré de L4C7 et L5C7 et conservé sur les cases du motif
+
+    @nominal
+    Scenario: Sashimi en colonnes sur le chiffre 4 élimine 4 en L7C4 et L7C5
+      Given le chiffre 4 en C2(L3,L7), en L3C6 et L8C6 (aileron), en L7C4, L7C5 et en L3C8
+      When je cherche un indice sashimi_x_wing et je l'applique
+      Then 4 est retiré de L7C4 et L7C5
+
+    @limite
+    Scenario: Le même motif peut se lire en lignes puis en colonnes
+      Given le chiffre 5 en L2(C3,C7), L6C3, L6C8, L4C7 et L5C7, sans L8C3
+      When je cherche un indice sashimi_x_wing
+      Then l'indice proposé est la lecture en lignes, qui élimine 5 en L4C7 et L5C7, et la lecture en colonnes (C3 complète, ailerons L4C7 et L5C7) est elle aussi valable : elle élimine 5 en L6C8
+
+    @limite
+    Scenario: Une case de la colonne de couverture hors de la boîte des ailerons n'est pas touchée
+      Given le motif en lignes ci-dessus et le candidat 5 en L9C7 et L4C3
+      When je cherche un indice sashimi_x_wing et je l'applique
+      Then 5 reste candidat en L9C7 et L4C3
+
+    @limite
+    Scenario: Les quatre coins présents → pas de Sashimi X-Wing
+      Given le motif en lignes et le candidat 5 en L6C7 (le coin manquant)
+      When je cherche un indice sashimi_x_wing
+      Then aucun indice n'est retourné
+
+    @limite
+    Scenario: Ailerons dans deux boîtes différentes → pas de Sashimi X-Wing
+      Given le motif en lignes et un deuxième aileron en L6C1
+      When je cherche un indice sashimi_x_wing
+      Then aucun indice n'est retourné
+
+    @limite
+    Scenario: Aucun aileron → pas de Sashimi X-Wing
+      Given le chiffre 5 en L2(C3,C7), en L6C3 et en L4C7, L5C7
+      When je cherche un indice sashimi_x_wing
+      Then aucun indice n'est retourné
+
+    @limite
+    Scenario: Aileron hors de la boîte du coin manquant → pas de Sashimi X-Wing
+      Given le chiffre 5 en L2(C3,C7), en L6C3 et en L6C1 (aileron dans la boîte du coin présent)
+      When je cherche un indice sashimi_x_wing
+      Then aucun indice n'est retourné
+
+    @limite
+    Scenario: Filtre de chiffre différent du chiffre éliminé → aucun indice
+      Given le motif en lignes et le chiffre 7 demandé
+      When je cherche un indice sashimi_x_wing
+      Then aucun indice n'est retourné
+
+  Rule: The solver shall explain the pattern with the rows, the columns, the fins and the eliminated cells
+
+    @nominal
+    Scenario: Texte de l'indice
+      Given le Sashimi en lignes sur le chiffre 5 ci-dessus
+      When l'indice est produit
+      Then le titre est "Sashimi X-Wing (5)" et le texte "Sashimi X-Wing sur le chiffre 5 (lignes L2, L6 / colonnes C3, C7 / aileron L6C8) : éliminer 5 en L4C7, L5C7."
+
+  Rule: The solver shall propose the Sashimi X-Wing after the Swordfish and before the Unique Rectangle, and only once the magic evaluation has run
+
+    @nominal
+    Scenario: Rang dans le moteur
+      Given la liste des techniques du moteur
+      When je lis l'ordre des techniques
+      Then swordfish précède sashimi_x_wing et sashimi_x_wing précède unique_rectangle
+
+    @robustesse
+    Scenario: Recherche du Sashimi X-Wing avant la Touche magique → PermissionError
+      Given allow_complex=False
+      When je cherche la stratégie sashimi_x_wing
+      Then une PermissionError est levée
+
+    @nominal @ui
+    Scenario: Sashimi X-Wing proposé dans le menu des techniques avancées
+      Given les techniques avancées débloquées et le motif en lignes ci-dessus
+      When je choisis Sashimi X-Wing, je cherche puis je valide le coup
+      Then 2 pastilles d'élimination sont tracées, aucun lien n'est dessiné, et 5 est retiré en une seule entrée annulable
+
+  Rule: The solver shall never eliminate the solution digit of a cell
+
+    @nominal
+    Scenario: Vérification par l'oracle sur les grilles de data
+      Given chaque position rencontrée pendant la résolution de Grille96, 97, 98, Maestro-45, Maestro-71, Maestro-78, Giga-99 et Giga-101
+      When un indice sashimi_x_wing est produit
+      Then aucune élimination ne retire le chiffre solution de sa case
+
+<!-- ============================================================ -->
+<!-- REQ-SOL-021 : BUG+1 (danse des espions)                      -->
+<!-- Catégorie : Solver                                           -->
+<!-- Priorité  : Should                                           -->
+<!-- Statut    : Testé                                            -->
+<!-- Lié à     : REQ-SOL-011, REQ-SOL-013, REQ-SOL-016            -->
+<!-- ============================================================ -->
+
+Feature: Détection et application d'un BUG+1
+  En tant qu'utilisateur, je veux que l'assistant détecte une grille où toutes les cases non
+  résolues n'ont que deux candidats, sauf une qui en a trois, afin de poser le chiffre qui
+  évite une grille à plusieurs solutions. Comme les autres techniques d'unicité, elle suppose
+  que la grille a une solution unique, ce que l'assistant ne vérifie pas.
+
+  Rule: The solver shall place digit d in the only three-candidate cell when every other unsolved cell has exactly two candidates and removing d from it would leave every unsolved digit of every house with exactly two candidates
+
+    @nominal
+    Scenario: Position réelle de Giga-101 → poser 5 en L3C7
+      Given une position de Giga-101 où toutes les cases non résolues sont bivaluées sauf L3C7 qui a trois candidats
+      When je cherche un indice bug_plus_one
+      Then l'indice pose 5 en L3C7
+
+    @nominal
+    Scenario: Positions réelles de Maestro-45 et de Maestro-71
+      Given une position de Maestro-45 puis une de Maestro-71 de cette forme
+      When je cherche un indice bug_plus_one
+      Then l'indice pose 3 en L8C1 pour Maestro-45 et 9 en L4C8 pour Maestro-71
+
+    @nominal
+    Scenario: Motif minimal construit sur un rectangle mortel
+      Given une grille résolue dont quatre cases en rectangle sur deux boîtes sont vides avec les candidats a et b, l'une d'elles ayant un candidat c en plus
+      When je cherche un indice bug_plus_one
+      Then l'indice pose c dans la case à trois candidats
+
+    @limite
+    Scenario: Deux cases à trois candidats → aucun indice
+      Given le motif minimal et une deuxième case à trois candidats
+      When je cherche un indice bug_plus_one
+      Then aucun indice n'est retourné
+
+    @limite
+    Scenario: Une case à quatre candidats → aucun indice
+      Given le motif minimal dont la case supplémentaire a quatre candidats
+      When je cherche un indice bug_plus_one
+      Then aucun indice n'est retourné
+
+    @limite
+    Scenario: Toutes les cases bivaluées, sans case à trois candidats → aucun indice
+      Given le motif minimal sans le candidat supplémentaire
+      When je cherche un indice bug_plus_one
+      Then aucun indice n'est retourné
+
+    @limite
+    Scenario: Bonne forme mais comptes de candidats incorrects → aucun indice
+      Given une position réelle de Maestro-71 où une seule case a trois candidats et toutes les autres deux, sans que le retrait d'un chiffre donne un BUG
+      When je cherche un indice bug_plus_one
+      Then aucun indice n'est retourné
+
+    @limite
+    Scenario: Grille complète → aucun indice
+      Given une grille sans case vide
+      When je cherche un indice bug_plus_one
+      Then aucun indice n'est retourné
+
+    @limite
+    Scenario: Filtre de chiffre différent du chiffre posé → aucun indice
+      Given le motif minimal et un chiffre demandé différent de c
+      When je cherche un indice bug_plus_one
+      Then aucun indice n'est retourné
+
+  Rule: The solver shall present the BUG+1 as a placement hint explained by the uniqueness of the solution
+
+    @nominal
+    Scenario: Contenu de l'indice
+      Given le BUG+1 de Giga-101
+      When l'indice est produit
+      Then il contient une pose (5 en L3C7), aucune élimination ni lien, la case L3C7 est mise en évidence et le texte rappelle que la grille aurait plusieurs solutions sans ce chiffre
+
+    @nominal
+    Scenario: Appliquer l'indice pose le chiffre
+      Given le BUG+1 de Giga-101
+      When j'applique l'indice
+      Then 5 est posé en L3C7 et la case n'est plus vide
+
+  Rule: The solver shall propose the BUG+1 after the Hidden Rectangle and before the AIC, and only once the magic evaluation has run
+
+    @nominal
+    Scenario: Rang dans le moteur
+      Given la liste des techniques du moteur
+      When je lis l'ordre des techniques
+      Then hidden_rectangle précède bug_plus_one et bug_plus_one précède aic
+
+    @robustesse
+    Scenario: Recherche du BUG+1 avant la Touche magique → PermissionError
+      Given allow_complex=False
+      When je cherche la stratégie bug_plus_one
+      Then une PermissionError est levée
+
+    @nominal @ui
+    Scenario: BUG+1 proposé dans le menu des techniques avancées
+      Given les techniques avancées débloquées et le motif minimal
+      When je choisis BUG+1, je cherche puis je valide le coup
+      Then la case est mise en évidence, c est posé en une seule entrée annulable et Annuler le retire
+
+  Rule: The solver shall never place a digit different from the solution of the cell
+
+    @nominal
+    Scenario: Vérification par l'oracle sur les grilles de data
+      Given chaque position rencontrée pendant la résolution de Grille96, 97, 98, Maestro-45, Maestro-71, Maestro-78, Giga-99 et Giga-101
+      When un indice bug_plus_one est produit
+      Then le chiffre posé est le chiffre solution de la case
+
+---
+
+## 3. UI
+
+<!-- ============================================================ -->
+<!-- REQ-UI-001 : Saisie d'une nouvelle grille                    -->
+<!-- Catégorie : UI                                               -->
+<!-- Priorité  : Must                                             -->
+<!-- Statut    : Testé                                            -->
+<!-- ============================================================ -->
+
+Feature: Saisie et validation d'une nouvelle grille (mode setup)
+  En tant qu'utilisateur, je veux saisir les chiffres de l'énoncé case par case
+  et valider la grille afin de démarrer une partie.
+
+  Rule: The UI shall allow entering given digits cell by cell and lock them on validation
+
+    @nominal @ui
+    Scenario: Saisir 5 en L1C1 puis valider → L1C1 est donnée et non modifiable
+      Given le mode setup actif
+      When je tape "5" sur L1C1 puis clique "Valider la grille"
+      Then L1C1 vaut 5 avec given=True et l'historique est vierge
+
+    @limite @ui
+    Scenario: BackSpace en mode setup efface la valeur d'une case
+      Given le mode setup actif avec 3 en L2C3
+      When j'appuie sur BackSpace
+      Then L2C3 vaut None
+
+<!-- ============================================================ -->
+<!-- REQ-UI-002 : Navigation clavier                              -->
+<!-- Catégorie : UI                                               -->
+<!-- Priorité  : Must                                             -->
+<!-- Statut    : Testé                                            -->
+<!-- ============================================================ -->
+
+Feature: Navigation au clavier dans la grille
+  En tant qu'utilisateur, je veux naviguer case par case avec les touches fléchées
+  afin de saisir rapidement une grille ou des annotations.
+
+  Rule: The UI shall move selection with arrow keys and wrap around grid boundaries
+
+    @nominal @ui
+    Scenario: Les touches fléchées déplacent la sélection
+      Given L1C1 sélectionné
+      When j'appuie sur "Up" (rebouclage) puis "Right"
+      Then la case sélectionnée est L9C2
+
+<!-- ============================================================ -->
+<!-- REQ-UI-003 : Mode annotation et mode chiffre                 -->
+<!-- Catégorie : UI                                               -->
+<!-- Priorité  : Must                                             -->
+<!-- Statut    : Testé                                            -->
+<!-- ============================================================ -->
+
+Feature: Basculement entre mode annotation (crayon) et mode chiffre
+  En tant qu'utilisateur, je veux alterner entre la saisie de candidats et la pose
+  de valeurs définitives afin de jouer à mon rythme.
+
+  Rule: The UI shall add a candidate in note mode and set a value in digit mode
+
+    @nominal @ui
+    Scenario: Mode annotation — taper 7 ajoute le candidat 7
+      Given le mode annotation actif et L1C1 vide
+      When je tape "7"
+      Then 7 est présent dans les candidats de L1C1 et aucune valeur n'est posée
+
+    @nominal @ui
+    Scenario: Mode chiffre — taper 4 pose la valeur 4
+      Given le mode chiffre actif et L3C3 vide
+      When je tape "4"
+      Then L3C3 vaut 4, given=False et l'historique contient 1 entrée
+
+    @robustesse @ui
+    Scenario: Une case donnée ne peut pas être écrasée en mode chiffre
+      Given L1C1 donnée avec la valeur 5
+      When je tape "9" en mode chiffre
+      Then L1C1 reste à 5
+
+  Rule: The UI shall let the player put back by hand a candidate he removed, while the automatic filling of candidates shall not restore it
+
+    @regression @ui
+    Scenario: Retirer puis retaper le même chiffre remet le candidat (grille-bug-annotation)
+      Given une grille après la Touche magique, le mode annotation actif et une case avec plusieurs candidats
+      When je tape deux fois le même chiffre candidat sur cette case
+      Then le candidat est retiré puis remis, sans passer par Annuler, et l'historique compte 2 entrées de plus
+
+    @regression
+    Scenario: Annuler après la remise retire de nouveau le candidat
+      Given un candidat retiré puis remis à la main
+      When j'exécute Undo
+      Then le candidat est de nouveau retiré
+
+    @limite
+    Scenario: Un chiffre déjà posé dans une maison de la case ne peut pas être remis
+      Given 9 posé en L1C1 et 9 retiré de L1C7
+      When je tente de remettre 9 en L1C7
+      Then le candidat n'est pas ajouté et l'historique n'enregistre rien
+
+    @nominal
+    Scenario: Le remplissage automatique ne remet pas un candidat retiré à la main
+      Given 9 retiré à la main de L1C7
+      When le remplissage automatique des candidats 9 s'exécute
+      Then 9 reste absent de L1C7 et apparaît dans les autres cases vides
+
+<!-- ============================================================ -->
+<!-- REQ-UI-004 : Clic souris                                     -->
+<!-- Catégorie : UI                                               -->
+<!-- Priorité  : Must                                             -->
+<!-- Statut    : Testé                                            -->
+<!-- ============================================================ -->
+
+Feature: Sélection d'une case par clic souris
+  En tant qu'utilisateur, je veux cliquer sur une case pour la sélectionner
+  afin d'y saisir une valeur ou un candidat.
+
+  Rule: The UI shall select the clicked cell based on canvas coordinates
+
+    @nominal @ui
+    Scenario: Cliquer au centre de L2C3 sélectionne L2C3
+      Given la grille affichée (CELL_SIZE=68, MARGIN=16)
+      When je clique au centre de la case row=1, col=2
+      Then selected == L2C3
+
+<!-- ============================================================ -->
+<!-- REQ-UI-005 : Undo et Redo                                    -->
+<!-- Catégorie : UI                                               -->
+<!-- Priorité  : Must                                             -->
+<!-- Statut    : Testé                                            -->
+<!-- Lié à     : REQ-DOM-003                                      -->
+<!-- ============================================================ -->
+
+Feature: Annulation et rétablissement des actions (Undo/Redo)
+  En tant qu'utilisateur, je veux annuler et rétablir mes actions afin de corriger
+  une erreur sans perdre mon travail.
+
+  Rule: The UI shall undo and redo actions through history stack
+
+    @nominal @ui
+    Scenario: Poser 9 puis Undo remet None, Redo repose 9
+      Given la valeur 9 posée en L1C1
+      When j'appelle undo_action puis redo_action
+      Then la valeur est None après Undo et 9 après Redo
+
+  Rule: The history stack shall clear the redo stack after a new command
+
+    @nominal
+    Scenario: Une nouvelle commande après Undo vide la pile Redo
+      Given L1C1 reçoit 3 puis Undo ramène None
+      When je pose 5 en L1C1
+      Then la pile Redo est vide et L1C1 vaut 5
+
+<!-- ============================================================ -->
+<!-- REQ-UI-006 : Réinitialisation à l'énoncé                     -->
+<!-- Catégorie : UI                                               -->
+<!-- Priorité  : Must                                             -->
+<!-- Statut    : Testé                                            -->
+<!-- ============================================================ -->
+
+Feature: Réinitialisation de la grille à l'énoncé initial
+  En tant qu'utilisateur, je veux réinitialiser la grille à son état initial
+  afin de repartir de zéro sans ressaisir l'énoncé.
+
+  Rule: The UI shall restore only given cells and erase all player moves
+
+    @nominal @ui
+    Scenario: reset_game conserve les donnés et efface les coups joués
+      Given L1C1 donné (8) et L1C2 posé par le joueur (3)
+      When j'appelle reset_game
+      Then L1C1 vaut 8 (given) et L1C2 vaut None
+
+<!-- ============================================================ -->
+<!-- REQ-UI-007 : Tableau de suivi des chiffres                   -->
+<!-- Catégorie : UI                                               -->
+<!-- Priorité  : Should                                           -->
+<!-- Statut    : Testé                                            -->
+<!-- ============================================================ -->
+
+Feature: Tableau de suivi de l'avancement par chiffre
+  En tant qu'utilisateur, je veux voir pour chaque chiffre combien de fois il est
+  posé et son état d'évaluation afin de savoir où concentrer mon effort.
+
+  Rule: The UI shall display a count and a status symbol per digit
+
+    @nominal @ui
+    Scenario: Chiffre complété → rond vert, chiffre évalué → croix orange, chiffre vierge → rond rouge
+      Given le chiffre 1 posé 9 fois, le chiffre 2 évalué (candidats présents), le chiffre 3 vierge
+      When la grille est affichée
+      Then le chiffre 1 affiche un rond vert, le chiffre 2 une croix orange, le chiffre 3 un rond rouge
+
+<!-- ============================================================ -->
+<!-- REQ-UI-008 : Visualisation des liens forts                   -->
+<!-- Catégorie : UI                                               -->
+<!-- Priorité  : Should                                           -->
+<!-- Statut    : Testé                                            -->
+<!-- ============================================================ -->
+
+Feature: Visualisation des liens forts sur la grille
+  En tant qu'utilisateur, je veux afficher ou masquer les liens forts filtrés par
+  chiffre et/ou par maison afin d'analyser visuellement les chaînes potentielles.
+
+  Rule: The UI shall draw strong links as solid red lines with rings, and weak links as blue dashed lines
+
+    @nominal @ui
+    Scenario: Liens forts désactivés par défaut, activés par bascule
+      Given un lien fort actif sur le chiffre 3 en ligne 1
+      When j'ouvre la fenêtre
+      Then aucun élément strong_link n'est tracé
+      When j'active les liens forts
+      Then chaque extrémité est tracée comme un anneau creux
+
+    @nominal @ui
+    Scenario: Filtrage par chiffre n'affiche que les liens du chiffre sélectionné
+      Given les chiffres 3 et 6 avec des liens forts
+      When je filtre sur le chiffre 3
+      Then seul le lien du chiffre 3 est visible
+
+<!-- ============================================================ -->
+<!-- REQ-UI-009 : Touche magique                                  -->
+<!-- Catégorie : UI                                               -->
+<!-- Priorité  : Must                                             -->
+<!-- Statut    : Testé                                            -->
+<!-- Lié à     : REQ-SOL-014                                      -->
+<!-- ============================================================ -->
+
+Feature: Touche magique — évaluation complète et déblocage des techniques avancées
+  En tant qu'utilisateur, je veux lancer l'évaluation complète en un clic afin
+  de remplir tous les candidats et débloquer les techniques avancées.
+
+  Rule: The UI shall unlock advanced strategies permanently after one full evaluation
+
+    @nominal @ui
+    Scenario: La touche magique débloque Naked Single et le menu des techniques
+      Given une grille vierge
+      When je clique "Touche magique"
+      Then le bouton Naked Single et le menu des techniques avancées passent en état NORMAL
+
+    @robustesse @ui
+    Scenario: Évaluer les chiffres un par un ne débloque pas les techniques avancées
+      Given les chiffres 1 à 9 évalués individuellement via le tableau de suivi
+      When je vérifie l'état du menu des techniques avancées
+      Then il reste désactivé
+
+<!-- ============================================================ -->
+<!-- REQ-UI-010 : Visualisation des indices de stratégie          -->
+<!-- Catégorie : UI                                               -->
+<!-- Priorité  : Must                                             -->
+<!-- Statut    : Testé                                            -->
+<!-- ============================================================ -->
+
+Feature: Affichage et application d'un indice de stratégie
+  En tant qu'utilisateur, je veux que l'assistant surligne les cases concernées par
+  un indice et me propose de l'appliquer afin de progresser pas à pas.
+
+  Rule: The UI shall highlight focus cells in yellow and target cells in green for the current hint
+
+    @nominal @ui
+    Scenario: Une X-Chain affiche des liens forts rouges et un lien faible bleu pointillé
+      Given une X-Chain détectée sur le chiffre 3
+      When l'indice est affiché
+      Then 2 lignes rouges pleines, 1 ligne bleue pointillée et 3 pastilles d'élimination sont tracées
+
+    @nominal @ui
+    Scenario: Une AIC trace aussi les liens à l'intérieur d'une case
+      Given l'AIC 6@L1C1 = 6@L1C7 - 6@L2C7 = 3@L2C7 - 3@L2C3 = 7@L2C3
+      When l'indice est affiché
+      Then 3 traits forts dont 2 internes à une case, 2 traits faibles et 1 pastille d'élimination sont tracés
+
+<!-- ============================================================ -->
+<!-- REQ-UI-011 : Modes de validation IMMÉDIAT et DIFFÉRÉ         -->
+<!-- Catégorie : UI                                               -->
+<!-- Priorité  : Must                                             -->
+<!-- Statut    : Implémenté                                       -->
+<!-- Lié à     : REQ-SOL-016                                      -->
+<!-- ============================================================ -->
+
+Feature: Signalement des erreurs du joueur
+  En tant qu'utilisateur, je veux voir mes erreurs en direct ou les demander quand je
+  suis bloqué afin de choisir mon niveau d'aide.
+
+  Rule: The UI shall enable the validation controls only when the oracle is active, starting in deferred mode
+
+    @nominal @ui
+    Scenario: Grille valide validée ou chargée → contrôles actifs en mode DIFFÉRÉ
+      Given une grille à solution unique
+      When je valide la grille ou je charge une partie
+      Then le bouton de validation est actif et affiche DIFFÉRÉ
+
+    @limite @ui
+    Scenario: Grille vide ou ambiguë → contrôles désactivés
+      Given une grille sans solution unique
+      When l'oracle est initialisé
+      Then le bouton de validation et le bouton "Où est mon erreur ?" sont désactivés
+
+  Rule: The UI shall let the player switch between immediate and deferred mode at any time
+
+    @nominal @ui
+    Scenario: Le bouton alterne DIFFÉRÉ et IMMÉDIAT
+      Given le mode DIFFÉRÉ
+      When je clique deux fois sur le bouton de validation
+      Then le mode passe à IMMÉDIAT puis revient à DIFFÉRÉ
+
+  Rule: The UI shall display every wrong placed digit in red on a red background in immediate mode, including errors already present when switching
+
+    @nominal @ui
+    Scenario: Chiffre faux posé en mode IMMÉDIAT → case rouge
+      Given le mode IMMÉDIAT
+      When je pose un chiffre différent de la solution
+      Then la case est affichée sur fond rouge clair et le chiffre en rouge foncé
+
+    @nominal @ui
+    Scenario: Bascule vers IMMÉDIAT avec une erreur en place → signalée
+      Given le mode DIFFÉRÉ et un chiffre faux en place
+      When je passe en mode IMMÉDIAT
+      Then la case erronée est affichée sur fond rouge clair
+
+    @nominal @ui
+    Scenario: Passage en mode DIFFÉRÉ → plus de rouge
+      Given le mode IMMÉDIAT et une case erronée
+      When je passe en mode DIFFÉRÉ
+      Then aucune case n'est affichée en rouge
+
+    @limite @ui
+    Scenario: Les chiffres de l'énoncé et les candidats ne sont jamais signalés
+      Given le mode IMMÉDIAT
+      When la grille est redessinée
+      Then seuls les chiffres joués faux sont en rouge
+
+  Rule: The UI shall locate the first error on request in either mode
+
+    @nominal @ui
+    Scenario: "Où est mon erreur ?" sélectionne la première erreur
+      Given une erreur posée par le joueur
+      When je clique sur "Où est mon erreur ?"
+      Then la case est sélectionnée et le message donne le chiffre posé et le chiffre attendu
+
+    @limite @ui
+    Scenario: Erreur absente du journal (action groupée ou partie sans historique) → trouvée quand même
+      Given un chiffre faux sans entrée correspondante dans le journal
+      When je clique sur "Où est mon erreur ?"
+      Then la première case erronée par ordre de grille est sélectionnée
+
+    @limite @ui
+    Scenario: Aucune erreur → message dédié
+      Given aucune erreur dans la partie
+      When je clique sur "Où est mon erreur ?"
+      Then le message indique qu'aucune erreur n'est détectée
+
+    @limite @ui
+    Scenario: Élimination fautive → message sans sélection
+      Given un candidat solution retiré d'une case par le joueur
+      When je clique sur "Où est mon erreur ?"
+      Then le message indique le candidat et la case, sans changer la sélection
+
+---
+
+## 4. Storage
+
+<!-- ============================================================ -->
+<!-- REQ-STO-001 : Sauvegarde et chargement d'une partie          -->
+<!-- Catégorie : Storage                                           -->
+<!-- Priorité  : Must                                             -->
+<!-- Statut    : Testé                                            -->
+<!-- ============================================================ -->
+
+Feature: Sauvegarde et restauration complète d'une partie en JSON
+  En tant qu'utilisateur, je veux enregistrer ma partie dans un fichier et la
+  recharger plus tard afin de reprendre exactement là où je m'étais arrêté.
+
+  Rule: The storage shall persist board state, candidates, exclusions and full undo/redo stacks
+
+    @nominal
+    Scenario: Sauvegarder puis charger préserve valeurs, candidats, exclusions et historique
+      Given une grille avec 5 donné en L1C1, 7 joué en L1C2, 4 exclu en L2C2 et 1 Undo en attente
+      When j'enregistre puis je recharge la partie
+      Then la grille rechargée reproduit exactement l'état, les exclusions et les piles Undo/Redo
+
+    @nominal
+    Scenario: Redo sur la partie rechargée rétablit le coup annulé
+      Given une partie rechargée avec 1 entrée Redo
+      When j'exécute Redo
+      Then le coup est rétabli
+
+    @limite
+    Scenario: Sauvegarder une grille vide sans historique et la recharger
+      Given une grille entièrement vide sans historique
+      When j'enregistre puis je recharge
+      Then toutes les cases sont vides et les piles Undo/Redo sont vides
+
+<!-- ============================================================ -->
+<!-- REQ-STO-002 : Validation du format de fichier                -->
+<!-- Catégorie : Storage                                           -->
+<!-- Priorité  : Must                                             -->
+<!-- Statut    : Testé                                            -->
+<!-- ============================================================ -->
+
+Feature: Validation et rejet des fichiers de sauvegarde invalides
+  En tant qu'assistant sudoku, je veux valider le format du fichier chargé afin
+  d'éviter des plantages ou des états incohérents.
+
+  Rule: The storage shall reject files with a schema version other than 2 or 3, malformed JSON or wrong cell count
+
+    @robustesse
+    Scenario: Version de schéma inconnue → ValueError
+      Given un fichier JSON avec schema_version=999 (seules les versions 2 et 3 sont acceptées)
+      When je tente de charger la partie
+      Then une ValueError est levée
+
+    @robustesse
+    Scenario: JSON syntaxiquement invalide → exception
+      Given un fichier contenant du texte non-JSON
+      When je tente de charger la partie
+      Then une JSONDecodeError ou ValueError est levée
+
+    @robustesse
+    Scenario: Board avec 80 cases au lieu de 81 → ValueError
+      Given un fichier JSON schema v2 avec 80 cases dans "board"
+      When je tente de charger la partie
+      Then une ValueError est levée
+
+<!-- ============================================================ -->
+<!-- REQ-STO-003 : Annotation des erreurs dans la sauvegarde (schéma 3) -->
+<!-- Catégorie : Storage                                          -->
+<!-- Priorité  : Must                                             -->
+<!-- Statut    : Implémenté                                            -->
+<!-- Lié à     : REQ-SOL-016, REQ-STO-001                         -->
+<!-- ============================================================ -->
+
+Feature: Journal des erreurs dans le fichier de sauvegarde
+  En tant que développeur, je veux que les coups faux soient annotés dans la sauvegarde
+  afin d'investiguer ensuite une erreur du joueur ou d'une technique de l'assistant.
+
+  Rule: The storage shall write schema version 3 and still read schema version 2 files
+
+    @nominal
+    Scenario: Une sauvegarde porte schema_version 3
+      Given une partie quelconque
+      When je l'enregistre
+      Then le fichier contient "schema_version": 3
+
+    @nominal
+    Scenario: Les fichiers Grille96, 97 et 98 en version 2 se chargent
+      Given un fichier en schéma 2 sans champ error
+      When je le charge
+      Then la partie est restaurée sans erreur
+
+  Rule: The storage shall add an "error" field (kind, coord, played, expected) to each history entry whose placement or elimination contradicts the solution, when the oracle is active
+
+    @nominal
+    Scenario: Placement faux → champ error de type placement
+      Given un chiffre faux posé et un oracle actif
+      When j'enregistre la partie
+      Then l'entrée d'historique contient error avec kind "placement", la case, le chiffre joué et le chiffre attendu
+
+    @nominal
+    Scenario: Élimination du chiffre solution → champ error de type elimination
+      Given le candidat solution d'une case retiré et un oracle actif
+      When j'enregistre la partie
+      Then l'entrée d'historique contient error avec kind "elimination"
+
+    @nominal
+    Scenario: Placement correct → pas de champ error
+      Given un chiffre correct posé et un oracle actif
+      When j'enregistre la partie
+      Then l'entrée d'historique ne contient pas de champ error
+
+    @limite
+    Scenario: Sans oracle → aucune annotation
+      Given une partie contenant un chiffre faux et aucun oracle fourni
+      When j'enregistre la partie
+      Then aucune entrée ne contient de champ error
+
+  Rule: The storage shall evaluate only the first placement, or failing that the first elimination, of each history entry
+
+    @limite
+    Scenario: Action groupée (Touche magique, boucle Naked Single) → seule la première action est évaluée
+      Given une entrée d'historique qui pose plusieurs chiffres dont le deuxième est faux
+      When j'enregistre la partie
+      Then l'entrée n'est pas annotée
+
+  Rule: The storage shall annotate only the entries present in the undo and redo stacks
+
+    @limite
+    Scenario: Un coup faux annulé puis remplacé par un autre coup n'est pas conservé
+      Given un coup faux annulé puis un nouveau coup joué
+      When j'enregistre la partie
+      Then le coup faux n'apparaît pas dans le fichier
+
+---
+
+## 5. Transverse
+
+<!-- ============================================================ -->
+<!-- REQ-TRV-001 : Historique Undo/Redo sans doublon à vide       -->
+<!-- Catégorie : Transverse                                        -->
+<!-- Priorité  : Must                                             -->
+<!-- Statut    : Testé                                            -->
+<!-- ============================================================ -->
+
+Feature: Historique Undo/Redo basé sur des snapshots immuables
+  En tant qu'assistant sudoku, je veux un historique qui n'enregistre que les
+  actions ayant réellement modifié la grille afin d'éviter les Undo fantômes.
+
+  Rule: The history stack shall not record a command that produces no state change
+
+    @nominal
+    Scenario: Une commande sans effet ne s'empile pas
+      Given une grille vide
+      When j'exécute SetValueCommand(L1C1, None) (aucun changement)
+      Then can_undo est faux
+
+  Rule: The history stack shall restore the exact board state on undo and redo
+
+    @nominal
+    Scenario: Undo puis Redo restaure l'état exact
+      Given la valeur 9 posée en L1C1
+      When j'exécute Undo puis Redo
+      Then L1C1 est None après Undo et 9 après Redo
+
+<!-- ============================================================ -->
+<!-- REQ-TRV-002 : Visualiseur de conflits                        -->
+<!-- Catégorie : Transverse                                       -->
+<!-- Priorité  : Should                                           -->
+<!-- Statut    : Remplacé                                         -->
+<!-- Lié à     : REQ-SOL-016, REQ-UI-011, REQ-STO-003             -->
+<!-- ============================================================ -->
+
+Feature: Détection des erreurs de jeu
+  Cette exigence, initialement fondée sur la détection de doublons dans une maison,
+  est remplacée par la comparaison avec la solution de référence.
+
+  Rule: The system shall detect wrong actions by comparing them with the solution instead of searching duplicates in houses
+
+    @nominal
+    Scenario: Voir REQ-SOL-016 (oracle), REQ-UI-011 (modes d'affichage) et REQ-STO-003 (journal)
+      Given une grille à solution unique
+      When une action contredit la solution
+      Then elle est signalée selon le mode choisi et annotée dans la sauvegarde
+
+  Rule: The system shall not restore the board to the state preceding the first error
+
+    @limite
+    Scenario: "Revenir au premier conflit" n'est pas retenu
+      Given une erreur en place
+      When je clique sur "Où est mon erreur ?"
+      Then la case est localisée sans modifier la grille ni la pile Undo
+<!-- ============================================================ -->
+<!-- REQ-TRV-003 : Installation d'un binaire autoporteur          -->
+<!-- Catégorie : Transverse                                       -->
+<!-- Priorité  : Should                                           -->
+<!-- Statut    : Testé                                            -->
+<!-- Lié à     : REQ-UI-001                                       -->
+<!-- ============================================================ -->
+
+Feature: Installation de l'application en un exécutable autoporteur avec lanceur de bureau
+  En tant qu'utilisateur, je veux installer l'assistant dans mon répertoire personnel
+  sous la forme d'une commande unique afin de le lancer sans Python, sans variable
+  d'environnement et depuis le menu des applications.
+
+  Rule: The installer shall build one executable bundling the interpreter and Tcl/Tk and install it as `sudoku` in the destination directory, `$HOME/bin` by default
+
+    @nominal
+    Scenario: Installation dans le dossier par défaut
+      Given un système avec Python, Tkinter et le module venv
+      When je lance install.sh sans option
+      Then $HOME/bin/sudoku existe, est exécutable et démarre sans Python ni PYTHONPATH dans l'environnement
+
+    @nominal
+    Scenario: Installation dans un autre dossier avec --dest
+      Given un dossier de destination quelconque
+      When je lance install.sh --dest ce dossier
+      Then l'exécutable y est installé sous le nom sudoku et le lanceur pointe vers lui
+
+    @limite
+    Scenario: Le dossier de destination n'existe pas
+      Given un dossier de destination inexistant
+      When je lance install.sh --dest ce dossier
+      Then le dossier est créé et l'exécutable y est installé
+
+    @limite
+    Scenario: Réinstallation par-dessus une version existante
+      Given sudoku déjà installé
+      When je relance install.sh
+      Then l'exécutable est remplacé par la nouvelle version
+
+    @robustesse
+    Scenario: Tkinter absent → message explicite et rien n'est installé
+      Given un Python sans Tkinter
+      When je lance install.sh
+      Then le script s'arrête avec un code non nul, indique le paquet à installer et ne crée aucun fichier à destination
+
+    @robustesse
+    Scenario: Échec de la compilation → l'exécutable existant est conservé
+      Given sudoku déjà installé et une compilation qui échoue
+      When je lance install.sh
+      Then le script s'arrête avec un code non nul et l'exécutable installé est inchangé
+
+    @limite
+    Scenario: Installer un exécutable déjà compilé avec --binary
+      Given un exécutable déjà compilé
+      When je lance install.sh --binary ce fichier
+      Then il est installé sans compilation, avec le même lanceur et la même icône
+
+    @robustesse
+    Scenario: Option inconnue → usage et code 2
+      Given une option que le script ne connaît pas
+      When je lance install.sh avec cette option
+      Then le script affiche l'usage, s'arrête avec le code 2 et ne modifie rien
+
+  Rule: The installer shall install a desktop launcher and an SVG icon in the user's XDG data directory
+
+    @nominal
+    Scenario: Contenu du lanceur
+      Given une installation réussie
+      When je lis le fichier applications/sudoku.desktop
+      Then il déclare Name=Assistant Sudoku, Terminal=false, Categories=Game;LogicGame;, un Exec et un Icon en chemins absolus vers l'exécutable et l'icône installés, et desktop-file-validate l'accepte
+
+    @nominal
+    Scenario: L'icône est un SVG bien formé
+      Given une installation réussie
+      When je lis icons/hicolor/scalable/apps/sudoku.svg
+      Then c'est un document XML dont la racine est svg
+
+    @limite
+    Scenario: XDG_DATA_HOME défini
+      Given XDG_DATA_HOME pointant vers un dossier quelconque
+      When je lance install.sh
+      Then le lanceur et l'icône sont installés sous ce dossier et non sous $HOME/.local/share
+
+  Rule: The installer shall check that the executable starts before replacing the installed one, unless no display is available
+
+    @nominal
+    Scenario: Contrôle de démarrage réussi
+      Given un affichage disponible
+      When l'installation arrive à l'étape de contrôle
+      Then l'exécutable est lancé quelques secondes dans un environnement minimal et le script constate qu'il tourne toujours
+
+    @robustesse
+    Scenario: Un exécutable qui ne démarre pas n'est pas installé
+      Given sudoku déjà installé et un nouvel exécutable qui s'arrête aussitôt
+      When je lance install.sh
+      Then le script s'arrête avec un code non nul, affiche l'erreur de l'exécutable et l'exécutable installé est inchangé
+
+    @limite
+    Scenario: Pas d'affichage → contrôle ignoré avec un avertissement
+      Given aucune variable DISPLAY ni WAYLAND_DISPLAY
+      When l'installation arrive à l'étape de contrôle
+      Then le script le signale, n'exécute pas l'exécutable et poursuit l'installation
+
+  Rule: The installer shall remove exactly what it installed on --uninstall and nothing else
+
+    @nominal
+    Scenario: Désinstallation
+      Given une installation réussie et un autre fichier dans le dossier de destination
+      When je lance install.sh --uninstall
+      Then l'exécutable, le lanceur et l'icône sont supprimés et l'autre fichier est intact
+
+    @limite
+    Scenario: Désinstallation sans installation préalable
+      Given rien d'installé
+      When je lance install.sh --uninstall
+      Then le script se termine avec succès en indiquant qu'il n'y avait rien à supprimer
+
+  Rule: The installer shall not modify the user's shell configuration files
+
+    @nominal
+    Scenario: Destination absente du PATH → simple avertissement
+      Given un dossier de destination qui n'est pas dans le PATH
+      When je lance install.sh --dest ce dossier
+      Then le script affiche la ligne à ajouter au PATH et ne modifie aucun fichier de configuration du shell
+

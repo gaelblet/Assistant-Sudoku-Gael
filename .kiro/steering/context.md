@@ -1,0 +1,53 @@
+# Contexte du projet — Assistant Sudoku (version web)
+
+## Ce qu'est ce projet
+
+Version web de l'Assistant Sudoku de Gaël : moteur porté en TypeScript, interface React, PWA publiée sur
+GitHub Pages (dépôt `Assistant-Sudoku-Gael`, donc `base: '/Assistant-Sudoku-Gael/'` pour Vite), avec capture
+d'une grille par l'appareil photo sur mobile. Cibles : Android, iOS (installation depuis le navigateur, sans store),
+web et bureau.
+
+## Référence : la version Python
+
+- Dépôt local `/home/gael/Bureau/Sudoku`, **figé au tag v2.3** (198 tests, 18 techniques, sauvegarde schéma 3).
+  Ne pas le modifier : il sert de référence pour le portage.
+- `doc/SPEC.md` ici est la copie de `doc/SPEC.md` au tag v2.3. Les exigences REQ-DOM/SOL/UI/STO/TRV restent la
+  référence du comportement ; les exigences propres au web (REQ-WEB) et à la caméra (REQ-CAM) seront ajoutées.
+- Les notes de conception de la version Python sont dans `doc/conception/` de ce dépôt-là (fish, wings, bug-plus-un,
+  oracle, AIC, installation).
+
+## Décisions prises
+
+- Portage complet du moteur en TypeScript, sans dépendance à React : `src/engine/`. La logique de jeu extraite de
+  `ui.py` va dans `src/session/`, l'interface dans `src/ui/`, la reconnaissance de grille dans `src/vision/`.
+- Sûreté du portage : un script Python (dans ce dépôt, `tools/`) exporte des **fixtures de parité** depuis le dépôt
+  Python au tag v2.3 : positions réelles des grilles de `data/` et, pour chaque technique, l'indice exact attendu
+  (titre, texte, cases, éliminations, liens). Les tests TypeScript doivent retrouver exactement les mêmes.
+- Format de sauvegarde : schéma 3 de la version Python, pour que les parties s'échangent entre les deux versions.
+- Hors ligne : service worker (vite-plugin-pwa). Stockage : sauvegarde automatique locale et export/import JSON,
+  parce que le stockage d'un site peut être effacé sur iOS (Safari, après 7 jours sans interaction).
+- Capture par photo : traitement entièrement dans le navigateur, sans envoi d'image. Pipeline : redressement de la
+  grille, découpe en 81 cases, reconnaissance des chiffres, **écran de vérification éditable**, contrôle par le
+  solveur (solution unique). Reconnaissance : petit classifieur entraîné sur des chiffres imprimés, Tesseract.js en repli.
+  Les fonctions de vision travaillent sur des tableaux d'octets, donc testables sans navigateur.
+
+## Conventions de développement
+
+- Spécification d'abord : exigences en Gherkin dans `doc/SPEC.md` (skill `specification`, disponible globalement dans
+  `~/.kiro/skills/specification/`), puis tests, puis code, puis documentation.
+- Tests : Vitest, scénarios BDD commentés en Gherkin, un fichier par couche.
+- Git : commits atomiques en français, tag annoté sur chaque version stable, branche `main`.
+- Choix d'architecture notables : une note dans `doc/conception/<sujet>.md`.
+
+## Outillage
+
+- Node : le Node de Gaël est la 18.19.1 d'Ubuntu, **trop ancienne** (Vite exige Node 20.19+ ou 22.12+, Vitest 5 exige
+  22.12+). Cible : Node 24 LTS (supportée jusqu'en avril 2028) ou 26 LTS. À poser dans `.nvmrc` et `engines`.
+- Chrome est installé : captures d'écran en mode mobile pour vérifier l'interface.
+- La machine a 3,7 Go de RAM : éviter les outils lourds (émulateurs, navigateurs téléchargés par Playwright).
+
+## Points ouverts
+
+- Type de grille à photographier : imprimée (journal, livre), capture d'écran ou manuscrite ? Des photos types sont
+  nécessaires pour valider la reconnaissance ; l'essai sur téléphone reste à la charge de Gaël.
+- Dépôt distant GitHub : `origin` à configurer (compte GitHub de Gaël à communiquer).
