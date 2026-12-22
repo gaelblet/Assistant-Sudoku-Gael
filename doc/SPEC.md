@@ -1,9 +1,12 @@
-# Spécification — Assistant Sudoku v2.3
+# Spécification — Assistant Sudoku (version web)
 
 ## Métadonnées
-- Version : 2.3
-- Date    : 2026-12-22
-- Statut  : Validé
+- Version : 0.1.0
+- Date    : 2026-12-23
+- Statut  : Brouillon
+- Référence : version Python v2.3. Les exigences REQ-DOM, REQ-SOL, REQ-UI, REQ-STO et REQ-TRV décrivent le
+  comportement à reproduire ; REQ-TRV-003 (installation de l'exécutable Python) ne s'applique pas au web.
+  Les exigences de la section 6 sont propres à la version web.
 
 ## Table des matières
 1. [Domaine](#1-domaine)
@@ -11,6 +14,7 @@
 3. [UI](#3-ui)
 4. [Storage](#4-storage)
 5. [Transverse](#5-transverse)
+6. [Web et mobile](#6-web-et-mobile)
 
 ---
 
@@ -1707,4 +1711,121 @@ Feature: Installation de l'application en un exécutable autoporteur avec lanceu
       Given un dossier de destination qui n'est pas dans le PATH
       When je lance install.sh --dest ce dossier
       Then le script affiche la ligne à ajouter au PATH et ne modifie aucun fichier de configuration du shell
+---
+
+## 6. Web et mobile
+
+<!-- ============================================================ -->
+<!-- REQ-WEB-001 : Publication statique sur GitHub Pages          -->
+<!-- Catégorie : Web                                              -->
+<!-- Priorité  : Must                                             -->
+<!-- Statut    : Spécifié                                         -->
+<!-- Lié à     : REQ-WEB-002                                      -->
+<!-- ============================================================ -->
+
+Feature: Application web statique publiée sur GitHub Pages
+  En tant qu'utilisateur, je veux ouvrir l'assistant à une adresse web afin de l'utiliser sans rien installer
+  et sans compte.
+
+  Rule: The build shall produce static files whose URLs are relative to the repository sub-path, `/Assistant-Sudoku-Gael/` by default
+
+    @nominal
+    Scenario: Construction de production
+      Given le projet publié sur GitHub Pages à l'adresse d'un dépôt nommé Assistant-Sudoku-Gael
+      When je construis l'application
+      Then index.html référence ses scripts et ses styles sous /Assistant-Sudoku-Gael/assets/
+
+    @limite
+    Scenario: Serveur de développement à la racine
+      Given le serveur de développement
+      When il sert l'application
+      Then les adresses sont à la racine /
+
+    @limite
+    Scenario: Dépôt renommé ou copié
+      Given la variable BASE_PATH valant /Autre-Nom/
+      When je construis l'application
+      Then les adresses commencent par /Autre-Nom/
+
+    @robustesse
+    Scenario: BASE_PATH sans barres obligatoires est normalisé
+      Given la variable BASE_PATH valant Autre-Nom
+      When je construis l'application
+      Then les adresses commencent par /Autre-Nom/
+
+  Rule: The page shall display the application name and its version
+
+    @nominal
+    Scenario: Page d'accueil
+      Given l'application ouverte
+      When la page s'affiche
+      Then le titre « Assistant Sudoku » et le numéro de version du paquet sont visibles
+
+  Rule: The deployment workflow shall publish only when lint, tests and build all succeed
+
+    @nominal
+    Scenario: Publication sur la branche main
+      Given un envoi sur la branche main
+      When le workflow s'exécute
+      Then il lance le lint, les tests et la construction, puis seulement après il déploie
+
+    @robustesse
+    Scenario: Échec d'une étape → pas de déploiement
+      Given un test qui échoue
+      When le workflow s'exécute
+      Then la tâche de déploiement n'est pas lancée, car elle dépend de la tâche de construction
+
+<!-- ============================================================ -->
+<!-- REQ-WEB-002 : Application installable et utilisable hors ligne -->
+<!-- Catégorie : Web                                              -->
+<!-- Priorité  : Must                                             -->
+<!-- Statut    : Spécifié                                         -->
+<!-- Lié à     : REQ-WEB-001                                      -->
+<!-- ============================================================ -->
+
+Feature: Application web progressive (PWA)
+  En tant qu'utilisateur mobile, je veux installer l'assistant sur mon écran d'accueil et l'ouvrir sans réseau
+  afin de jouer n'importe où.
+
+  Rule: The application shall declare a web manifest with its names, French language, standalone display, relative start URL and scope, colours and PNG icons
+
+    @nominal
+    Scenario: Contenu du manifeste
+      Given la construction de production
+      When je lis manifest.webmanifest
+      Then il contient name « Assistant Sudoku », short_name « Sudoku », lang fr, display standalone, des couleurs de thème et de fond, et des icônes 192, 512 et 512 maskable
+
+    @nominal
+    Scenario: Les icônes existent aux bonnes dimensions
+      Given les icônes déclarées dans le manifeste
+      When je lis leur en-tête PNG
+      Then elles mesurent 192×192, 512×512 et 512×512 pixels
+
+    @limite
+    Scenario: Adresses relatives
+      Given l'application publiée sous un sous-chemin
+      When je lis start_url et scope
+      Then ils sont relatifs au manifeste et non à la racine du site
+
+  Rule: The application shall register a service worker that precaches the build so that it opens without network after a first visit
+
+    @nominal
+    Scenario: Pré-cache de la construction
+      Given la construction de production
+      When je lis le service worker généré
+      Then il pré-charge index.html, les scripts, les styles et les icônes
+
+    @nominal
+    Scenario: Ouverture hors ligne
+      Given une première visite avec réseau, service worker actif
+      When je coupe le réseau et recharge la page
+      Then l'application s'affiche normalement
+
+  Rule: The page shall carry the mobile metadata (viewport, theme colour, Apple touch icon and web-app capability)
+
+    @nominal
+    Scenario: En-tête de la page
+      Given index.html
+      When je le lis
+      Then il déclare lang fr, un viewport adapté aux encoches, theme-color, apple-touch-icon et l'indication d'application web
 
