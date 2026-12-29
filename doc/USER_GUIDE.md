@@ -1,4 +1,4 @@
-# Guide utilisateur — Assistant Sudoku (version web) v1.4.0
+# Guide utilisateur — Assistant Sudoku (version web) v1.5.0
 
 ## Table des matières
 
@@ -206,6 +206,19 @@ dans la version Python.
    **en vert**, et ces candidats sont **cerclés de rouge**.
 3. **Valider le coup** retire ces candidats (ou, pour les singles et BUG+1, pose le chiffre et sélectionne la case), en un seul coup. Annuler les remet. Tout autre geste (poser un chiffre, annoter,
    changer de technique, une autre aide) fait disparaître l'indice sans rien changer.
+
+**Le chiffre et les liens.** Pour les poissons (X-Wing, Swordfish, Sashimi X-Wing) et la X-Chain, l'indice met en évidence le chiffre
+concerné dans les cases de l'indice et trace ses liens sur la grille, avec une légende sous l'explication :
+
+- un **trait plein rouge** est un **lien fort** : de ces deux cases, l'une au moins contient le chiffre (il n'a que ces deux places
+  dans la ligne, la colonne ou le bloc) ;
+- un **trait pointillé bleu** est un **lien faible** : les deux cases se voient, le chiffre ne peut pas être dans les deux ;
+- un **anneau** marque chaque extrémité, sur la position du chiffre dans la case.
+
+Pour un X-Wing, le rectangle est tracé : deux côtés sont les lignes (ou colonnes) de base, les deux autres relient les cases de
+couverture. Un côté est faible quand la ligne ou la colonne porte encore le chiffre ailleurs : c'est là que les éliminations se
+trouvent. Pour un Sashimi X-Wing, la ligne pleine est reliée, puis son coin au coin de l'autre ligne, puis ce coin aux ailerons.
+Les traits ne gênent pas la saisie : on peut toucher une case comme d'habitude.
 
 Une paire ou un triplet n'est proposé que s'il retire au moins un candidat. Il faut des candidats dans la grille : sans eux,
 le message vous invite à lancer la Touche magique ou à annoter. La recherche ne modifie ni la grille ni l'historique.

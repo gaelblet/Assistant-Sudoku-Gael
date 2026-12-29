@@ -3212,7 +3212,7 @@ Feature: Chercher et valider une aile ou une chaîne
 <!-- REQ-WEB-024 : Visualiser le chiffre et les liens d'un indice -->
 <!-- Catégorie : Web                                              -->
 <!-- Priorité  : Should                                           -->
-<!-- Statut    : Spécifié                                         -->
+<!-- Statut    : Testé                                            -->
 <!-- Lié à     : REQ-SOL-015, REQ-SOL-009, REQ-SOL-010, REQ-SOL-018, REQ-SOL-020, REQ-WEB-016, REQ-WEB-022 -->
 <!-- ============================================================ -->
 Feature: Voir le chiffre et les liens d'un indice

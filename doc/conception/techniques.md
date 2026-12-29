@@ -82,3 +82,18 @@ commandes restent dans le moteur (parité avec Python, compatibilité des libell
 Depuis la v1.4, **Réinitialiser** ne laisse plus d'entrée d'historique : `Game.reset()` efface l'état et vide les piles Annuler et
 Rétablir. Comme cela ne se défait pas, l'écran demande confirmation (`window.confirm`) dès que la partie a quelque chose à perdre
 (`Game.hasProgress()`), et se contente d'un message sinon.
+
+## Chiffre et liens visibles (REQ-WEB-024, v1.5)
+
+- `Hint` gagne deux champs optionnels propres à la version web : `digit` (le chiffre concerné) et `visualLinks` (liens à tracer en plus
+  de `links`). `links` reste ce que Python exporte (aucun lien pour les poissons) : les tests de parité ne changent pas.
+- `linkBetween` relie deux cases : lien fort si une de leurs maisons communes n'a que ces deux places du chiffre (la maison est alors
+  nommée), faible sinon. Un côté de X-Wing peut donc être fort par le bloc alors que la ligne a plus de deux places : c'est exact.
+- X-Wing et Swordfish : les cases de chaque ligne de base, puis de chaque colonne de couverture (ou l'inverse), sont reliées deux à
+  deux. Sashimi X-Wing : les deux cases de la ligne pleine, le coin de la ligne pleine avec le coin de l'autre ligne, puis ce coin avec
+  chaque aileron. X-Chain : `digit` seulement, ses liens viennent de Python.
+- `Grid` superpose un SVG (`viewBox` 9 × 9, `pointer-events: none`) : chaque lien est une ligne entre les positions des deux candidats
+  dans leur case (3 × 3), plus un anneau à chaque extrémité. Le chiffre est mis en évidence (`hint-digit`) dans les cases de l'indice.
+  Couleurs de Python : `#DC2626` plein pour un lien fort, `#2563EB` pointillé pour un lien faible. `GameScreen` ajoute la légende.
+- Vérifié sur des captures en mode mobile de Chrome avec trois positions de la fixture (X-Wing, Sashimi X-Wing, X-Chain).
+- L'AIC pourra réutiliser ce tracé : il lui suffit de renvoyer ses liens dans `links`.
