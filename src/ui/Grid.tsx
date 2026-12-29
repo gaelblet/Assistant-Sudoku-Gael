@@ -31,7 +31,7 @@ function describe(board: SudokuBoard, cell: number, isWrong: boolean): string {
 export function Grid({ board, selected, onSelect, conflicts, wrong, uncertain, activeDigit, hint }: GridProps) {
   const selectedValue = selected === null ? null : board.value(selected)
   const focus = new Set(hint?.focus ?? [])
-  const targets = new Set(hint?.eliminations.map((e) => e.cell) ?? [])
+  const targets = new Set([...(hint?.placements ?? []), ...(hint?.eliminations ?? [])].map((e) => e.cell))
   const eliminated = new Set(hint?.eliminations.map((e) => e.cell * 10 + e.digit) ?? [])
   return (
     <div className="grid" role="grid" aria-label="Grille de Sudoku">

@@ -1,9 +1,17 @@
 // Indices des techniques de résolution : paires et triplets nus et cachés (REQ-WEB-015), portés de solver.py (Python v2.3).
 import { type SudokuBoard, digitsOf } from './board'
-import { HOUSES, type House, cellLabel } from './topology'
+import type { Placement } from './singles'
+import { CELLS, HOUSES, type House, PEERS, boxOf, cellLabel, colOf, rowOf } from './topology'
 
 /** Identifiant d'une technique, celui de la version Python. */
-export type TechniqueId = 'naked_pair' | 'hidden_pair' | 'naked_triple' | 'hidden_triple'
+export type TechniqueId =
+  | 'naked_pair'
+  | 'hidden_pair'
+  | 'naked_triple'
+  | 'hidden_triple'
+  | 'unique_rectangle'
+  | 'hidden_rectangle'
+  | 'bug_plus_one'
 
 /** Un candidat à retirer d'une case. */
 export interface Elimination {
@@ -26,6 +34,8 @@ export interface Hint {
   title: string
   explanation: string
   focus: number[]
+  /** Chiffres à poser (BUG+1), avant les éliminations. */
+  placements: Placement[]
   eliminations: Elimination[]
   links: StrongLink[]
 }
@@ -36,6 +46,9 @@ export const TECHNIQUES: readonly { id: TechniqueId; name: string }[] = [
   { id: 'hidden_pair', name: 'Hidden Pair' },
   { id: 'naked_triple', name: 'Naked Triple' },
   { id: 'hidden_triple', name: 'Hidden Triple' },
+  { id: 'unique_rectangle', name: 'Unique Rectangle' },
+  { id: 'hidden_rectangle', name: 'Hidden Rectangle' },
+  { id: 'bug_plus_one', name: 'BUG+1' },
 ]
 
 const HOUSE_NAMES = { row: 'ligne', col: 'colonne', box: 'bloc' } as const
@@ -90,6 +103,7 @@ export function findNakedPair(board: SudokuBoard, digit?: number): Hint | null {
         title: `Naked Pair {${a}, ${b}}`,
         explanation: `Naked Pair ({${a}, ${b}}) en ${cellLabel(c1)} et ${cellLabel(c2)} (${houseLabel(house)}) : éliminer ${a} et ${b} en ${targets}.`,
         focus: [c1, c2],
+        placements: [],
         eliminations,
         links: strongLinks(house, [c1, c2], [a, b]),
       }
@@ -120,6 +134,7 @@ export function findHiddenPair(board: SudokuBoard, digit?: number): Hint | null 
         title: `Hidden Pair {${a}, ${b}}`,
         explanation: `Hidden Pair ({${a}, ${b}}) en ${cellLabel(c1)} et ${cellLabel(c2)} (${houseLabel(house)}) : éliminer ${removed}.`,
         focus: [c1, c2],
+        placements: [],
         eliminations,
         links: strongLinks(house, [c1, c2], [a, b]),
       }
@@ -154,6 +169,7 @@ export function findNakedTriple(board: SudokuBoard, digit?: number): Hint | null
         title: `Naked Triple {${a}, ${b}, ${c}}`,
         explanation: `Naked Triple ({${a}, ${b}, ${c}}) en ${cellLabel(c1)}, ${cellLabel(c2)} et ${cellLabel(c3)} (${houseLabel(house)}) : éliminer ${a}, ${b} et ${c} en ${targets}.`,
         focus: [c1, c2, c3],
+        placements: [],
         eliminations,
         links: [],
       }
@@ -185,6 +201,7 @@ export function findHiddenTriple(board: SudokuBoard, digit?: number): Hint | nul
         title: `Hidden Triple {${a}, ${b}, ${c}}`,
         explanation: `Hidden Triple ({${a}, ${b}, ${c}}) en ${cellLabel(t1)}, ${cellLabel(t2)} et ${cellLabel(t3)} (${houseLabel(house)}) : éliminer ${removed}.`,
         focus: [t1, t2, t3],
+        placements: [],
         eliminations,
         links: [],
       }
@@ -193,11 +210,178 @@ export function findHiddenTriple(board: SudokuBoard, digit?: number): Hint | nul
   return null
 }
 
+const popcount = (mask: number): number => digitsOf(mask).length
+const sameCells = (x: readonly number[], y: readonly number[]): boolean => x.length === y.length && x.every((c, i) => c === y[i])
+const houseOf = (kind: 'row' | 'col', index: number): House => HOUSES.find((h) => h.kind === kind && h.index === index)!
+const pairs = (n: number): [number, number][] => combinations(Array.from({ length: n }, (_, i) => i), 2) as [number, number][]
+
+/**
+ * Unique Rectangle de type 1 et 2 sur un rectangle qui occupe deux blocs (REQ-SOL-011, REQ-SOL-012). Suppose que la grille a une
+ * solution unique : un rectangle dont les quatre cases se réduisent à la même paire donnerait deux solutions.
+ */
+export function findUniqueRectangle(board: SudokuBoard, digit?: number): Hint | null {
+  for (const [r1, r2] of pairs(9)) {
+    for (const [k1, k2] of pairs(9)) {
+      const rect = [r1 * 9 + k1, r1 * 9 + k2, r2 * 9 + k1, r2 * 9 + k2]
+      if (rect.some((cell) => board.value(cell) !== null || board.candidateMask(cell) === 0)) continue
+      if (new Set(rect.map(boxOf)).size !== 2) continue
+      const common = rect.reduce((mask, cell) => mask & board.candidateMask(cell), 0x1ff)
+      if (popcount(common) < 2) continue
+      for (const [a, b] of combinations(digitsOf(common), 2) as [number, number][]) {
+        if (digit !== undefined && digit !== a && digit !== b) continue
+        const pair = (1 << (a - 1)) | (1 << (b - 1))
+        const extra = rect.filter((cell) => board.candidateMask(cell) !== pair)
+        const coords = list(rect.map(cellLabel))
+        if (extra.length === 1) {
+          const target = extra[0]!
+          const eliminations = [a, b].filter((d) => board.hasCandidate(target, d)).map((d) => ({ cell: target, digit: d }))
+          if (eliminations.length > 0) {
+            return {
+              strategyId: 'unique_rectangle',
+              title: `Unique Rectangle Type 1 {${a}, ${b}}`,
+              explanation: `Unique Rectangle Type 1 ({${a}, ${b}}) sur [${coords}] : éliminer ${a} et ${b} en ${cellLabel(target)}.`,
+              focus: rect,
+              placements: [],
+              eliminations,
+              links: [],
+            }
+          }
+        }
+        if (extra.length === 2) {
+          const diff0 = board.candidateMask(extra[0]!) & ~pair
+          const diff1 = board.candidateMask(extra[1]!) & ~pair
+          if (popcount(diff0) === 1 && diff0 === diff1) {
+            const d = digitsOf(diff0)[0]!
+            const eliminations = PEERS[extra[0]!]!.filter(
+              (peer) => PEERS[extra[1]!]!.includes(peer) && !rect.includes(peer) && board.hasCandidate(peer, d),
+            ).map((peer) => ({ cell: peer, digit: d }))
+            if (eliminations.length > 0) {
+              const targets = list(unique(eliminations.map((e) => cellLabel(e.cell))))
+              return {
+                strategyId: 'unique_rectangle',
+                title: `Unique Rectangle Type 2 {${a}, ${b}}`,
+                explanation: `Unique Rectangle Type 2 ({${a}, ${b}}, extra ${d}) sur [${coords}] : éliminer ${d} en ${targets}.`,
+                focus: rect,
+                placements: [],
+                eliminations,
+                links: [],
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+  return null
+}
+
+/** Hidden Rectangle : liens forts sur les lignes et colonnes d'un rectangle, le chiffre du « toit » est retiré (REQ-SOL-013). */
+export function findHiddenRectangle(board: SudokuBoard, digit?: number): Hint | null {
+  for (const [r1, r2] of pairs(9)) {
+    for (const [k1, k2] of pairs(9)) {
+      const rect = [r1 * 9 + k1, r1 * 9 + k2, r2 * 9 + k1, r2 * 9 + k2] as [number, number, number, number]
+      if (rect.some((cell) => board.value(cell) !== null || board.candidateMask(cell) === 0)) continue
+      if (new Set(rect.map(boxOf)).size !== 2) continue
+      const common = rect.reduce((mask, cell) => mask & board.candidateMask(cell), 0x1ff)
+      if (popcount(common) < 2) continue
+      const [c11, c12, c21, c22] = rect
+      const corners = [
+        [c11, c12, c21, c22],
+        [c12, c11, c22, c21],
+        [c21, c22, c11, c12],
+        [c22, c21, c12, c11],
+      ] as const
+      for (const [a, b] of combinations(digitsOf(common), 2) as [number, number][]) {
+        for (const [d, other] of [[a, b], [b, a]] as const) {
+          if (digit !== undefined && digit !== d) continue
+          for (const [roof, rowMate, colMate, diag] of corners) {
+            if (!board.hasCandidate(roof, d)) continue
+            if (!(board.hasCandidate(rowMate, other) && board.hasCandidate(colMate, other) && board.hasCandidate(diag, other))) continue
+            const roofRow = houseOf('row', rowOf(roof))
+            const roofCol = houseOf('col', colOf(roof))
+            const oppRow = houseOf('row', rowOf(diag))
+            const oppCol = houseOf('col', colOf(diag))
+            const places = (house: House, x: number) => house.cells.filter((cell) => board.hasCandidate(cell, x))
+            const sorted = (...cells: number[]) => cells.sort((p, q) => p - q)
+            if (!sameCells(places(roofRow, d), sorted(roof, rowMate)) || !sameCells(places(roofCol, d), sorted(roof, colMate))) continue
+            if (!sameCells(places(oppRow, other), sorted(colMate, diag)) || !sameCells(places(oppCol, other), sorted(rowMate, diag))) continue
+            const link = (x: number, from: number, to: number, house: House): StrongLink => ({
+              kind: 'strong',
+              digit: x,
+              source: { cell: from, digit: x },
+              target: { cell: to, digit: x },
+              house: { kind: house.kind, index: house.index },
+            })
+            return {
+              strategyId: 'hidden_rectangle',
+              title: `Hidden Rectangle (${d} sur {${a}, ${b}})`,
+              explanation: `Hidden Rectangle ({${a}, ${b}}, chiffre ${d}) sur [${list(rect.map(cellLabel))}] : éliminer ${d} en ${cellLabel(roof)}.`,
+              focus: rect,
+              placements: [],
+              eliminations: [{ cell: roof, digit: d }],
+              links: [
+                link(d, roof, rowMate, roofRow),
+                link(d, roof, colMate, roofCol),
+                link(other, colMate, diag, oppRow),
+                link(other, rowMate, diag, oppCol),
+              ],
+            }
+          }
+        }
+      }
+    }
+  }
+  return null
+}
+
+/** Vrai si, `digit` retiré pivot, chaque chiffre non posé de chaque maison apparaît exactement deux fois. */
+function isBugWithout(board: SudokuBoard, pivot: number, digit: number): boolean {
+  const mask = (cell: number) => (cell === pivot ? board.candidateMask(cell) & ~(1 << (digit - 1)) : board.candidateMask(cell))
+  for (const house of HOUSES) {
+    const placed = new Set(house.cells.map((cell) => board.value(cell)).filter((v) => v !== null))
+    for (let d = 1; d <= 9; d++) {
+      if (placed.has(d)) continue
+      if (house.cells.filter((cell) => board.value(cell) === null && mask(cell) & (1 << (d - 1))).length !== 2) return false
+    }
+  }
+  return true
+}
+
+/**
+ * BUG+1 (« danse des espions », REQ-SOL-021) : toutes les cases vides ont deux candidats sauf une qui en a trois. Le chiffre dont
+ * le retrait donnerait un BUG (plusieurs solutions) est la valeur de la case. L'indice est une pose. Suppose une solution unique.
+ */
+export function findBugPlusOne(board: SudokuBoard, digit?: number): Hint | null {
+  const empties = Array.from({ length: CELLS }, (_, cell) => cell).filter((cell) => board.value(cell) === null)
+  const triples = empties.filter((cell) => board.candidates(cell).length === 3)
+  if (triples.length !== 1) return null
+  const pivot = triples[0]!
+  if (empties.some((cell) => cell !== pivot && board.candidates(cell).length !== 2)) return null
+  const pivotDigits = board.candidates(pivot)
+  const solutions = pivotDigits.filter((d) => isBugWithout(board, pivot, d))
+  if (solutions.length !== 1) return null
+  const placed = solutions[0]!
+  if (digit !== undefined && digit !== placed) return null
+  const label = cellLabel(pivot)
+  return {
+    strategyId: 'bug_plus_one',
+    title: `BUG+1 (${placed} en ${label})`,
+    explanation: `BUG+1 : toutes les cases non résolues n'ont que 2 candidats, sauf ${label} {${pivotDigits.join(', ')}}. Sans ${placed} en ${label}, la grille aurait plusieurs solutions : poser ${placed} en ${label}.`,
+    focus: [pivot],
+    placements: [{ cell: pivot, digit: placed }],
+    eliminations: [],
+    links: [],
+  }
+}
+
 const FINDERS: Record<TechniqueId, (board: SudokuBoard, digit?: number) => Hint | null> = {
   naked_pair: findNakedPair,
   hidden_pair: findHiddenPair,
   naked_triple: findNakedTriple,
   hidden_triple: findHiddenTriple,
+  unique_rectangle: findUniqueRectangle,
+  hidden_rectangle: findHiddenRectangle,
+  bug_plus_one: findBugPlusOne,
 }
 
 /** Premier indice de la technique, ou null. `digit` ne retient que les groupes qui contiennent ce chiffre. */
@@ -205,9 +389,10 @@ export function findHint(board: SudokuBoard, id: TechniqueId, digit?: number): H
   return FINDERS[id](board, digit)
 }
 
-/** Retire les candidats de l'indice (avec mémorisation de l'exclusion). Retourne le nombre de candidats retirés. */
+/** Pose les chiffres de l'indice puis retire ses candidats (avec mémorisation de l'exclusion). Retourne le nombre d'actions. */
 export function applyHint(board: SudokuBoard, hint: Hint): number {
   let applied = 0
+  for (const p of hint.placements) if (board.setValue(p.cell, p.digit, { given: false, cleanupPeers: true })) applied++
   for (const e of hint.eliminations) if (board.removeCandidate(e.cell, e.digit, { recordExclusion: true })) applied++
   return applied
 }

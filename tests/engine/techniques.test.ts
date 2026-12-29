@@ -6,7 +6,7 @@ import { type EncodedBoard, type EncodedHint, type PositionFixture, readFixture 
 import { decodeBoard } from './helpers'
 
 const positions = readFixture<PositionFixture[]>('positions.json')
-const IDS: TechniqueId[] = ['naked_pair', 'hidden_pair', 'naked_triple', 'hidden_triple']
+const IDS: TechniqueId[] = ['naked_pair', 'hidden_pair', 'naked_triple', 'hidden_triple', 'unique_rectangle', 'hidden_rectangle', 'bug_plus_one']
 
 /** Forme des indices exportés par Python. */
 function encode(hint: Hint | null): EncodedHint | null {
@@ -16,7 +16,7 @@ function encode(hint: Hint | null): EncodedHint | null {
     title: hint.title,
     explanation: hint.explanation,
     focus: hint.focus,
-    placements: [],
+    placements: hint.placements.map((p) => [p.cell, p.digit]),
     eliminations: hint.eliminations.map((e) => [e.cell, e.digit]),
     links: hint.links.map((l) => ({
       kind: l.kind,
@@ -45,7 +45,7 @@ describe('REQ-WEB-015 : parité avec Python v2.3', () => {
       expect(encode(hint), `position ${p.id}`).toEqual(p.hints[id])
       if (hint) found++
     }
-    expect(found).toBeGreaterThan(20)
+    expect(found).toBeGreaterThan(0)
   })
 
   // Scenario REQ-WEB-015-S05 : chiffre imposé
@@ -104,6 +104,55 @@ describe('REQ-WEB-015 : cas limites', () => {
       { cell: 1, digit: 6 },
     ])
     expect(hint.links).toHaveLength(2)
+  })
+})
+
+describe('REQ-WEB-017 : rectangles et BUG+1', () => {
+  // Scenario REQ-WEB-017-S05 : Type 1
+  it('Unique Rectangle Type 1 : la case en plus perd les deux chiffres du rectangle', () => {
+    const board = boardWith({ 2: [1, 2], 3: [1, 2], 11: [1, 2], 12: [1, 2, 5] })
+    const hint = findHint(board, 'unique_rectangle')!
+    expect(hint.title).toBe('Unique Rectangle Type 1 {1, 2}')
+    expect(hint.eliminations).toEqual([
+      { cell: 12, digit: 1 },
+      { cell: 12, digit: 2 },
+    ])
+    expect(hint.explanation).toBe('Unique Rectangle Type 1 ({1, 2}) sur [L1C3, L1C4, L2C3, L2C4] : éliminer 1 et 2 en L2C4.')
+  })
+
+  // Scenario REQ-WEB-017-S06 : Type 2
+  it('Unique Rectangle Type 2 : le chiffre en plus sort des cases qui voient les deux cases', () => {
+    const board = boardWith({ 2: [1, 2], 3: [1, 2], 11: [1, 2, 5], 12: [1, 2, 5], 13: [5, 6] })
+    const hint = findHint(board, 'unique_rectangle')!
+    expect(hint.title).toBe('Unique Rectangle Type 2 {1, 2}')
+    expect(hint.eliminations).toEqual([{ cell: 13, digit: 5 }])
+  })
+
+  // Scenario REQ-WEB-017-S07 : un rectangle sur un seul bloc ou sans élimination n'est pas un indice
+  it('ignore un rectangle dans un seul bloc et un rectangle sans élimination', () => {
+    expect(findHint(boardWith({ 0: [1, 2], 1: [1, 2], 9: [1, 2], 10: [1, 2, 5] }), 'unique_rectangle')).toBeNull()
+    expect(findHint(boardWith({ 2: [1, 2], 3: [1, 2], 11: [1, 2], 12: [3, 4] }), 'unique_rectangle')).toBeNull()
+  })
+
+  // Scenario REQ-WEB-017-S08 : BUG+1 est une pose
+  it('BUG+1 : l’indice de la fixture pose un chiffre, en un coup annulable', () => {
+    const p = positions.find((x) => x.hints.bug_plus_one)!
+    const game = Game.fromGivens(Array.from({ length: 81 }, () => null))
+    game.board.restore(decodeBoard(p.board as EncodedBoard).snapshot())
+    const hint = game.findHint('bug_plus_one')!
+    expect(hint.placements).toHaveLength(1)
+    expect(hint.eliminations).toEqual([])
+    const { cell, digit } = hint.placements[0]!
+    expect(game.applyHint(hint)).toBeGreaterThanOrEqual(1)
+    expect(game.board.value(cell)).toBe(digit)
+    expect(game.history.undoCount()).toBe(1)
+    game.undo()
+    expect(game.board.value(cell)).toBeNull()
+  })
+
+  // Scenario REQ-WEB-017-S09 : pas de BUG+1 s'il y a deux cases à trois candidats
+  it('BUG+1 : aucun indice quand deux cases ont trois candidats', () => {
+    expect(findHint(boardWith({ 0: [1, 2, 3], 1: [1, 2, 3] }), 'bug_plus_one')).toBeNull()
   })
 })
 

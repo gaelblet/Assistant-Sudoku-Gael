@@ -63,6 +63,7 @@ export function GameScreen({ game, onNewGrid, onOpenText }: GameScreenProps) {
   const validateHint = () => {
     if (hint === null) return
     const applied = game.applyHint(hint)
+    if (applied > 0 && hint.placements.length > 0) setSelected(hint.placements[0]!.cell)
     setSummary(applied > 0 ? `${hint.title} appliqué (${applied} action${applied > 1 ? 's' : ''}).` : 'Aucune modification appliquée (historique inchangé).')
     changed()
   }

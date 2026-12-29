@@ -2,6 +2,8 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Game } from '../../src/session/game'
+import { decodeBoard } from '../engine/helpers'
+import { type EncodedBoard, type PositionFixture, readFixture } from '../parity/format'
 import { GameScreen } from '../../src/ui/GameScreen'
 
 const cell = (label: string) => screen.getByRole('gridcell', { name: new RegExp(`^${label},`) })
@@ -31,7 +33,15 @@ describe('REQ-WEB-016 : chercher et valider un indice', () => {
   it('propose les quatre techniques', () => {
     show(pairGame())
     const options = within(screen.getByRole('combobox', { name: 'Technique' })).getAllByRole('option')
-    expect(options.map((o) => o.textContent)).toEqual(['Naked Pair', 'Hidden Pair', 'Naked Triple', 'Hidden Triple'])
+    expect(options.map((o) => o.textContent)).toEqual([
+      'Naked Pair',
+      'Hidden Pair',
+      'Naked Triple',
+      'Hidden Triple',
+      'Unique Rectangle',
+      'Hidden Rectangle',
+      'BUG+1',
+    ])
   })
 
   // Scenario REQ-WEB-016-S01
@@ -131,5 +141,44 @@ describe('REQ-WEB-016 : chercher et valider un indice', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Rétablir' }))
     expect(validate()).toBeDisabled()
     expect(document.querySelector('[data-hint]')).toBeNull()
+  })
+})
+
+// Feature: rectangles et BUG+1 à l'écran (REQ-WEB-018)
+describe('REQ-WEB-018 : rectangles et BUG+1', () => {
+  // Scenario REQ-WEB-018-S02
+  it('cherche et valide un Unique Rectangle Type 1', () => {
+    const game = Game.fromGivens(Array.from({ length: 81 }, () => null))
+    const notes: Record<number, number[]> = { 2: [1, 2], 3: [1, 2], 11: [1, 2], 12: [1, 2, 5] }
+    for (const [c, digits] of Object.entries(notes)) for (const d of digits) game.board.addCandidate(Number(c), d, { force: true })
+    show(game)
+    choose('unique_rectangle')
+    search()
+    for (const l of ['L1C3', 'L1C4', 'L2C3']) expect(cell(l)).toHaveAttribute('data-hint', 'focus')
+    expect(cell('L2C4')).toHaveAttribute('data-hint', 'focus')
+    fireEvent.click(validate())
+    expect(game.board.candidates(12)).toEqual([5])
+    expect(game.history.undoCount()).toBe(1)
+  })
+
+  // Scenarios REQ-WEB-018-S03 et S04
+  it('pose le chiffre d’un BUG+1, sélectionne la case, et Annuler le retire', () => {
+    const p = readFixture<PositionFixture[]>('positions.json').find((x) => x.hints.bug_plus_one)!
+    const game = Game.fromGivens(Array.from({ length: 81 }, () => null))
+    game.board.restore(decodeBoard(p.board as EncodedBoard).snapshot())
+    show(game)
+    choose('bug_plus_one')
+    search()
+    const [cellIndex, digit] = p.hints.bug_plus_one!.placements[0]!
+    const label = `L${Math.floor(cellIndex / 9) + 1}C${(cellIndex % 9) + 1}`
+    expect(cell(label)).toHaveAttribute('data-hint', 'focus')
+    expect(screen.getByRole('status')).toHaveTextContent(`poser ${digit} en ${label}`)
+    fireEvent.click(validate())
+    expect(game.board.value(cellIndex)).toBe(digit)
+    expect(cell(label)).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByRole('status')).toHaveTextContent(`BUG+1 (${digit} en ${label}) appliqué`)
+    fireEvent.click(screen.getByRole('button', { name: 'Annuler' }))
+    expect(game.board.value(cellIndex)).toBeNull()
+    expect(game.board.candidates(cellIndex).length).toBe(3)
   })
 })
