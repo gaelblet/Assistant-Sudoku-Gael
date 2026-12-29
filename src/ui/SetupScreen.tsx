@@ -57,10 +57,15 @@ export function SetupScreen({ initial, uncertain, header, onStart, onCancel }: S
     return () => window.removeEventListener('keydown', onKeyDown)
   })
 
+  const houseName = { row: 'ligne', col: 'colonne', box: 'bloc' }
+  const conflictMessage =
+    conflicts.length === 0
+      ? null
+      : `Conflit : deux ${conflicts[0]!.digit} dans la ${houseName[conflicts[0]!.house.kind]} ${conflicts[0]!.house.index + 1} (${conflicts[0]!.cells.map(cellLabel).join(', ')}).`
+
   const start = () => {
-    if (conflicts.length > 0) {
-      const c = conflicts[0]!
-      setMessage(`Conflit : deux ${c.digit} dans la ${c.house.kind === 'row' ? 'ligne' : c.house.kind === 'col' ? 'colonne' : 'bloc'} ${c.house.index + 1} (${c.cells.map(cellLabel).join(', ')}).`)
+    if (conflictMessage !== null) {
+      setMessage(conflictMessage)
       return
     }
     if (filled === 0) {
@@ -93,7 +98,7 @@ export function SetupScreen({ initial, uncertain, header, onStart, onCancel }: S
       </div>
       <div className="controls">
         <p className="status" role="status">
-          {message ?? status}
+          {message ?? conflictMessage ?? status}
         </p>
         <Keypad mode="digit" onDigit={enter} onErase={erase} />
         <div className="files">
