@@ -2292,12 +2292,12 @@ Feature: Trouver la grille dans l'image et la ramener à un carré
     Scenario: REQ-CAM-002-S02 : Capture d'écran droite
       Given les deux captures d'écran des fixtures de vision
       When je localise la grille
-      Then les quatre coins sont trouvés à moins de 1 % de la largeur de la grille près
+      Then les quatre coins forment un carré aligné sur les axes, à moins de 1 % de la largeur de la grille près
     @nominal
     Scenario: REQ-CAM-002-S03 : Photo de papier de travers
       Given les deux photos de papier des fixtures de vision
       When je localise la grille
-      Then les quatre coins sont trouvés et le carré redressé montre des lignes de grille droites
+      Then les quatre coins sont trouvés et, dans le carré redressé de 720 pixels, les 10 traits verticaux et les 10 traits horizontaux tombent aux multiples de 80 pixels, à 5 pixels près
     @robustesse
     Scenario: REQ-CAM-002-S04 : Image sans grille
       Given une image sans grille
@@ -2325,12 +2325,12 @@ Feature: Lire les chiffres imprimés de la grille
     Scenario: REQ-CAM-003-S02 : Précision sur les fixtures
       Given les 4 fixtures de vision et leurs énoncés attendus
       When je compare la reconnaissance à l'énoncé
-      Then le seuil de réussite fixé par mesure (cases correctes sur 324) est atteint, sans case vide prise pour un chiffre sur les captures d'écran
+      Then les deux captures d'écran sont lues sans erreur et il y a au plus une case fausse sur les 324 cases des quatre fixtures
     @limite
     Scenario: REQ-CAM-003-S03 : Chiffres fantômes du verso
       Given la photo d'un papier mince dont le verso transparaît
       When je reconnais les cases
-      Then les chiffres du verso sont signalés avec une faible confiance, pour que l'écran de vérification les mette en évidence
+      Then aucun chiffre du verso n'est lu comme un énoncé
 
 <!-- ============================================================ -->
 <!-- REQ-CAM-004 : Écran de vérification éditable                 -->

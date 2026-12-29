@@ -1,0 +1,51 @@
+import { extractCells } from './cells'
+import { type GrayImage, type RgbaImage, toGray } from './image'
+import { straighten } from './lines'
+import { locateGrid, warpGrid } from './locate'
+import type { DigitRecognizer } from './recognizer'
+
+/** Côté, en pixels, du carré où la grille est redressée (80 pixels par case). */
+export const SQUARE_SIZE = 720
+/** En dessous, une lecture est signalée à l'écran de vérification. */
+export const UNCERTAIN_BELOW = 0.75
+
+/** Résultat de la lecture d'une grille photographiée. */
+export interface GridReading {
+  /** 81 valeurs : le chiffre lu, ou null pour une case vide (ou illisible). */
+  givens: (number | null)[]
+  /** Confiance de 0 à 1 pour chacune des 81 cases (pour une case vide : confiance qu'elle l'est). */
+  confidence: number[]
+  /** Cases à vérifier en priorité : chiffre lu avec peu de confiance, ou chiffre présent mais illisible. */
+  uncertain: number[]
+  /** Grille redressée, pour l'afficher à côté de la reconnaissance. */
+  square: GrayImage
+}
+
+/**
+ * Lit une grille de Sudoku sur une image : localisation, redressement, découpe en 81 cases, puis reconnaissance
+ * des chiffres. Retourne null quand aucune grille n'est trouvée. Tout se fait sur des tableaux d'octets.
+ */
+export async function readGrid(
+  image: RgbaImage,
+  recognizer: DigitRecognizer,
+  onProgress?: (done: number, total: number) => void,
+): Promise<GridReading | null> {
+  const gray = toGray(image)
+  const geometry = locateGrid(gray)
+  if (geometry === null) return null
+  const square = straighten(warpGrid(gray, geometry, SQUARE_SIZE))
+  const crops = extractCells(square)
+  const withDigit = crops.filter((c) => c.hasDigit)
+  const givens: (number | null)[] = Array.from({ length: 81 }, () => null)
+  const confidence = crops.map((c) => (c.hasDigit ? 0 : c.presence))
+  const uncertain: number[] = []
+  let done = 0
+  for (const crop of withDigit) {
+    const reading = await recognizer.recognize(crop.image!)
+    givens[crop.cell] = reading.digit
+    confidence[crop.cell] = reading.confidence
+    if (reading.digit === null || reading.confidence < UNCERTAIN_BELOW) uncertain.push(crop.cell)
+    onProgress?.(++done, withDigit.length)
+  }
+  return { givens, confidence, uncertain, square }
+}
