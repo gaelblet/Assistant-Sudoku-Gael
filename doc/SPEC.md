@@ -2373,16 +2373,16 @@ Feature: Poser d'un clic les singles évidents
       Then les boutons Touche magique, Naked Single et Hidden Single sont dans le même groupe
 
     @nominal @ui
-    Scenario: REQ-WEB-009-S08 : Hidden Single pose et annonce
+    Scenario: REQ-WEB-009-S08 : Hidden Single pose et annonce (remplacé par REQ-WEB-021-S02)
       Given des candidats remplis
       When je touche « Hidden Single »
-      Then les chiffres posés sont annoncés avec leurs cases, la dernière case posée est sélectionnée et Annuler retire tout
+      Then depuis la v1.3, l'indice est d'abord illustré et le chiffre n'est posé qu'à « Valider le coup » (REQ-WEB-021)
 
     @limite @ui
-    Scenario: REQ-WEB-009-S09 : Aucun single
+    Scenario: REQ-WEB-009-S09 : Aucun single (remplacé par REQ-WEB-021-S04)
       Given une grille sans candidat, puis après la Touche magique
       When je touche « Naked Single »
-      Then le message invite à remplir les candidats la première fois, et annonce « Aucun Naked Single détecté. » la seconde
+      Then depuis la v1.3, le message est celui des autres techniques (REQ-WEB-021)
 
 <!-- ============================================================ -->
 <!-- REQ-WEB-010 : Barre d'outils compacte et menu                -->
@@ -3044,6 +3044,57 @@ Feature: Quand la Touche magique ne trouve plus rien, suggérer la technique qui
       Given l'écran de jeu
       When j'ouvre la liste des techniques
       Then elle propose X-Wing, Swordfish et Sashimi X-Wing, de la plus simple à la plus complexe
+
+<!-- ============================================================ -->
+<!-- REQ-WEB-021 : Naked Single et Hidden Single comme indices à valider -->
+<!-- Catégorie : Web                                              -->
+<!-- Priorité  : Must                                             -->
+<!-- Statut    : Spécifié                                         -->
+<!-- Lié à     : REQ-SOL-001, REQ-SOL-002, REQ-WEB-009, REQ-WEB-016, REQ-WEB-020 -->
+<!-- ============================================================ -->
+Feature: Illustrer un single avant de le poser
+  En tant que joueur, je veux que Naked Single et Hidden Single montrent la solution et attendent « Valider le coup », comme les autres
+  techniques et comme dans la version Python, afin de comprendre chaque pose au lieu de voir la grille se remplir d'un coup.
+
+  Rule: The engine shall find the same Naked Single and Hidden Single hint as Python v2.3, with the same title, explanation, focus cells and placement
+
+    @nominal
+    Scenario: REQ-WEB-021-S01 : Parité des deux singles
+      Given les 157 positions de la fixture de parité et leurs variantes à chiffre imposé
+      When je cherche un Naked Single, puis un Hidden Single
+      Then l'indice est identique à celui de Python : titre « Naked Single (d) » ou « Hidden Single (d) », explication, case ou maison mise en avant, une pose et aucune élimination
+
+  Rule: The game screen shall show a single as a hint and place its digit only on « Valider le coup », in one undoable move
+
+    @nominal @ui
+    Scenario: REQ-WEB-021-S02 : Le bouton illustre, il ne pose pas
+      Given des candidats remplis et un Hidden Single
+      When je touche « Hidden Single » dans les aides
+      Then l'explication s'affiche, la maison est surlignée en jaune, la case où le chiffre sera posé en vert avec son chiffre mis en évidence, « Valider le coup » est actif et rien n'est posé
+
+    @nominal @ui
+    Scenario: REQ-WEB-021-S03 : Valider pose un seul chiffre
+      Given un single illustré
+      When je touche « Valider le coup »
+      Then le chiffre est posé, la case est sélectionnée, le message dit « <titre> appliqué (1 action). », l'indice disparaît et Annuler retire ce chiffre en un seul coup
+
+    @limite @ui
+    Scenario: REQ-WEB-021-S04 : Aucun single
+      Given une grille sans candidat, puis après la Touche magique
+      When je touche « Naked Single »
+      Then le message invite à lancer la Touche magique ou à annoter la première fois, et dit « Aucun indice détecté pour Naked Single. » la seconde, sans rien poser
+
+    @nominal @ui
+    Scenario: REQ-WEB-021-S05 : Les singles sont dans la liste des techniques
+      Given l'écran de jeu
+      When j'ouvre la liste des techniques
+      Then Hidden Single et Naked Single en sont les deux premières entrées, et les boutons des aides les choisissent dans la liste
+
+    @nominal @ui
+    Scenario: REQ-WEB-021-S06 : La suggestion de la Touche magique passe par l'indice
+      Given une grille évaluée où un Naked Single existe
+      When je touche « Touche magique » puis « Chercher Naked Single »
+      Then le single est illustré et attend « Valider le coup », comme toute autre technique
 
 ---
 ## 7. Caméra
