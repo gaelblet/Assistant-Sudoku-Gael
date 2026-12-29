@@ -2531,36 +2531,50 @@ Feature: Voir ses erreurs en direct ou les demander quand on est bloqué
 <!-- REQ-WEB-012 : Réinitialiser la grille à l'énoncé             -->
 <!-- Catégorie : Web                                              -->
 <!-- Priorité  : Should                                           -->
-<!-- Statut    : Testé                                           -->
+<!-- Statut    : Testé                                            -->
 <!-- Lié à     : REQ-UI-006, REQ-DOM-003, REQ-TRV-001, REQ-WEB-010 -->
 <!-- ============================================================ -->
-
 Feature: Repartir de l'énoncé sans le ressaisir
-  En tant que joueur, je veux revenir à l'énoncé d'un clic depuis le menu, et pouvoir revenir en arrière, comme dans la
-  version Python.
+  En tant que joueur, je veux revenir à l'énoncé d'un clic depuis le menu et repartir d'une partie vierge, historique compris
+  (comportement de la v1.4 ; jusqu'à la v1.3, la réinitialisation était un coup annulable).
 
-  Rule: The UI shall restore only the given digits and erase every played digit, candidate and exclusion, as one undoable move
+  Rule: The UI shall restore only the given digits, erase every played digit, candidate and exclusion, and clear the whole undo and redo history, after asking for confirmation
 
     @nominal @ui
-    Scenario: REQ-WEB-012-S01 : Réinitialiser garde l'énoncé et efface les coups
-      Given une partie avec des valeurs jouées, des candidats et des candidats retirés
-      When j'ouvre le menu et je touche « Réinitialiser »
-      Then seuls les chiffres de l'énoncé restent, l'historique gagne une seule entrée, le menu se referme et un message l'annonce
+    Scenario: REQ-WEB-012-S01 : Réinitialiser garde l'énoncé et efface tout le reste, historique compris
+      Given une partie avec des valeurs jouées, des candidats, des candidats retirés et un historique
+      When j'ouvre le menu, je touche « Réinitialiser » et je confirme
+      Then seuls les chiffres de l'énoncé restent, l'historique est vide (Annuler et Rétablir sont grisés), le menu se referme et un message l'annonce
+
     @nominal @ui
-    Scenario: REQ-WEB-012-S02 : Annuler retrouve la partie
+    Scenario: REQ-WEB-012-S02 : La réinitialisation ne se défait pas
       Given une grille réinitialisée
-      When je touche Annuler
-      Then la partie d'avant est rétablie
+      When je regarde Annuler et Rétablir
+      Then ils sont grisés et la partie d'avant n'est plus récupérable
+
     @limite @ui
     Scenario: REQ-WEB-012-S03 : Grille déjà à l'énoncé
-      Given une grille sans aucun coup
+      Given une grille sans aucun coup ni historique
       When je touche « Réinitialiser »
-      Then le message indique qu'elle est déjà à son état initial et l'historique n'a pas d'entrée de plus
+      Then le message indique qu'elle est déjà à son état initial, sans demande de confirmation
+
     @limite @ui
     Scenario: REQ-WEB-012-S04 : Les candidats retirés à la main sont oubliés
       Given un candidat retiré à la main puis la grille réinitialisée
       When je lance la Touche magique
       Then ce candidat est de nouveau présent
+
+    @limite @ui
+    Scenario: REQ-WEB-012-S05 : Confirmation refusée
+      Given une partie avec des coups
+      When je touche « Réinitialiser » et je refuse la confirmation
+      Then la grille, les candidats et l'historique restent inchangés
+
+    @limite @ui
+    Scenario: REQ-WEB-012-S06 : Historique seul à effacer
+      Given une grille revenue à l'énoncé par Annuler, avec des coups rétablissables
+      When je touche « Réinitialiser » et je confirme
+      Then l'historique est vidé et le message annonce la réinitialisation
 
 <!-- ============================================================ -->
 <!-- REQ-WEB-013 : Mode Candidat (cycle d'un chiffre)             -->
