@@ -9,10 +9,11 @@ Le moteur y est porté en TypeScript par étapes, l'interface est écrite en Rea
 
 ## État
 
-Application installable et publiable sur GitHub Pages. On peut saisir une grille, jouer avec chiffres et annotations,
-annuler et rétablir tous ses coups, enregistrer la partie dans un fichier JSON identique à celui de la version Python
-(historique compris), l'ouvrir, et reprendre la partie en cours à la réouverture. Les indices (techniques de résolution)
-et la capture d'une grille par photo sont à venir.
+Application installable et publiable sur GitHub Pages. On peut photographier une grille imprimée (ou choisir une capture
+d'écran), vérifier ce qui a été lu, puis jouer avec chiffres et annotations, annuler et rétablir tous ses coups,
+enregistrer la partie dans un fichier JSON identique à celui de la version Python (historique compris), l'ouvrir, et
+reprendre la partie en cours à la réouverture. La photo est lue dans le navigateur, sans envoi d'image. Les indices
+(techniques de résolution) sont à venir.
 
 ## Prérequis
 
@@ -23,14 +24,15 @@ Node 24 ou plus récent (voir `.nvmrc`). Vite 8 exige Node 20.19+ ou 22.12+, Vit
 ```bash
 npm install            # dépendances
 npm run dev            # serveur de développement (http://localhost:5173/)
-npm test               # 172 tests (Vitest)
+npm test               # 201 tests (Vitest)
 npm run lint           # oxlint
 npm run build          # vérification des types puis construction dans dist/
 npm run preview        # sert dist/ sous /Assistant-Sudoku-Gael/, comme GitHub Pages
 npm run verify:offline # dans un vrai Chrome : installable, service worker actif, ouverture hors ligne
+npm run verify:photo   # dans un vrai Chrome : lecture des 4 photos de test, hors ligne avec -- --offline
 ```
 
-`verify:offline` suppose `npm run build` fait avant et un Chrome ou Chromium (variable `CHROME_PATH` sinon).
+`verify:offline` et `verify:photo` supposent `npm run build` fait avant et un Chrome ou Chromium (variable `CHROME_PATH` sinon).
 Option `-- --screenshot=fichier.png` pour une capture au format d'un téléphone.
 
 ## Fixtures de parité
@@ -60,3 +62,4 @@ Le workflow passe le nom réel du dépôt à la construction (`BASE_PATH`) : ren
 - [Fixtures de parité](doc/conception/fixtures-parite.md) : export du comportement de Python v2.3 pour tester le portage.
 - [Conception du squelette](doc/conception/squelette-web.md) : choix d'outils, versions, vérifications.
 - [Moteur, sauvegarde et interface](doc/conception/moteur-et-interface.md) : ce qui est porté de Python, parité, écrans.
+- [Lecture d'une grille par photo](doc/conception/photo.md) : chaîne de traitement, mesures, limites.

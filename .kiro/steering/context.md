@@ -63,13 +63,18 @@ Moteur de jeu et interface (REQ-WEB-004 à 007, Testé) : `src/engine/` (grille,
 `src/session/` (commandes, historique Undo/Redo, sauvegarde schéma 3 identique à Python, `Game`, reprise automatique),
 `src/ui/` (accueil, saisie d'une grille, partie, annotations, Annuler/Rétablir, export et import JSON). Les parties
 Python se rouvrent et se réécrivent à l'identique. Description : `doc/conception/moteur-et-interface.md`.
-Pas encore portés : les 17 techniques de résolution et les indices. Prochaine étape : capture par photo
-(REQ-CAM-001 à 004, spécifiées, non implémentées). Choix à faire : reconnaissance des chiffres par petit classifieur
-ou Tesseract.js (traitement local, sans envoi d'image).
+Capture par photo (REQ-CAM-001 à 004, Testé) : `src/vision/` (localisation par composante sombre, courbure des bords,
+redressement fin par les traits, découpe en cases, reconnaissance Tesseract.js), `config/ocr-assets.ts` (fichiers de
+reconnaissance servis sous `ocr/`, 7 Mo de cache hors ligne), écran de vérification = `SetupScreen`. Les 4 fixtures de
+vision sont lues sans erreur (324 cases) en 2 à 3,5 s dans Chrome. `npm run verify:photo` le vérifie en vrai navigateur.
+Description, mesures et limites : `doc/conception/photo.md`.
+Pas encore portés : les 17 techniques de résolution et les indices (prochaine étape : `src/engine/` techniques, comparées
+aux fixtures de parité `positions.json` et `engine-runs.json`).
 ## Points ouverts
 
-- Type de grille à photographier : imprimée (journal, livre), capture d'écran ou manuscrite ? Des photos types sont
-  nécessaires pour valider la reconnaissance ; l'essai sur téléphone reste à la charge de Gaël.
+- Type de grille à photographier : imprimée (livre, magazine) ou capture d'écran, seulement. Le manuscrit n'est pas pris en
+  charge. Essai sur téléphone réel (surtout iOS) et sur d'autres mises en page : à la charge de Gaël. Le cœur Tesseract est SIMD
+  seul (Safari 16.4 et plus).
 - Dépôt distant GitHub : `origin` configuré (`gaelblet`). Le distant est en SHA-256 : le dépôt local a été converti
   (sauvegardes hors dépôt : `../Assistant-Sudoku-Gael-sha1.bundle` et `../Assistant-Sudoku-Gael.git-sha1-sauvegarde`) puis fusionné
   avec le `main` distant (LICENSE MIT). Premier envoi à faire par Gaël : `git push -u origin main`.

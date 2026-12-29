@@ -1,7 +1,7 @@
 {
   "name": "assistant-sudoku-gael",
   "private": true,
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Assistant de résolution de Sudoku : version web (PWA) portée depuis la version Python v2.3",
   "type": "module",
   "engines": {
@@ -14,7 +14,8 @@
     "lint": "oxlint",
     "test": "vitest run",
     "test:watch": "vitest",
-    "verify:offline": "node tools/verify-offline.mjs"
+    "verify:offline": "node tools/verify-offline.mjs",
+    "verify:photo": "node tools/verify-photo.mjs"
   },
   "dependencies": {
     "@tesseract.js-data/eng": "^1.0.0",

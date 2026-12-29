@@ -1,8 +1,8 @@
 # Spécification — Assistant Sudoku (version web)
 
 ## Métadonnées
-- Version : 0.2.0
-- Date    : 2026-12-23
+- Version : 0.3.0
+- Date    : 2026-12-29
 - Statut  : Brouillon
 - Référence : version Python v2.3. Les exigences REQ-DOM, REQ-SOL, REQ-UI, REQ-STO et REQ-TRV décrivent le
   comportement à reproduire ; REQ-TRV-003 (installation de l'exécutable Python) ne s'applique pas au web.
@@ -2238,7 +2238,7 @@ Feature: Garder ses parties : fichier JSON et reprise automatique
 <!-- REQ-CAM-001 : Choisir ou prendre une photo de la grille      -->
 <!-- Catégorie : Web                                              -->
 <!-- Priorité  : Must                                             -->
-<!-- Statut    : Spécifié                                         -->
+<!-- Statut    : Testé                                            -->
 <!-- Lié à     : REQ-CAM-002                                      -->
 <!-- ============================================================ -->
 
@@ -2272,7 +2272,7 @@ Feature: Charger une grille à partir d'une photo
 <!-- REQ-CAM-002 : Localiser et redresser la grille               -->
 <!-- Catégorie : Web                                              -->
 <!-- Priorité  : Must                                             -->
-<!-- Statut    : Spécifié                                         -->
+<!-- Statut    : Testé                                            -->
 <!-- Lié à     : REQ-CAM-001, REQ-CAM-003                         -->
 <!-- ============================================================ -->
 
@@ -2308,7 +2308,7 @@ Feature: Trouver la grille dans l'image et la ramener à un carré
 <!-- REQ-CAM-003 : Reconnaître les chiffres des 81 cases          -->
 <!-- Catégorie : Web                                              -->
 <!-- Priorité  : Must                                             -->
-<!-- Statut    : Spécifié                                         -->
+<!-- Statut    : Testé                                            -->
 <!-- Lié à     : REQ-CAM-002, REQ-CAM-004                         -->
 <!-- ============================================================ -->
 
@@ -2336,7 +2336,7 @@ Feature: Lire les chiffres imprimés de la grille
 <!-- REQ-CAM-004 : Écran de vérification éditable                 -->
 <!-- Catégorie : Web                                              -->
 <!-- Priorité  : Must                                             -->
-<!-- Statut    : Spécifié                                         -->
+<!-- Statut    : Testé                                            -->
 <!-- Lié à     : REQ-CAM-003, REQ-WEB-006, REQ-WEB-004            -->
 <!-- ============================================================ -->
 
