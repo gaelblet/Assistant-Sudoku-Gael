@@ -56,19 +56,27 @@ def encode_hint(hint) -> dict[str, Any] | None:
         "focus": [c.index for c in hint.focus_coords],
         "placements": [[p.coord.index, p.digit] for p in hint.placements],
         "eliminations": [[e.coord.index, e.digit] for e in hint.eliminations],
-        "links": [
-            {
-                "kind": link.kind.value,
-                "digit": link.digit,
-                "source": [link.source.coord.index, link.source.digit],
-                "target": [link.target.coord.index, link.target.digit],
-                "house": None
-                if link.house is None
-                else {"kind": link.house.kind.value, "index": link.house.index},
-            }
-            for link in hint.links
-        ],
+        "links": [encode_link(link) for link in hint.links],
     }
+def _anchor(node) -> list[int]:
+    """[case, chiffre] d'un nœud ; pour un nœud de groupe, la première case."""
+    coord = node.coords[0] if hasattr(node, "coords") else node.coord
+    return [coord.index, node.digit]
+def encode_link(link) -> dict[str, Any]:
+    """Lien d'un indice. Un nœud de groupe (AIC groupée) garde ses cases dans `source_cells` / `target_cells`."""
+    encoded: dict[str, Any] = {
+        "kind": link.kind.value,
+        "digit": link.digit,
+        "source": _anchor(link.source),
+        "target": _anchor(link.target),
+        "house": None
+        if link.house is None
+        else {"kind": link.house.kind.value, "index": link.house.index},
+    }
+    for key, node in (("source_cells", link.source), ("target_cells", link.target)):
+        if hasattr(node, "coords") and len(node.coords) > 1:
+            encoded[key] = [c.index for c in node.coords]
+    return encoded
 
 
 def encode_topology() -> dict[str, Any]:

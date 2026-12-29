@@ -15,7 +15,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-EXPECTED_TAG = "v2.3"
+EXPECTED_TAG = "v2.5"  # remplacé par --tag
 PROJECT = Path(__file__).resolve().parent.parent
 DEFAULT_OUT = PROJECT / "tests" / "fixtures" / "parity"
 
@@ -129,13 +129,16 @@ def existing(out: Path) -> dict[str, bytes]:
 
 
 def main(argv: list[str] | None = None) -> int:
+    global EXPECTED_TAG
     parser = argparse.ArgumentParser(description=__doc__)
     default_repo = os.environ.get("SUDOKU_PYTHON_REPO") or str(PROJECT.parent / "Sudoku")
-    parser.add_argument("--python-repo", default=default_repo, help="dépôt Python v2.3")
+    parser.add_argument("--python-repo", default=default_repo, help="dépôt Python au tag attendu")
+    parser.add_argument("--tag", default=EXPECTED_TAG, help="tag attendu du dépôt Python")
     parser.add_argument("--out", default=str(DEFAULT_OUT), help="dossier des fixtures")
     parser.add_argument("--check", action="store_true", help="compare sans rien écrire")
     args = parser.parse_args(argv)
     repo, out = Path(args.python_repo).resolve(), Path(args.out).resolve()
+    EXPECTED_TAG = args.tag
     try:
         commit = check_python_repo(repo)
         files = build(repo, commit)

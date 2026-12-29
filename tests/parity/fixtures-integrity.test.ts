@@ -9,7 +9,7 @@ import {
   type PositionFixture,
 } from './format'
 
-// Feature: Fixtures de parité exportées depuis Python v2.3 (REQ-WEB-003)
+// Feature: Fixtures de parité exportées depuis Python v2.5 (REQ-WEB-003)
 //   Ces tests vérifient que les fixtures versionnées sont cohérentes et lisibles côté TypeScript.
 //   La comparaison avec le moteur TypeScript viendra avec le portage.
 
@@ -32,12 +32,12 @@ function validHint(hint: EncodedHint, sid: string): void {
 
 describe('REQ-WEB-003 : manifeste', () => {
   // Scenario: Dépôt Python conforme (le manifeste enregistre le tag et le commit)
-  it('enregistre le tag v2.3, le commit et les 17 techniques dans l’ordre du moteur', () => {
-    expect(manifest.python_tag).toBe('v2.3')
+  it('enregistre le tag v2.5, le commit et les 19 techniques dans l’ordre du moteur', () => {
+    expect(manifest.python_tag).toBe('v2.5')
     expect(manifest.python_commit).toMatch(/^[0-9a-f]{40}$/)
-    expect(manifest.strategy_order).toHaveLength(17)
+    expect(manifest.strategy_order).toHaveLength(19)
     expect(manifest.strategy_order[0]).toBe('hidden_single')
-    expect(manifest.strategy_order.at(-1)).toBe('aic')
+    expect(manifest.strategy_order.at(-1)).toBe('grouped_aic')
   })
 
   // Scenario: Couverture des techniques
@@ -73,7 +73,7 @@ describe('REQ-WEB-003 : positions et indices', () => {
   })
 
   // Scenario: Indice de chaque technique
-  it('donne pour chaque position un indice ou null pour chacune des 17 techniques', () => {
+  it('donne pour chaque position un indice ou null pour chacune des 19 techniques', () => {
     for (const p of positions) {
       expect(Object.keys(p.hints)).toEqual(manifest.strategy_order)
       for (const [sid, hint] of Object.entries(p.hints)) if (hint) validHint(hint, sid)
@@ -120,11 +120,12 @@ describe('REQ-WEB-003 : résolutions pas à pas', () => {
   })
 
   // Scenario: Grille bloquée sans technique
-  it('bloque Maestro-45 sans AIC et la résout avec', () => {
+  it('résout Maestro-45 avec et sans AIC (ALS-XZ et AIC groupée la remplacent depuis v2.5) et bloque la configuration verrouillée', () => {
     const status = (grid: string, config: string) =>
       runs.find((r) => r.grid === grid && r.config === config)?.status
-    expect(status('Maestro-45', 'no_aic')).toBe('blocked')
+    expect(status('Maestro-45', 'no_aic')).toBe('solved')
     expect(status('Maestro-45', 'default')).toBe('solved')
+    expect(status('Maestro-45', 'locked')).toBe('blocked')
   })
 })
 

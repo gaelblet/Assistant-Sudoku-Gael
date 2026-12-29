@@ -59,18 +59,18 @@ class Preconditions(unittest.TestCase):
 
     def test_sans_tag(self):
         with tempfile.TemporaryDirectory() as tmp:
-            self.assertIn("v2.3", self.refuse(make_repo(Path(tmp) / "r", tag=None)))
+            self.assertIn("v2.5", self.refuse(make_repo(Path(tmp) / "r", tag=None)))
 
     def test_autre_tag(self):
         with tempfile.TemporaryDirectory() as tmp:
-            repo = make_repo(Path(tmp) / "r", tag="v2.3")
+            repo = make_repo(Path(tmp) / "r", tag="v2.5")
             subprocess.run(["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@t",
                             "commit", "-q", "--allow-empty", "-m", "suite"], check=True)
             self.assertIn("pas au tag", self.refuse(repo))
 
     def test_arbre_modifie(self):
         with tempfile.TemporaryDirectory() as tmp:
-            self.assertIn("modifications", self.refuse(make_repo(Path(tmp) / "r", tag="v2.3", dirty=True)))
+            self.assertIn("modifications", self.refuse(make_repo(Path(tmp) / "r", tag="v2.5", dirty=True)))
 
     def test_dossier_quelconque(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -148,13 +148,23 @@ class RealExport(unittest.TestCase):
 
     def test_manifeste_enregistre_tag_et_commit(self):
         manifest = self.load("manifest.json")
-        self.assertEqual(manifest["python_tag"], "v2.3")
+        self.assertEqual(manifest["python_tag"], "v2.5")
         self.assertEqual(len(manifest["python_commit"]), 40)
 
     def test_chaque_technique_a_une_position_productive(self):
         coverage = self.load("manifest.json")["hint_coverage"]
-        self.assertEqual(len(coverage), 17)
+        self.assertEqual(len(coverage), 19)
         self.assertTrue(all(n > 0 for n in coverage.values()), coverage)
+
+    def test_liens_de_groupe_gardent_leurs_cases(self):
+        links = [lk for p in self.load("positions.json") if p["hints"]["grouped_aic"]
+                 for lk in p["hints"]["grouped_aic"]["links"]]
+        groups = [lk for lk in links if len(lk.get("source_cells", [])) > 1 or len(lk.get("target_cells", [])) > 1]
+        self.assertTrue(groups)
+        for lk in groups:
+            for key, end in (("source_cells", "source"), ("target_cells", "target")):
+                if key in lk:
+                    self.assertEqual(lk[key][0], lk[end][0])
 
     def test_variantes_filtrees_par_chiffre(self):
         positions = self.load("positions.json")
@@ -178,7 +188,8 @@ class RealExport(unittest.TestCase):
 
     def test_resolutions_et_blocage_sans_aic(self):
         runs = {(r["grid"], r["config"]): r for r in self.load("engine-runs.json")}
-        self.assertEqual(runs[("Maestro-45", "no_aic")]["status"], "blocked")
+        self.assertEqual(runs[("Maestro-45", "no_aic")]["status"], "solved")  # ALS-XZ et AIC groupée remplacent l'AIC depuis v2.5
+        self.assertEqual(runs[("Maestro-45", "locked")]["status"], "blocked")
         self.assertEqual(runs[("Maestro-45", "default")]["status"], "solved")
         for run in runs.values():
             self.assertEqual(run["steps"][-1]["hash"], run["final_hash"])

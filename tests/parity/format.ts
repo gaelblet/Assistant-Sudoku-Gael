@@ -19,6 +19,9 @@ export interface EncodedLink {
   source: [number, number]
   target: [number, number]
   house: { kind: 'row' | 'col' | 'box'; index: number } | null
+  /** Présentes seulement pour un nœud de groupe (AIC groupée). */
+  source_cells?: number[]
+  target_cells?: number[]
 }
 
 export interface EncodedHint {
