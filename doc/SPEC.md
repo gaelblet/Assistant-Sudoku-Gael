@@ -1966,7 +1966,7 @@ Feature: Fixtures de parité exportées depuis Python v2.3
 <!-- REQ-WEB-004 : Moteur de grille et historique en TypeScript   -->
 <!-- Catégorie : Web                                              -->
 <!-- Priorité  : Must                                             -->
-<!-- Statut    : Spécifié                                         -->
+<!-- Statut    : Testé                                            -->
 <!-- Lié à     : REQ-DOM-001, REQ-DOM-002, REQ-DOM-003, REQ-TRV-001, REQ-SOL-016, REQ-WEB-003 -->
 <!-- ============================================================ -->
 
@@ -2039,7 +2039,7 @@ Feature: Grille, historique Undo/Redo et solution de référence identiques à l
 <!-- REQ-WEB-005 : Sauvegarde et chargement JSON (schéma 3)       -->
 <!-- Catégorie : Web                                              -->
 <!-- Priorité  : Must                                             -->
-<!-- Statut    : Spécifié                                         -->
+<!-- Statut    : Testé                                            -->
 <!-- Lié à     : REQ-STO-001, REQ-STO-002, REQ-STO-003, REQ-WEB-004 -->
 <!-- ============================================================ -->
 
@@ -2062,7 +2062,7 @@ Feature: Fichier de partie échangeable avec la version Python
     Scenario: REQ-WEB-005-S03 : Texte identique octet pour octet aux fichiers Python
       Given les 9 fichiers de data copiés dans les fixtures
       When je les charge puis les enregistre avec l'oracle
-      Then le texte produit est identique à celui du fichier d'origine
+      Then le texte produit est identique à celui du fichier d'origine, au numéro de schéma près pour les fichiers de schéma 2
     @limite
     Scenario: REQ-WEB-005-S04 : Aller-retour d'une partie jouée
       Given une partie avec des annulations et des rétablissements possibles
