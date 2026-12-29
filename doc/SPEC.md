@@ -3294,7 +3294,7 @@ Feature: Voir le chiffre et les liens d'un indice
 <!-- REQ-WEB-025 : Aides compactes et suggestion par présélection -->
 <!-- Catégorie : Web                                              -->
 <!-- Priorité  : Should                                           -->
-<!-- Statut    : Spécifié                                         -->
+<!-- Statut    : Testé                                            -->
 <!-- Lié à     : REQ-WEB-008, REQ-WEB-016, REQ-WEB-020, REQ-WEB-021 -->
 <!-- ============================================================ -->
 Feature: Une zone d'aides plus compacte

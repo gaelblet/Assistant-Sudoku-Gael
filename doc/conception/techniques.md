@@ -97,3 +97,14 @@ Rétablir. Comme cela ne se défait pas, l'écran demande confirmation (`window.
   Couleurs de Python : `#DC2626` plein pour un lien fort, `#2563EB` pointillé pour un lien faible. `GameScreen` ajoute la légende.
 - Vérifié sur des captures en mode mobile de Chrome avec trois positions de la fixture (X-Wing, Sashimi X-Wing, X-Chain).
 - L'AIC pourra réutiliser ce tracé : il lui suffit de renvoyer ses liens dans `links`.
+
+## Aides compactes et suggestion par présélection (REQ-WEB-025, v1.6)
+
+- Les boutons Naked Single et Hidden Single sont supprimés : les deux singles sont déjà les deux premières entrées de la liste. La liste
+  passe à côté de la Touche magique (groupe « Aides à la résolution »), et **Chercher** et **Valider le coup** forment la ligne
+  suivante.
+- Le bouton « Chercher <technique> » de la v1.2 à la v1.5 disparaît avec l'état `suggestion` de `GameScreen`. Quand la Touche
+  magique ne change rien, `findNextStep` donne la technique la plus simple qui avance et l'écran la **sélectionne dans la liste**
+  (`setTechnique`) ; le message dit « Technique suggérée : X (choisie dans la liste : touchez Chercher) ». La liste est un état d'écran
+  qui survit aux gestes : la présélection reste jusqu'à ce que le joueur change de technique.
+- Si rien n'avance, ou si la Touche magique a travaillé, la liste n'est pas modifiée.

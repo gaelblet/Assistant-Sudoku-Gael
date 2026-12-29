@@ -1,4 +1,4 @@
-# Guide utilisateur — Assistant Sudoku (version web) v1.5.0
+# Guide utilisateur — Assistant Sudoku (version web) v1.6.0
 
 ## Table des matières
 
@@ -155,9 +155,9 @@ Deux petits boutons fléchés, à gauche de la barre d'outils :
 
 ## 4. Les aides : Touche magique, singles et techniques
 
-Trois boutons sous le pavé, dans le groupe « Aides à la résolution » : **Touche magique** (qui agit en un seul coup annulable),
-**Naked Single** et **Hidden Single** (qui montrent la solution et attendent votre validation). Une ligne sous les boutons annonce
-ce qui a été fait ou trouvé.
+Sous le pavé, le groupe « Aides à la résolution » réunit la **Touche magique** (un seul coup annulable) et la **liste des
+techniques**. Juste en dessous, **Chercher** affiche l'indice de la technique choisie et **Valider le coup** l'applique. Une ligne
+annonce ce qui a été fait ou trouvé.
 
 ### ✨ Touche magique
 
@@ -178,27 +178,29 @@ Relancée sur une grille déjà évaluée, elle annonce qu'il n'y a plus rien à
 
 **Quand elle ne trouve plus rien**, la Touche magique cherche, de la technique la plus simple à la plus complexe, celle qui permet
 d'avancer (Hidden Single, Naked Single, Naked Pair, Hidden Pair, Naked Triple, Hidden Triple, X-Wing, XY-Wing, XYZ-Wing, X-Chain,
-Swordfish, Sashimi X-Wing, Unique Rectangle, Hidden Rectangle, BUG+1). Elle la nomme dans le message (« Technique suggérée : X-Wing. ») et affiche un bouton
-**Chercher X-Wing** : il choisit la technique et affiche son indice, que vous validez ou non. Pour un single, le bouton est
-**Chercher Naked Single** (ou Hidden Single) : le single est illustré, vous le validez. La suggestion ne modifie pas la grille et disparaît au geste
-suivant. Si aucune technique ne convient, le message le dit.
+Swordfish, Sashimi X-Wing, Unique Rectangle, Hidden Rectangle, BUG+1). Elle **choisit cette technique dans la liste** et la nomme
+dans le message (« Technique suggérée : X-Wing (choisie dans la liste : touchez Chercher). ») : il ne reste qu'à toucher
+**Chercher**, puis **Valider le coup** si l'indice vous convient. Vous pouvez aussi choisir une autre technique dans la liste. La
+suggestion ne modifie pas la grille. Si aucune technique ne convient, le message le dit et la liste garde votre choix.
 
 ### Naked Single et Hidden Single
 
 Comme toutes les techniques, ils **illustrent la solution et attendent « Valider le coup »** : rien n'est posé tant que vous ne
 validez pas, et chaque validation pose **un seul chiffre**, en un coup annulable.
 
+Choisissez-les dans la liste des techniques (ce sont les deux premières entrées), puis touchez **Chercher**.
+
 - **Naked Single** : une case qui n'a plus qu'**un seul candidat**. La case est surlignée en vert et son chiffre mis en évidence.
 - **Hidden Single** : un chiffre qui n'a plus qu'**une seule place** dans une ligne, une colonne ou un bloc, d'après les candidats
   présents. La maison est en jaune, la case où poser le chiffre en vert, avec le chiffre mis en évidence. Il n'ajoute aucun
   candidat : annotez d'abord (à la main ou avec la Touche magique).
 
-Après la validation, la case posée est sélectionnée ; pour enchaîner, touchez de nouveau le bouton. Sans aucun candidat dans la
+Après la validation, la case posée est sélectionnée ; pour enchaîner, touchez de nouveau **Chercher**. Sans aucun candidat dans la
 grille, le message vous invite à lancer la Touche magique ou à annoter.
 
 ### Techniques : paires, triplets, poissons, ailes, chaînes, rectangles et BUG+1
-Sous les aides, une ligne propose une liste de techniques (les deux singles comprises), **Chercher** et **Valider le coup**. Les indices sont les mêmes que
-dans la version Python.
+La liste des techniques (les deux singles comprises) est à côté de la Touche magique ; **Chercher** et **Valider le coup** sont juste en dessous.
+Les indices sont les mêmes que dans la version Python.
 
 1. Choisissez une technique dans la liste, puis touchez **Chercher**. L'explication s'affiche sous les boutons, par exemple
    « Naked Pair ({1, 3}) en L2C1 et L5C1 (colonne 1) : éliminer 1 et 3 en L3C1, L7C1, L8C1. ».
