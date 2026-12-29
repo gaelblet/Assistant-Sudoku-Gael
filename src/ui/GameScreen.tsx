@@ -16,7 +16,7 @@ const suggestionName = (step: NextStep): string => TECHNIQUES.find((t) => t.id =
 
 /** Fin du message de la Touche magique quand elle n'a rien ajouté : la technique suggérée, ou le constat qu'il n'y en a pas. */
 function nextStepText(step: NextStep | null, hasCandidates: boolean): string {
-  if (step !== null) return ` Technique suggérée : ${suggestionName(step)}.`
+  if (step !== null) return ` Technique suggérée : ${suggestionName(step)} (choisie dans la liste : touchez Chercher).`
   return hasCandidates ? ' Aucune technique disponible ne permet d’avancer.' : ''
 }
 
@@ -39,7 +39,6 @@ export function GameScreen({ game, onNewGrid, onOpenText }: GameScreenProps) {
   const [summary, setSummary] = useState<string | null>(null)
   const [technique, setTechnique] = useState<TechniqueId>('naked_pair')
   const [hint, setHint] = useState<Hint | null>(null)
-  const [suggestion, setSuggestion] = useState<NextStep | null>(null)
   const fileInput = useRef<HTMLInputElement>(null)
   const menu = useRef<HTMLDivElement>(null)
 
@@ -50,7 +49,6 @@ export function GameScreen({ game, onNewGrid, onOpenText }: GameScreenProps) {
       saved.ok ? null : "La reprise automatique est indisponible : enregistrez la partie dans un fichier pour la garder.",
     )
     setHint(null)
-    setSuggestion(null)
     refresh()
   }
 
@@ -58,7 +56,6 @@ export function GameScreen({ game, onNewGrid, onOpenText }: GameScreenProps) {
   const quiet = () => {
     setSummary(null)
     setHint(null)
-    setSuggestion(null)
   }
 
   /** Cherche la technique choisie : explication, surlignage et « Valider le coup », ou message d'absence d'indice. */
@@ -66,7 +63,6 @@ export function GameScreen({ game, onNewGrid, onOpenText }: GameScreenProps) {
     const found = game.findHint(id)
     setTechnique(id)
     setHint(found)
-    setSuggestion(null)
     const name = TECHNIQUES.find((t) => t.id === id)!.name
     if (found !== null) setSummary(found.explanation)
     else if (game.hasCandidates()) setSummary(`Aucun indice détecté pour ${name}.`)
@@ -92,14 +88,7 @@ export function GameScreen({ game, onNewGrid, onOpenText }: GameScreenProps) {
         : `Touche magique : ${report.passes} passe${report.passes > 1 ? 's' : ''}, ${report.added} candidat${report.added > 1 ? 's' : ''} ajouté${report.added > 1 ? 's' : ''}, ${report.pointing} pointage${report.pointing > 1 ? 's' : ''}, ${report.hidden} hidden single${report.hidden > 1 ? 's' : ''} posé${report.hidden > 1 ? 's' : ''}.`,
     )
     changed()
-    setSuggestion(next)
-  }
-
-  /** Cherche la technique suggérée : son indice s'affiche et attend « Valider le coup ». */
-  const followSuggestion = () => {
-    if (suggestion === null) return
-    quiet()
-    search(suggestion)
+    if (next !== null) setTechnique(next)
   }
 
   const toggleValidation = () => setValidation((v) => (v === 'immediate' ? 'deferred' : v === 'deferred' ? 'immediate' : v))
@@ -353,14 +342,6 @@ export function GameScreen({ game, onNewGrid, onOpenText }: GameScreenProps) {
           <button type="button" className="magic" onClick={magic}>
             <span aria-hidden="true">✨ </span>Touche magique
           </button>
-          <button type="button" onClick={() => search('naked_single')}>
-            Naked Single
-          </button>
-          <button type="button" onClick={() => search('hidden_single')}>
-            Hidden Single
-          </button>
-        </div>
-        <div className="techniques" role="group" aria-label="Techniques">
           <select
             aria-label="Technique"
             value={technique}
@@ -375,6 +356,8 @@ export function GameScreen({ game, onNewGrid, onOpenText }: GameScreenProps) {
               </option>
             ))}
           </select>
+        </div>
+        <div className="techniques" role="group" aria-label="Chercher une technique">
           <button type="button" onClick={() => search()}>
             Chercher
           </button>
@@ -392,11 +375,6 @@ export function GameScreen({ game, onNewGrid, onOpenText }: GameScreenProps) {
             Liens :<span className="swatch strong" aria-hidden="true" />fort
             <span className="swatch weak" aria-hidden="true" />faible
           </p>
-        )}
-        {suggestion !== null && (
-          <button type="button" className="suggestion" onClick={followSuggestion}>
-            Chercher {suggestionName(suggestion)}
-          </button>
         )}
         {warning !== null && (
           <p className="warning" role="alert">

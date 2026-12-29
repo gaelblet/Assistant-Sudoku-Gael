@@ -186,14 +186,13 @@ describe('REQ-WEB-006 : saisie', () => {
 describe('REQ-WEB-009 : boutons Naked Single et Hidden Single', () => {
   const solving = () => within(screen.getByRole('group', { name: 'Aides à la résolution' }))
 
-  // Scenario REQ-WEB-009-S07 : les boutons sont à côté de la Touche magique
-  it('range Touche magique, Naked Single et Hidden Single dans un même groupe', () => {
+  // Scenario REQ-WEB-009-S07, remplacé par REQ-WEB-025-S01
+  it('range la Touche magique et la liste des techniques dans un même groupe, sans boutons de singles', () => {
     show()
-    for (const name of ['Touche magique', 'Naked Single', 'Hidden Single']) {
-      expect(solving().getByRole('button', { name })).toBeInTheDocument()
-    }
+    expect(solving().getByRole('button', { name: 'Touche magique' })).toBeInTheDocument()
+    expect(solving().getByRole('combobox', { name: 'Technique' })).toBeInTheDocument()
+    for (const name of ['Naked Single', 'Hidden Single']) expect(solving().queryByRole('button', { name })).toBeNull()
   })
-
 })
 describe('REQ-WEB-006 : Annuler et Rétablir', () => {
   // Scenario REQ-WEB-006-S11 : annuler puis rétablir
