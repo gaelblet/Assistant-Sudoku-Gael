@@ -6,7 +6,7 @@ import { type EncodedBoard, type EncodedHint, type PositionFixture, readFixture 
 import { decodeBoard } from './helpers'
 
 const positions = readFixture<PositionFixture[]>('positions.json')
-const IDS: TechniqueId[] = ['hidden_single', 'naked_single', 'naked_pair', 'hidden_pair', 'naked_triple', 'hidden_triple', 'x_wing', 'swordfish', 'sashimi_x_wing', 'unique_rectangle', 'hidden_rectangle', 'bug_plus_one']
+const IDS: TechniqueId[] = ['hidden_single', 'naked_single', 'naked_pair', 'hidden_pair', 'naked_triple', 'hidden_triple', 'x_wing', 'xy_wing', 'xyz_wing', 'x_chain', 'swordfish', 'sashimi_x_wing', 'unique_rectangle', 'hidden_rectangle', 'bug_plus_one']
 
 /** Forme des indices exportés par Python. */
 function encode(hint: Hint | null): EncodedHint | null {
@@ -187,6 +187,51 @@ describe('REQ-WEB-021 : singles comme indices', () => {
     g.undo()
     expect(g.board.value(12)).toBeNull()
     expect(g.board.hasCandidate(13, 7)).toBe(true)
+  })
+})
+
+describe('REQ-WEB-022 : ailes et chaînes', () => {
+  // Scenario REQ-WEB-022-S04
+  it('XY-Wing : le chiffre commun des pinces sort de la case qui voit les deux', () => {
+    const board = boardWith({ 0: [1, 2], 1: [1, 3], 9: [2, 3], 10: [3, 4] })
+    const hint = findHint(board, 'xy_wing')!
+    expect(hint.title).toBe('XY-Wing (1/2 -> 3)')
+    expect(hint.focus).toEqual([0, 1, 9])
+    expect(hint.eliminations).toEqual([{ cell: 10, digit: 3 }])
+    expect(hint.explanation).toBe('XY-Wing pivot L1C1 {1, 2} avec pinces L1C2 {1, 3} et L2C1 {2, 3} : éliminer 3 en L2C2.')
+  })
+
+  // Scenario REQ-WEB-022-S05
+  it('XYZ-Wing : la case doit voir aussi le pivot', () => {
+    const board = boardWith({ 0: [1, 2, 3], 1: [1, 3], 9: [2, 3], 10: [3, 4] })
+    const hint = findHint(board, 'xyz_wing')!
+    expect(hint.title).toBe('XYZ-Wing (1/2/3)')
+    expect(hint.eliminations).toEqual([{ cell: 10, digit: 3 }])
+    expect(hint.explanation).toBe('XYZ-Wing pivot L1C1 {1, 2, 3} avec pinces L1C2 {1, 3} et L2C1 {2, 3} : éliminer 3 en L2C2.')
+  })
+
+  // Scenario REQ-WEB-022-S05 (suite) : la case qui ne voit pas le pivot est une cible du XY-Wing seulement
+  it('XY-Wing élimine une case qui ne voit pas le pivot, pas le XYZ-Wing', () => {
+    const cells = { 3: [1, 3], 27: [2, 3], 30: [3, 4] }
+    expect(findHint(boardWith({ 0: [1, 2], ...cells }), 'xy_wing')!.eliminations).toEqual([{ cell: 30, digit: 3 }])
+    expect(findHint(boardWith({ 0: [1, 2, 3], ...cells }), 'xyz_wing')).toBeNull()
+  })
+
+  // Scenario REQ-WEB-022-S06
+  it('ne propose pas une aile sans élimination', () => {
+    expect(findHint(boardWith({ 0: [1, 2], 1: [1, 3], 9: [2, 3] }), 'xy_wing')).toBeNull()
+    expect(findHint(boardWith({ 0: [1, 2], 1: [1, 3], 9: [2, 4], 10: [3, 4] }), 'xy_wing')).toBeNull()
+  })
+
+  // Scenario REQ-WEB-022-S07
+  it('X-Chain : une chaîne de liens forts et faibles, liens renvoyés dans l’indice', () => {
+    const p = positions.find((x) => x.hints.x_chain)!
+    const hint = findHint(decodeBoard(p.board as EncodedBoard), 'x_chain')!
+    expect(hint.links.length).toBeGreaterThanOrEqual(3)
+    expect(hint.links.length % 2).toBe(1)
+    hint.links.forEach((link, i) => expect(link.kind).toBe(i % 2 === 0 ? 'strong' : 'weak'))
+    expect(hint.focus).toHaveLength(hint.links.length + 1)
+    expect(hint.explanation).toMatch(/^X-Chain sur le chiffre \d : L\dC\d = L\dC\d( [-=] L\dC\d)+ → éliminer \d en /)
   })
 })
 

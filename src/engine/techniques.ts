@@ -12,6 +12,9 @@ export type TechniqueId =
   | 'naked_triple'
   | 'hidden_triple'
   | 'x_wing'
+  | 'xy_wing'
+  | 'xyz_wing'
+  | 'x_chain'
   | 'swordfish'
   | 'sashimi_x_wing'
   | 'unique_rectangle'
@@ -24,13 +27,13 @@ export interface Elimination {
   digit: number
 }
 
-/** Lien fort entre deux candidats d'un même chiffre dans une maison. */
-export interface StrongLink {
-  kind: 'strong'
+/** Lien entre deux candidats d'un même chiffre : fort (dans une maison) ou faible (sans maison dans les chaînes). */
+export interface HintLink {
+  kind: 'strong' | 'weak'
   digit: number
   source: Elimination
   target: Elimination
-  house: { kind: House['kind']; index: number }
+  house: { kind: House['kind']; index: number } | null
 }
 
 /** Indice d'une technique : ce qu'il faut regarder (`focus`), ce qu'il faut retirer et pourquoi. */
@@ -42,7 +45,7 @@ export interface Hint {
   /** Chiffres à poser (BUG+1), avant les éliminations. */
   placements: Placement[]
   eliminations: Elimination[]
-  links: StrongLink[]
+  links: HintLink[]
 }
 
 /** Techniques proposées à l'écran, de la plus simple à la plus complexe (ordre du moteur Python). */
@@ -54,6 +57,9 @@ export const TECHNIQUES: readonly { id: TechniqueId; name: string }[] = [
   { id: 'naked_triple', name: 'Naked Triple' },
   { id: 'hidden_triple', name: 'Hidden Triple' },
   { id: 'x_wing', name: 'X-Wing' },
+  { id: 'xy_wing', name: 'XY-Wing' },
+  { id: 'xyz_wing', name: 'XYZ-Wing' },
+  { id: 'x_chain', name: 'X-Chain' },
   { id: 'swordfish', name: 'Swordfish' },
   { id: 'sashimi_x_wing', name: 'Sashimi X-Wing' },
   { id: 'unique_rectangle', name: 'Unique Rectangle' },
@@ -82,7 +88,7 @@ function combinations<T>(items: readonly T[], size: number): T[][] {
 
 const DIGITS = [1, 2, 3, 4, 5, 6, 7, 8, 9]
 
-function strongLinks(house: House, cells: readonly [number, number], digits: readonly number[]): StrongLink[] {
+function strongLinks(house: House, cells: readonly [number, number], digits: readonly number[]): HintLink[] {
   return digits.map((digit) => ({
     kind: 'strong',
     digit,
@@ -315,7 +321,7 @@ export function findHiddenRectangle(board: SudokuBoard, digit?: number): Hint | 
             const sorted = (...cells: number[]) => cells.sort((p, q) => p - q)
             if (!sameCells(places(roofRow, d), sorted(roof, rowMate)) || !sameCells(places(roofCol, d), sorted(roof, colMate))) continue
             if (!sameCells(places(oppRow, other), sorted(colMate, diag)) || !sameCells(places(oppCol, other), sorted(rowMate, diag))) continue
-            const link = (x: number, from: number, to: number, house: House): StrongLink => ({
+            const link = (x: number, from: number, to: number, house: House): HintLink => ({
               kind: 'strong',
               digit: x,
               source: { cell: from, digit: x },
@@ -494,6 +500,182 @@ export function findSashimiXWing(board: SudokuBoard, digit?: number): Hint | nul
   return null
 }
 
+/**
+ * Pivot qui voit deux pinces bivaluées {X, Z} et {Y, Z} : Z sort des cases qui voient les deux pinces (XY-Wing, pivot {X, Y}) et
+ * aussi le pivot (XYZ-Wing, pivot {X, Y, Z}). Parcours et textes de `_WingStrategy` de Python (REQ-SOL-008, REQ-SOL-019).
+ */
+function findWing(board: SudokuBoard, digit: number | undefined, kind: 'xy' | 'xyz'): Hint | null {
+  const size = kind === 'xy' ? 2 : 3
+  const name = kind === 'xy' ? 'XY-Wing' : 'XYZ-Wing'
+  for (let pivot = 0; pivot < CELLS; pivot++) {
+    if (board.value(pivot) !== null || board.candidates(pivot).length !== size) continue
+    const pivotDigits = board.candidates(pivot)
+    const assignments: [number, number, number | null][] =
+      kind === 'xy'
+        ? [[pivotDigits[0]!, pivotDigits[1]!, null]]
+        : pivotDigits.map((z) => {
+            const [x, y] = pivotDigits.filter((d) => d !== z) as [number, number]
+            return [x, y, z]
+          })
+    for (const [x, y, zFixed] of assignments) {
+      const pincersX: [number, number][] = []
+      const pincersY: [number, number][] = []
+      for (const peer of PEERS[pivot]!) {
+        if (board.value(peer) !== null || board.candidates(peer).length !== 2) continue
+        const peerDigits = board.candidates(peer)
+        for (const [wanted, other, bucket] of [
+          [x, y, pincersX],
+          [y, x, pincersY],
+        ] as const) {
+          if (!peerDigits.includes(wanted)) continue
+          const rest = peerDigits.filter((d) => d !== wanted)
+          if (rest.length === 1 && rest[0] !== other && (zFixed === null || rest[0] === zFixed)) bucket.push([peer, rest[0]!])
+        }
+      }
+      for (const [w1, z1] of pincersX) {
+        for (const [w2, z2] of pincersY) {
+          if (w1 === w2 || z1 !== z2) continue
+          const z = z1
+          if (digit !== undefined && digit !== z) continue
+          const eliminations = PEERS[w1]!.filter(
+            (target) =>
+              PEERS[w2]!.includes(target) &&
+              (kind === 'xy' || PEERS[pivot]!.includes(target)) &&
+              target !== pivot &&
+              target !== w1 &&
+              target !== w2 &&
+              board.hasCandidate(target, z),
+          ).map((target) => ({ cell: target, digit: z }))
+          if (eliminations.length === 0) continue
+          const targets = list(unique(eliminations.map((e) => cellLabel(e.cell))))
+          return {
+            strategyId: kind === 'xy' ? 'xy_wing' : 'xyz_wing',
+            title: kind === 'xy' ? `XY-Wing (${x}/${y} -> ${z})` : `XYZ-Wing (${x}/${y}/${z})`,
+            explanation: `${name} pivot ${cellLabel(pivot)} {${pivotDigits.join(', ')}} avec pinces ${cellLabel(w1)} {${x}, ${z}} et ${cellLabel(w2)} {${y}, ${z}} : éliminer ${z} en ${targets}.`,
+            focus: [pivot, w1, w2],
+            placements: [],
+            eliminations,
+            links: [],
+          }
+        }
+      }
+    }
+  }
+  return null
+}
+
+/** XY-Wing : pivot {X, Y} et deux pinces {X, Z} et {Y, Z} ; Z sort des cases qui voient les deux pinces. */
+export const findXYWing = (board: SudokuBoard, digit?: number): Hint | null => findWing(board, digit, 'xy')
+
+/** XYZ-Wing : pivot {X, Y, Z} et deux pinces {X, Z} et {Y, Z} ; Z sort des cases qui voient le pivot et les deux pinces. */
+export const findXYZWing = (board: SudokuBoard, digit?: number): Hint | null => findWing(board, digit, 'xyz')
+
+/** Liens forts d'un chiffre : une maison où il n'a que deux places (lignes, colonnes, blocs), comme `strong_links_for_digit`. */
+function strongLinksForDigit(board: SudokuBoard, d: number): { a: number; b: number; house: House }[] {
+  const links: { a: number; b: number; house: House }[] = []
+  for (const house of HOUSES) {
+    const cells = house.cells.filter((cell) => board.hasCandidate(cell, d))
+    if (cells.length === 2) links.push({ a: cells[0]!, b: cells[1]!, house })
+  }
+  return links
+}
+
+const houseRef = (house: House): { kind: House['kind']; index: number } => ({ kind: house.kind, index: house.index })
+
+interface ChainState {
+  cell: number
+  next: 'strong' | 'weak'
+  path: number[]
+  links: HintLink[]
+}
+
+/**
+ * X-Chain (REQ-SOL-009) : chaîne alternée de liens forts et faibles sur un chiffre, qui commence et finit par un lien fort ; toute case
+ * qui voit les deux extrémités perd le chiffre. Recherche en largeur comme Python ; la chaîne la plus courte gagne, puis celle qui
+ * élimine le plus de candidats.
+ */
+export function findXChain(board: SudokuBoard, digit?: number): Hint | null {
+  let best: { length: number; negElims: number; hint: Hint } | null = null
+  for (const d of digit !== undefined ? [digit] : DIGITS) {
+    const strong = strongLinksForDigit(board, d)
+    if (strong.length < 2) continue
+    const strongAdj = new Map<number, { cell: number; house: House }[]>()
+    const add = (from: number, cell: number, house: House) => {
+      if (!strongAdj.has(from)) strongAdj.set(from, [])
+      strongAdj.get(from)!.push({ cell, house })
+    }
+    for (const link of strong) {
+      add(link.a, link.b, link.house)
+      add(link.b, link.a, link.house)
+    }
+    const nodes = [...strongAdj.keys()].sort((p, q) => p - q)
+    const strongFrom = (cell: number) => [...(strongAdj.get(cell) ?? [])].sort((p, q) => p.cell - q.cell)
+    const weakFrom = (cell: number) => PEERS[cell]!.filter((peer) => board.hasCandidate(peer, d))
+    const strongLink = (from: number, to: number, house: House): HintLink => ({
+      kind: 'strong',
+      digit: d,
+      source: { cell: from, digit: d },
+      target: { cell: to, digit: d },
+      house: houseRef(house),
+    })
+    for (const start of nodes) {
+      const queue: ChainState[] = []
+      let head = 0
+      const visited = new Set<string>()
+      for (const { cell, house } of strongFrom(start)) {
+        queue.push({ cell, next: 'weak', path: [start, cell], links: [strongLink(start, cell, house)] })
+        visited.add(`${cell}:weak`)
+      }
+      while (head < queue.length) {
+        const { cell: curr, next, path, links } = queue[head++]!
+        if (next === 'weak' && links.length >= 3 && curr !== start) {
+          const eliminations = PEERS[start]!.filter(
+            (peer) => PEERS[curr]!.includes(peer) && !path.includes(peer) && board.hasCandidate(peer, d),
+          ).map((peer) => ({ cell: peer, digit: d }))
+          if (eliminations.length > 0) {
+            const chain = links
+              .map((link, i) => {
+                const sep = link.kind === 'strong' ? ' = ' : ' - '
+                return i === 0 ? `${cellLabel(link.source.cell)}${sep}${cellLabel(link.target.cell)}` : `${sep}${cellLabel(link.target.cell)}`
+              })
+              .join('')
+            const hint: Hint = {
+              strategyId: 'x_chain',
+              title: `X-Chain (${d})`,
+              explanation: `X-Chain sur le chiffre ${d} : ${chain} → éliminer ${d} en ${list(eliminations.map((e) => cellLabel(e.cell)))}.`,
+              focus: path,
+              placements: [],
+              eliminations,
+              links,
+            }
+            const negElims = -eliminations.length
+            if (best === null || links.length < best.length || (links.length === best.length && negElims < best.negElims)) {
+              best = { length: links.length, negElims, hint }
+            }
+            continue
+          }
+        }
+        if (links.length >= 9) continue
+        if (next === 'weak') {
+          for (const nxt of weakFrom(curr)) {
+            if (path.includes(nxt) || visited.has(`${nxt}:strong`)) continue
+            visited.add(`${nxt}:strong`)
+            const weakLink: HintLink = { kind: 'weak', digit: d, source: { cell: curr, digit: d }, target: { cell: nxt, digit: d }, house: null }
+            queue.push({ cell: nxt, next: 'strong', path: [...path, nxt], links: [...links, weakLink] })
+          }
+        } else {
+          for (const { cell: nxt, house } of strongFrom(curr)) {
+            if (path.includes(nxt) || visited.has(`${nxt}:weak`)) continue
+            visited.add(`${nxt}:weak`)
+            queue.push({ cell: nxt, next: 'weak', path: [...path, nxt], links: [...links, strongLink(curr, nxt, house)] })
+          }
+        }
+      }
+    }
+  }
+  return best === null ? null : (best as { hint: Hint }).hint
+}
+
 /** Étape suggérée quand la Touche magique ne trouve plus rien : une technique, singles compris. */
 export type NextStep = TechniqueId
 
@@ -556,6 +738,9 @@ const FINDERS: Record<TechniqueId, (board: SudokuBoard, digit?: number) => Hint 
   naked_triple: findNakedTriple,
   hidden_triple: findHiddenTriple,
   x_wing: findXWing,
+  xy_wing: findXYWing,
+  xyz_wing: findXYZWing,
+  x_chain: findXChain,
   swordfish: findSwordfish,
   sashimi_x_wing: findSashimiXWing,
   unique_rectangle: findUniqueRectangle,

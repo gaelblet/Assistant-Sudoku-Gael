@@ -44,6 +44,9 @@ describe('REQ-WEB-016 : chercher et valider un indice', () => {
       'Naked Triple',
       'Hidden Triple',
       'X-Wing',
+      'XY-Wing',
+      'XYZ-Wing',
+      'X-Chain',
       'Swordfish',
       'Sashimi X-Wing',
       'Unique Rectangle',
@@ -322,5 +325,49 @@ describe('REQ-WEB-021 : Naked Single et Hidden Single', () => {
     expect(screen.getByRole('status')).toHaveTextContent(/Aucun indice détecté pour Naked Single\.$/)
     expect(validate()).toBeDisabled()
     expect(game.history.undoCount()).toBe(1)
+  })
+})
+
+// Feature: ailes et chaînes à l'écran (REQ-WEB-023)
+describe('REQ-WEB-023 : ailes et chaînes', () => {
+  // Scenario REQ-WEB-023-S02
+  it('cherche et valide un XY-Wing', () => {
+    const game = Game.fromGivens(Array.from({ length: 81 }, () => null))
+    const notes: Record<number, number[]> = { 0: [1, 2], 1: [1, 3], 9: [2, 3], 10: [3, 4] }
+    for (const [c, digits] of Object.entries(notes)) for (const d of digits) game.board.addCandidate(Number(c), d, { force: true })
+    show(game)
+    choose('xy_wing')
+    search()
+    for (const l of ['L1C1', 'L1C2', 'L2C1']) expect(cell(l)).toHaveAttribute('data-hint', 'focus')
+    expect(cell('L2C2')).toHaveAttribute('data-hint', 'target')
+    expect([...cell('L2C2').querySelectorAll('.hint-elim')].map((e) => e.textContent)).toEqual(['3'])
+    fireEvent.click(validate())
+    expect(game.board.candidates(10)).toEqual([4])
+    expect(game.history.undoCount()).toBe(1)
+  })
+
+  // Scenario REQ-WEB-023-S03
+  it('montre toutes les cases d’une X-Chain', () => {
+    const p = readFixture<PositionFixture[]>('positions.json').find((x) => x.hints.x_chain)!
+    const game = Game.fromGivens(Array.from({ length: 81 }, () => null))
+    game.board.restore(decodeBoard(p.board as EncodedBoard).snapshot())
+    show(game)
+    choose('x_chain')
+    search()
+    const expected = p.hints.x_chain!
+    expect(document.querySelectorAll('[data-hint="focus"]').length + document.querySelectorAll('[data-hint="target"]').length).toBeGreaterThanOrEqual(expected.focus.length)
+    expect(screen.getByRole('status')).toHaveTextContent(expected.explanation)
+    expect(validate()).toBeEnabled()
+  })
+
+  // Scenario REQ-WEB-023-S04
+  it('suggère une aile ou une chaîne quand elle est la première étape utile', () => {
+    const { game, step } = stableGame((s) => s === 'xy_wing' || s === 'xyz_wing' || s === 'x_chain')
+    show(game)
+    magic()
+    expect(screen.getByRole('status')).toHaveTextContent('Technique suggérée :')
+    fireEvent.click(screen.getByRole('button', { name: /^Chercher / }))
+    expect(screen.getByRole('combobox', { name: 'Technique' })).toHaveValue(step)
+    expect(validate()).toBeEnabled()
   })
 })
