@@ -180,9 +180,14 @@ export function serializeGame(
   }
 }
 
-/** Texte JSON d'une partie, mis en forme comme Python (`indent=2`, sans échappement des accents). */
-export function saveGame(board: SudokuBoard, history: HistoryStack, oracle: ValidationOracle | null = null): string {
-  return JSON.stringify(serializeGame(board, history, oracle), null, 2)
+/** Texte JSON d'une partie, mis en forme comme Python (`indent=2`, sans échappement des accents) ; `indent` indéfini donne un texte compact. */
+export function saveGame(
+  board: SudokuBoard,
+  history: HistoryStack,
+  oracle: ValidationOracle | null = null,
+  indent: number | undefined = 2,
+): string {
+  return JSON.stringify(serializeGame(board, history, oracle), null, indent)
 }
 
 /** Charge une partie. Accepte les schémas 2 et 3. Lève `SyntaxError` (JSON mal formé) ou `ValueError`. */

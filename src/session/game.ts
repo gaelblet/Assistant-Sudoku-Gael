@@ -1,0 +1,83 @@
+import { solveUnique } from '../engine/backtracking'
+import { SudokuBoard } from '../engine/board'
+import { ValidationOracle } from '../engine/oracle'
+import { CELLS } from '../engine/topology'
+import {
+  HistoryStack,
+  PopulateAllCandidatesCommand,
+  SetValueCommand,
+  ToggleCandidateCommand,
+} from './commands'
+import { loadGame, saveGame } from './storage'
+
+/** Les chiffres de l'énoncé d'une grille, sous forme de 81 valeurs (null pour une case vide). */
+export function givensOf(board: SudokuBoard): (number | null)[] {
+  return Array.from({ length: CELLS }, (_, cell) => (board.isGiven(cell) ? board.value(cell) : null))
+}
+
+/** Une partie en cours : grille, historique et solution de référence. Les coups passent tous par l'historique. */
+export class Game {
+  readonly board: SudokuBoard
+  readonly history: HistoryStack
+  readonly oracle: ValidationOracle
+
+  private constructor(board: SudokuBoard, history: HistoryStack) {
+    this.board = board
+    this.history = history
+    this.oracle = new ValidationOracle(solveUnique(givensOf(board)))
+  }
+
+  /** Nouvelle partie : les chiffres donnés deviennent des énoncés, l'historique est vierge. */
+  static fromGivens(givens: readonly (number | null)[]): Game {
+    const board = new SudokuBoard()
+    givens.forEach((digit, cell) => {
+      if (digit !== null) board.setValue(cell, digit, { given: true })
+    })
+    return new Game(board, new HistoryStack())
+  }
+
+  /** Partie enregistrée (schémas 2 et 3). Lève `SyntaxError` ou `ValueError` si le texte n'est pas une partie. */
+  static fromText(text: string): Game {
+    const { board, history } = loadGame(text)
+    return new Game(board, history)
+  }
+
+  /** Pose `digit` dans la case, sauf si c'est un énoncé. Retourne true si la grille a changé. */
+  placeDigit(cell: number, digit: number): boolean {
+    if (this.board.isGiven(cell)) return false
+    return this.history.execute(new SetValueCommand(cell, digit), this.board)
+  }
+
+  /** Bascule le candidat `digit` de la case. */
+  toggleCandidate(cell: number, digit: number): boolean {
+    return this.history.execute(new ToggleCandidateCommand(cell, digit), this.board)
+  }
+
+  /** Efface la valeur posée dans la case, sauf si c'est un énoncé. */
+  erase(cell: number): boolean {
+    if (this.board.isGiven(cell)) return false
+    return this.history.execute(new SetValueCommand(cell, null), this.board)
+  }
+
+  populateAllCandidates(): boolean {
+    return this.history.execute(new PopulateAllCandidatesCommand(), this.board)
+  }
+
+  undo(): string | null {
+    return this.history.undo(this.board)
+  }
+
+  redo(): string | null {
+    return this.history.redo(this.board)
+  }
+
+  /** Texte du fichier de partie, avec annotation des erreurs : identique à celui de la version Python. */
+  exportText(): string {
+    return saveGame(this.board, this.history, this.oracle)
+  }
+
+  /** Texte compact pour la reprise automatique, sans annotation d'erreurs. */
+  autosaveText(): string {
+    return saveGame(this.board, this.history, null, undefined)
+  }
+}

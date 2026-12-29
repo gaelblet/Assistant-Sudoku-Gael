@@ -1,19 +1,32 @@
 import { CELLS, PEERS } from './topology'
 
+export type SolveStatus = 'unique' | 'none' | 'multiple'
+
+export interface SolveInfo {
+  status: SolveStatus
+  /** Solution (81 chiffres) quand elle est unique, sinon null. */
+  solution: number[] | null
+}
+
 /**
  * Solveur complet par retour arrière, avec choix de la case aux moins de possibilités (MRV).
- * Retourne la solution unique (81 chiffres) ou null s'il y a zéro solution, plusieurs solutions ou un conflit.
- * S'arrête dès la deuxième solution trouvée.
+ * Distingue zéro solution (ou conflit), solution unique et plusieurs solutions. S'arrête dès la deuxième solution.
  */
-export function solveUnique(values: readonly (number | null)[]): number[] | null {
+export function solveInfo(values: readonly (number | null)[]): SolveInfo {
   const grid = Array.from({ length: CELLS }, (_, i) => values[i] ?? 0)
   for (let cell = 0; cell < CELLS; cell++) {
     if (grid[cell] === 0) continue
-    for (const peer of PEERS[cell]!) if (grid[peer] === grid[cell]) return null
+    for (const peer of PEERS[cell]!) if (grid[peer] === grid[cell]) return { status: 'none', solution: null }
   }
   const solutions: number[][] = []
   backtrack(grid, solutions)
-  return solutions.length === 1 ? solutions[0]! : null
+  if (solutions.length === 1) return { status: 'unique', solution: solutions[0]! }
+  return { status: solutions.length === 0 ? 'none' : 'multiple', solution: null }
+}
+
+/** Solution unique (81 chiffres), ou null s'il y a zéro solution, plusieurs solutions ou un conflit. */
+export function solveUnique(values: readonly (number | null)[]): number[] | null {
+  return solveInfo(values).solution
 }
 
 function legalMask(grid: number[], cell: number): number {
