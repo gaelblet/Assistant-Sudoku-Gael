@@ -54,6 +54,19 @@ try {
     check(`${file} : grille lue`, wrong <= 1, `${wrong} case(s) fausse(s), ${((Date.now() - started) / 1000).toFixed(1)} s`)
     if (file === 'giga-104-photo.jpg') await page.screenshot({ path: process.env.PHOTO_SCREENSHOT ?? '/tmp/verify-photo.png' })
   }
+  // Photos prises à plat : certaines sont à l'envers ; la grille doit être remise à l'endroit, à solution unique.
+  for (const file of ['20261229_150132.jpg', '20261229_150312.jpg', '20261229_150416.jpg']) {
+    await page.goto(url, { waitUntil: 'networkidle0' })
+    await page.evaluate(() => localStorage.clear())
+    await page.reload({ waitUntil: 'networkidle0' })
+    const started = Date.now()
+    const input = await page.waitForSelector('input[aria-label="Photo de la grille"]')
+    await input.uploadFile(join(dir, file))
+    await page.waitForSelector('[role=grid]', { timeout: 180000 })
+    await page.waitForFunction(() => /Solution unique|solution/.test(document.querySelector('[role=status]')?.textContent ?? ''))
+    const status = await page.$eval('[role=status]', (el) => el.textContent)
+    check(`${file} : remise à l’endroit, solution unique`, /Solution unique/.test(status ?? ''), `${status}, ${((Date.now() - started) / 1000).toFixed(1)} s`)
+  }
   const outside = requests.filter((r) => !r.startsWith(url) && !r.startsWith('data:') && !r.startsWith('blob:'))
   check('aucune requête hors de l’application', outside.length === 0, outside.slice(0, 3).join(', '))
   check('les fichiers de reconnaissance viennent de l’application', requests.some((r) => r.includes('/ocr/eng.traineddata.gz')))

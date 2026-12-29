@@ -63,10 +63,12 @@ Moteur de jeu et interface (REQ-WEB-004 à 007, Testé) : `src/engine/` (grille,
 `src/session/` (commandes, historique Undo/Redo, sauvegarde schéma 3 identique à Python, `Game`, reprise automatique),
 `src/ui/` (accueil, saisie d'une grille, partie, annotations, Annuler/Rétablir, export et import JSON). Les parties
 Python se rouvrent et se réécrivent à l'identique. Description : `doc/conception/moteur-et-interface.md`.
-Capture par photo (REQ-CAM-001 à 004, Testé) : `src/vision/` (localisation par composante sombre, courbure des bords,
+Capture par photo (REQ-CAM-001 à 005, Testé) : `src/vision/` (localisation par composante sombre, courbure des bords,
 redressement fin par les traits, découpe en cases, reconnaissance Tesseract.js), `config/ocr-assets.ts` (fichiers de
-reconnaissance servis sous `ocr/`, 7 Mo de cache hors ligne), écran de vérification = `SetupScreen`. Les 4 fixtures de
-vision sont lues sans erreur (324 cases) en 2 à 3,5 s dans Chrome. `npm run verify:photo` le vérifie en vrai navigateur.
+reconnaissance servis sous `ocr/`, 7 Mo de cache hors ligne), écran de vérification = `SetupScreen`. Les 5 fixtures de
+vision (3 photos, 2 captures) sont lues sans erreur en 2 à 5 s dans Chrome. L'orientation (à l'envers, de côté) est détectée
+par la confiance de lecture (REQ-CAM-005). Sur 29 photos prises à plat au-dessus d'un livre ouvert : 10 lues avec solution unique,
+10 presque complètes, 9 mal localisées (voir `doc/conception/photo.md`). `npm run verify:photo` le vérifie en vrai navigateur.
 Description, mesures et limites : `doc/conception/photo.md`.
 Pas encore portés : les 17 techniques de résolution et les indices (prochaine étape : `src/engine/` techniques, comparées
 aux fixtures de parité `positions.json` et `engine-runs.json`).

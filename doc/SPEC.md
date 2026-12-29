@@ -1,7 +1,7 @@
 # Spécification — Assistant Sudoku (version web)
 
 ## Métadonnées
-- Version : 0.3.0
+- Version : 0.4.0
 - Date    : 2026-12-29
 - Statut  : Brouillon
 - Référence : version Python v2.3. Les exigences REQ-DOM, REQ-SOL, REQ-UI, REQ-STO et REQ-TRV décrivent le
@@ -2377,3 +2377,49 @@ Feature: Vérifier et corriger la grille reconnue avant de jouer
       Given une grille vérifiée
       When je touche « Commencer la partie »
       Then les chiffres reconnus deviennent des énoncés, l'historique est vierge et l'écran de jeu s'ouvre
+
+<!-- ============================================================ -->
+<!-- REQ-CAM-005 : Orientation de la grille photographiée         -->
+<!-- Catégorie : Web                                              -->
+<!-- Priorité  : Must                                             -->
+<!-- Statut    : Testé                                            -->
+<!-- Lié à     : REQ-CAM-001, REQ-CAM-003, REQ-CAM-004            -->
+<!-- ============================================================ -->
+
+Feature: Lire une grille photographiée à l'envers ou de travers
+  En tant que joueur, je veux photographier la grille sans me soucier du sens du téléphone, parce que
+  l'orientation EXIF n'est pas fiable quand l'appareil est à plat au-dessus de la page.
+
+  Rule: The recognizer shall put a turned grid back upright, keeping the orientation in which the digits are read with the highest confidence
+    @nominal
+    Scenario: REQ-CAM-005-S01 : Grille retournée d'un demi-tour
+      Given une photo de Maestro-80 tournée de 180°
+      When je lis la grille
+      Then les 81 cases sont celles de la photo à l'endroit et la rotation de retour est de 180°
+    @nominal
+    Scenario: REQ-CAM-005-S02 : Grille tournée d'un quart de tour
+      Given la même photo tournée de 90° puis de 270°
+      When je lis la grille
+      Then les 81 cases sont celles de la photo à l'endroit et la rotation de retour est de 270° puis de 90°
+    @limite
+    Scenario: REQ-CAM-005-S03 : Grille à l'endroit → aucune autre orientation essayée
+      Given la photo de Maestro-80 à l'endroit
+      When je lis la grille
+      Then chaque chiffre est reconnu une seule fois, l'échantillon d'orientation servant à la lecture
+    @nominal
+    Scenario: REQ-CAM-005-S04 : Photos prises avec le téléphone à plat
+      Given six photos de grilles Giga et Maestro prises à plat, trois à l'endroit et trois à l'envers
+      When je les lis
+      Then chacune est remise à l'endroit, compte au moins 17 chiffres, n'a aucune case douteuse et a une solution unique
+
+  Rule: The UI shall say when fewer digits than a grid needs were read, and let the player turn the recognized grid by a quarter turn
+    @robustesse @ui
+    Scenario: REQ-CAM-005-S05 : Moins de 17 chiffres lus
+      Given une lecture qui compte moins de 17 chiffres
+      When l'écran de vérification s'affiche
+      Then il invite à reprendre la photo et laisse corriger ou commencer
+    @nominal @ui
+    Scenario: REQ-CAM-005-S06 : Pivoter la grille lue
+      Given l'écran de vérification d'une photo
+      When je touche « Pivoter la grille »
+      Then les chiffres, les cases à vérifier et la photo tournent d'un quart de tour, et quatre quarts de tour redonnent la grille de départ
