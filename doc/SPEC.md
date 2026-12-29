@@ -1,7 +1,7 @@
 # Spécification — Assistant Sudoku (version web)
 
 ## Métadonnées
-- Version : 0.4.1
+- Version : 0.5.0
 - Date    : 2026-12-29
 - Statut  : Brouillon
 - Référence : version Python v2.3. Les exigences REQ-DOM, REQ-SOL, REQ-UI, REQ-STO et REQ-TRV décrivent le
@@ -2142,11 +2142,6 @@ Feature: Jouer une grille au doigt ou au clavier avec annotations et Undo/Redo i
       When je touche Effacer
       Then la case est vide et l'historique compte une entrée de plus
     @nominal @ui
-    Scenario: REQ-WEB-006-S09 : Remplir tous les candidats en un coup annulable
-      Given une partie en cours
-      When je touche « Tous les candidats »
-      Then chaque case vide reçoit les chiffres que ses voisins permettent, en une seule entrée d'historique
-    @nominal @ui
     Scenario: REQ-WEB-006-S10 : Saisie au clavier
       Given une case sélectionnée
       When j'appuie sur un chiffre de 1 à 9, sur 0, Suppr ou Retour arrière, ou sur Espace
@@ -2231,6 +2226,47 @@ Feature: Garder ses parties : fichier JSON et reprise automatique
       Given un contenu enregistré illisible
       When j'ouvre l'application
       Then l'écran d'accueil s'affiche sans erreur
+
+<!-- ============================================================ -->
+<!-- REQ-WEB-008 : Touche magique (évaluation complète)           -->
+<!-- Catégorie : Web                                              -->
+<!-- Priorité  : Must                                             -->
+<!-- Statut    : Testé                                            -->
+<!-- Lié à     : REQ-SOL-014, REQ-SOL-002, REQ-SOL-003, REQ-UI-009, REQ-WEB-004, REQ-WEB-006 -->
+<!-- ============================================================ -->
+
+Feature: Remplir les candidats et poser les singles évidents en un clic
+  En tant que joueur, je veux la même Touche magique que dans la version Python afin de partir d'une grille dont
+  les annotations sont à jour et dont les singles évidents sont posés.
+
+  Rule: The engine shall evaluate the digits 1 to 9 in a loop until a full pass changes nothing, filling allowed candidates, applying pointing eliminations and placing hidden singles, like the Python version
+    @nominal
+    Scenario: REQ-WEB-008-S01 : Parité avec Python sur les grilles de data
+      Given les évaluations complètes des 8 grilles de la fixture engine-runs
+      When je les rejoue sur une grille TypeScript
+      Then le nombre de passes, les totaux, le détail de chaque cycle et la grille obtenue sont ceux de Python
+    @limite
+    Scenario: REQ-WEB-008-S02 : Une seconde évaluation ne change plus rien
+      Given une grille déjà évaluée
+      When je lance une seconde évaluation
+      Then une seule passe est faite et rien n'est ajouté, éliminé ni posé
+    @nominal
+    Scenario: REQ-WEB-008-S03 : Un seul coup annulable
+      Given une grille d'énoncé
+      When j'exécute la Touche magique, puis Annuler
+      Then la grille est celle de l'énoncé, l'historique compte une seule entrée « Évaluation complète (Touche magique) », et une seconde exécution sans effet n'empile rien
+    @nominal
+    Scenario: REQ-WEB-008-S04 : Un candidat retiré à la main n'est pas remis
+      Given un candidat retiré à la main d'une case
+      When j'exécute la Touche magique
+      Then ce candidat reste absent
+
+  Rule: The UI shall offer the magic key and report what it did
+    @nominal @ui
+    Scenario: REQ-WEB-008-S05 : Bouton et compte rendu
+      Given une partie en cours
+      When je touche « Touche magique »
+      Then les candidats sont remplis, les hidden singles posés, le nombre de passes, de candidats, de pointages et de hidden singles est annoncé, et un second appui annonce qu'il n'y a plus rien à ajouter
 
 ---
 ## 7. Caméra

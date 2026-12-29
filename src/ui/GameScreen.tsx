@@ -19,6 +19,7 @@ export function GameScreen({ game, onNewGrid, onOpenText }: GameScreenProps) {
   const [selected, setSelected] = useState<number | null>(null)
   const [mode, setMode] = useState<Mode>('digit')
   const [warning, setWarning] = useState<string | null>(null)
+  const [summary, setSummary] = useState<string | null>(null)
   const fileInput = useRef<HTMLInputElement>(null)
 
   /** Après tout coup : réaffiche et enregistre la partie dans le navigateur. */
@@ -30,22 +31,39 @@ export function GameScreen({ game, onNewGrid, onOpenText }: GameScreenProps) {
     refresh()
   }
 
+  /** Message de la dernière touche magique ; il disparaît au coup suivant. */
+  const quiet = () => setSummary(null)
+
+  const magic = () => {
+    const report = game.magic()
+    setSummary(
+      report === null
+        ? 'Touche magique : rien à ajouter, les candidats sont à jour.'
+        : `Touche magique : ${report.passes} passe${report.passes > 1 ? 's' : ''}, ${report.added} candidat${report.added > 1 ? 's' : ''} ajouté${report.added > 1 ? 's' : ''}, ${report.pointing} pointage${report.pointing > 1 ? 's' : ''}, ${report.hidden} hidden single${report.hidden > 1 ? 's' : ''} posé${report.hidden > 1 ? 's' : ''}.`,
+    )
+    changed()
+  }
+
   const enter = (digit: number) => {
+    quiet()
     if (selected === null) return
     if (mode === 'digit') game.placeDigit(selected, digit)
     else game.toggleCandidate(selected, digit)
     changed()
   }
   const erase = () => {
+    quiet()
     if (selected === null) return
     game.erase(selected)
     changed()
   }
   const undo = () => {
+    quiet()
     game.undo()
     changed()
   }
   const redo = () => {
+    quiet()
     game.redo()
     changed()
   }
@@ -100,15 +118,14 @@ export function GameScreen({ game, onNewGrid, onOpenText }: GameScreenProps) {
           </span>
         </div>
         <Keypad mode={mode} onMode={setMode} onDigit={enter} onErase={erase} />
-        <button
-          type="button"
-          onClick={() => {
-            game.populateAllCandidates()
-            changed()
-          }}
-        >
-          Tous les candidats
+        <button type="button" className="magic" onClick={magic}>
+          <span aria-hidden="true">✨ </span>Touche magique
         </button>
+        {summary !== null && (
+          <p className="status" role="status">
+            {summary}
+          </p>
+        )}
         <div className="files" role="group" aria-label="Fichiers">
           <button type="button" onClick={() => downloadText(timestampedName(), game.exportText())}>
             Enregistrer

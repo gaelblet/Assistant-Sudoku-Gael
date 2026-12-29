@@ -1,10 +1,11 @@
 import { solveUnique } from '../engine/backtracking'
 import { SudokuBoard } from '../engine/board'
+import type { FullEvaluationReport } from '../engine/evaluation'
 import { ValidationOracle } from '../engine/oracle'
 import { CELLS } from '../engine/topology'
 import {
   HistoryStack,
-  PopulateAllCandidatesCommand,
+  FullEvaluationCommand,
   SetValueCommand,
   ToggleCandidateCommand,
 } from './commands'
@@ -59,8 +60,10 @@ export class Game {
     return this.history.execute(new SetValueCommand(cell, null), this.board)
   }
 
-  populateAllCandidates(): boolean {
-    return this.history.execute(new PopulateAllCandidatesCommand(), this.board)
+  /** Touche magique : candidats, pointages et hidden singles en un coup. Retourne le rapport, ou null si rien n'a changé. */
+  magic(): FullEvaluationReport | null {
+    const command = new FullEvaluationCommand()
+    return this.history.execute(command, this.board) ? command.report : null
   }
 
   undo(): string | null {

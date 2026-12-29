@@ -34,9 +34,17 @@ Le chargement reprend les messages de Python (`Version de schéma non prise en c
 `pyRepr` imite `repr` pour `None`, `True`, les chaînes et les listes. Un JSON mal formé lève `SyntaxError`,
 que l'interface traduit en « le JSON est mal formé ».
 
-## Ajout propre au web : « Tous les candidats »
-`PopulateAllCandidatesCommand` remplit les candidats de 1 à 9 en une seule entrée d'historique, pour jouer avec
-les annotations sans neuf touches. Python n'a que `PopulateDigitCandidatesCommand`, une entrée par chiffre.
+## Touche magique (REQ-WEB-008)
+`src/engine/evaluation.ts` porte `run_full_evaluation` de Python : pour chaque chiffre de 1 à 9, remplissage des
+candidats permis et non exclus, pointages (bloc sur ligne ou colonne), pose des hidden singles et nouveau remplissage,
+jusqu'à ce qu'une passe entière ne change plus rien. `FullEvaluationCommand` en fait un seul coup annulable, au même
+libellé que Python (« Évaluation complète (Touche magique) »), donc compatible avec les fichiers de partie. Les rapports
+de passes, de candidats, de pointages et de hidden singles, cycle par cycle, et la grille obtenue sont identiques à ceux
+des fixtures `engine-runs.json` pour les 8 grilles.
+Une première version du bouton, « Tous les candidats », ne faisait que remplir les candidats : il restait des singles à
+poser. Elle est remplacée. Comme en Python, les Naked Singles ne sont pas posés par la Touche magique (la boucle
+`apply_naked_singles_until_exhausted` est un bouton à part, non porté) ; sur Maestro-80, aucun ne reste après la
+Touche magique.
 
 ## Interface
 Trois écrans (`App.tsx`) : accueil, saisie d'une grille, partie.

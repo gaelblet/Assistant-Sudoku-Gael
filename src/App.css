@@ -230,3 +230,9 @@ button.primary {
 progress {
   width: min(100%, 22rem);
 }
+
+button.magic {
+  border-color: #7c3aed;
+  color: #5b21b6;
+  font-weight: 600;
+}

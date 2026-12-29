@@ -132,15 +132,24 @@ describe('REQ-WEB-006 : saisie', () => {
     expect(game.history.undoCount()).toBe(2)
   })
 
-  // Scenario REQ-WEB-006-S09 : remplir tous les candidats en un coup annulable
-  it('remplit tous les candidats en une seule entrée d’historique', () => {
-    const game = show()
-    fireEvent.click(screen.getByRole('button', { name: 'Tous les candidats' }))
+  // Scenario REQ-WEB-008-S05 : la touche magique en un coup annulable, avec son compte rendu
+  it('lance la touche magique : candidats, pointages et hidden singles en une entrée d’historique', () => {
+    const givens = [...'..6.4.3...8..9..5.1.......8.........5...81..962....5..3....9.1.....4...7...2..'].map((c) => (c === '.' ? null : Number(c)))
+    const game = Game.fromGivens(givens)
+    show(game)
+    fireEvent.click(screen.getByRole('button', { name: 'Touche magique' }))
     expect(game.history.undoCount()).toBe(1)
-    expect(game.board.candidates(2)).not.toContain(9) // 9 en L1C1
-    expect(game.board.candidates(2)).toContain(1)
+    expect(game.board.candidates(0).length).toBeGreaterThan(0)
+    const placed = Array.from({ length: 81 }, (_, i) => i).filter((i) => game.board.value(i) !== null && !game.board.isGiven(i))
+    expect(placed.length).toBeGreaterThan(0)
+    expect(screen.getByRole('status')).toHaveTextContent(/Touche magique : \d+ passes?, \d+ candidats? ajoutés?, \d+ pointages?, \d+ hidden singles? posés?\./)
+    // Un second appui n'a plus rien à faire et n'ajoute pas d'entrée.
+    fireEvent.click(screen.getByRole('button', { name: 'Touche magique' }))
+    expect(game.history.undoCount()).toBe(1)
+    expect(screen.getByRole('status')).toHaveTextContent('rien à ajouter')
     fireEvent.click(history('Annuler'))
-    expect(game.board.candidates(2)).toEqual([])
+    expect(game.board.candidates(0)).toEqual([])
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
   })
 
   // Scenario REQ-WEB-006-S10 : saisie au clavier

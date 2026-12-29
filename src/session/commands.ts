@@ -1,4 +1,5 @@
 import { type BoardSnapshot, sameSnapshot, type SudokuBoard } from '../engine/board'
+import { type FullEvaluationReport, runFullEvaluation } from '../engine/evaluation'
 import { cellLabel } from '../engine/topology'
 
 /** Commande réversible qui modifie une grille (REQ-TRV-001). */
@@ -149,14 +150,18 @@ export class PopulateDigitCandidatesCommand implements Command {
   }
 }
 
-/** Remplit les candidats des chiffres 1 à 9 en un seul coup annulable (propre à la version web). */
-export class PopulateAllCandidatesCommand implements Command {
-  readonly label = 'Tous les candidats'
+/**
+ * Touche magique : évaluation complète (candidats, pointages, hidden singles) en un seul coup annulable. Le rapport
+ * de la dernière exécution reste disponible pour l'afficher.
+ */
+export class FullEvaluationCommand implements Command {
+  readonly label = 'Évaluation complète (Touche magique)'
+  report: FullEvaluationReport | null = null
 
   apply(board: SudokuBoard): boolean {
-    let added = 0
-    for (let digit = 1; digit <= 9; digit++) added += board.populateCandidatesForDigit(digit)
-    return added > 0
+    const before = board.snapshot()
+    this.report = runFullEvaluation(board)
+    return !sameSnapshot(board.snapshot(), before)
   }
 }
 
