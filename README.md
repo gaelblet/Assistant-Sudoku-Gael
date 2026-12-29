@@ -57,6 +57,7 @@ Le workflow passe le nom réel du dépôt à la construction (`BASE_PATH`) : ren
 
 ## Documentation
 
+- [Guide utilisateur](doc/USER_GUIDE.md) : ouvrir, charger une grille, jouer, aides, sauvegarde, dépannage.
 - [Spécification](doc/SPEC.md) : exigences en Gherkin, héritées de la version Python v2.3 (sections 1 à 5)
   et propres au web (section 6).
 - [Fixtures de parité](doc/conception/fixtures-parite.md) : export du comportement de Python v2.3 pour tester le portage.

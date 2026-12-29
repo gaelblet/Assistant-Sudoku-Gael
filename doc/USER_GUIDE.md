@@ -1,0 +1,252 @@
+# Guide utilisateur — Assistant Sudoku (version web) v0.6
+
+## Table des matières
+
+1. [Ouvrir et installer l'application](#1-ouvrir-et-installer-lapplication)
+2. [Charger une grille](#2-charger-une-grille)
+3. [Jouer et annoter](#3-jouer-et-annoter)
+4. [Les aides : Touche magique, Naked Single, Hidden Single](#4-les-aides--touche-magique-naked-single-hidden-single)
+5. [Garder ses parties](#5-garder-ses-parties)
+6. [Raccourcis clavier](#6-raccourcis-clavier)
+7. [Ce que la version web ne fait pas encore](#7-ce-que-la-version-web-ne-fait-pas-encore)
+8. [En cas de problème](#8-en-cas-de-problème)
+
+---
+
+## 1. Ouvrir et installer l'application
+
+L'application s'ouvre dans le navigateur, à l'adresse où elle est publiée
+(<https://gaelblet.github.io/Assistant-Sudoku-Gael/>). Il n'y a rien à installer ni de compte à créer.
+Le numéro de version s'affiche sur l'écran d'accueil.
+
+### Installer comme une application
+
+| Appareil | Comment |
+|----------|---------|
+| **Android (Chrome)** | Menu ⋮ → **Installer l'application** (ou **Ajouter à l'écran d'accueil**) |
+| **iPhone, iPad (Safari)** | Bouton Partager → **Sur l'écran d'accueil** |
+| **Ordinateur (Chrome, Edge)** | Icône d'installation à droite de la barre d'adresse |
+
+L'application installée s'ouvre en plein écran, sans barre de navigateur.
+
+### Hors ligne
+
+À la première visite, l'application télécharge environ 7 Mo, dont le moteur qui lit les photos de grilles.
+Ensuite elle fonctionne **sans réseau**, y compris la lecture des photos. Les mises à jour s'installent d'elles-mêmes :
+après une mise à jour, fermez complètement l'application et rouvrez-la **deux fois** pour passer à la nouvelle version.
+
+### Confidentialité
+
+Rien ne quitte votre appareil. Une photo est analysée dans le navigateur et n'est envoyée nulle part. Les parties sont
+enregistrées dans le stockage du navigateur (voir [section 5](#5-garder-ses-parties)).
+
+---
+
+## 2. Charger une grille
+
+L'écran d'accueil propose plusieurs façons de commencer, plus la reprise d'une partie.
+
+| Bouton | Effet |
+|--------|-------|
+| **Reprendre la partie en cours** | Visible s'il existe une partie enregistrée dans ce navigateur |
+| **Photographier une grille** | Ouvre l'appareil photo (sur ordinateur : un sélecteur de fichiers) |
+| **Choisir une image** | Ouvre la galerie ou les fichiers : photo déjà prise, capture d'écran |
+| **Saisir une grille** | Saisie à la main |
+| **Ouvrir une sauvegarde** | Charge un fichier `.json` (voir [section 5](#5-garder-ses-parties)) |
+
+### Photographier une grille
+
+1. Touchez **Photographier une grille** et acceptez l'accès à l'appareil photo s'il est demandé.
+2. Cadrez **toute la grille**, avec son cadre, bien à plat et sans ombre. Le sens du téléphone n'a pas d'importance :
+   une grille à l'envers ou de côté est remise à l'endroit automatiquement.
+3. Attendez la lecture (quelques secondes). L'écran indique le nombre de chiffres lus.
+4. Vérifiez la grille lue sur l'**écran de vérification**, puis touchez **Commencer la partie**.
+
+Conseils pour une bonne lecture :
+
+- le téléphone bien parallèle à la page, la grille entière dans l'image, un éclairage régulier ;
+- évitez la zone de la reliure d'un livre épais, où la page se courbe : c'est là que la lecture échoue le plus souvent ;
+- une capture d'écran se lit mieux qu'une photo.
+
+### L'écran de vérification
+
+Il montre la grille redressée issue de la photo, et en dessous la grille lue, que vous pouvez corriger.
+
+- Les cases **surlignées en jaune** sont les lectures peu sûres, ou les chiffres présents mais illisibles : vérifiez-les
+  en premier, puis comparez le reste avec la photo.
+- Touchez une case, puis un chiffre du pavé pour la corriger, ou **Effacer** pour la vider.
+- **Pivoter la grille** tourne d'un quart de tour les chiffres, les cases jaunes et la photo. Utilisez-le si, malgré la
+  détection automatique, la grille est lue de travers.
+- Sous la grille, un message annonce le verdict du solveur : **Solution unique**, **plusieurs solutions** (un chiffre
+  manque peut-être), **pas de solution** (un chiffre est mal lu) ou le **premier conflit** (deux mêmes chiffres dans une
+  ligne, une colonne ou un bloc, surlignés en rouge).
+- Si moins de 17 chiffres sont lus, un message vous invite à reprendre la photo : une grille valide en compte au moins 17.
+- **Commencer la partie** est refusé tant qu'il reste un conflit direct. Les cas « pas de solution » et « plusieurs
+  solutions » sont signalés mais n'empêchent pas de commencer.
+- **Retour** revient à l'accueil.
+
+Les chiffres validés deviennent les **chiffres donnés** de l'énoncé : ils s'affichent en noir gras et ne peuvent plus
+être modifiés pendant la partie. L'historique commence vide.
+
+### Saisir une grille à la main
+
+Touchez **Saisir une grille**. Même écran que la vérification, sans photo : touchez une case puis un chiffre
+(ou tapez 1 à 9 au clavier), **Effacer** ou 0, Suppr, Retour arrière pour vider une case. Les flèches du clavier
+déplacent la sélection. **Commencer la partie** valide la grille.
+
+---
+
+## 3. Jouer et annoter
+
+### Sélectionner une case
+
+Touchez une case pour la sélectionner (fond bleu). Les cases de sa ligne, de sa colonne et de son bloc sont teintées,
+et les cases qui portent le même chiffre sont surlignées. Deux chiffres identiques dans une même maison apparaissent
+en **rouge**.
+
+### Deux modes de saisie
+
+Les boutons **Chiffre** et **Annotation** au-dessus du pavé choisissent l'effet d'un chiffre touché :
+
+| Mode | Effet d'un chiffre 1 à 9 |
+|------|--------------------------|
+| **Chiffre** | Pose le chiffre comme valeur dans la case |
+| **Annotation** | Ajoute le chiffre comme **candidat** (petit chiffre dans la case) ; le toucher de nouveau le retire |
+
+- Les candidats s'affichent en petit, à la place de leur chiffre dans une grille 3 × 3 à l'intérieur de la case.
+- Un chiffre **donné** (énoncé) ne peut jamais être écrasé, ni effacé.
+- En mode annotation, un candidat est refusé si ce chiffre est déjà posé dans la ligne, la colonne ou le bloc de la case.
+- Un candidat que vous avez retiré n'est pas remis par la Touche magique : vous seul pouvez le remettre.
+- **Effacer** vide la valeur posée dans la case sélectionnée. Pour retirer un candidat, retouchez-le en mode annotation.
+- Les valeurs posées s'affichent en bleu, les chiffres donnés en noir gras.
+
+### Annuler et rétablir
+
+- **Annuler** défait le dernier coup, **Rétablir** le refait. Le nombre de coups joués s'affiche à droite.
+- L'historique est **complet** : depuis le début de la partie, sans limite.
+- Un coup joué après une annulation vide la pile Rétablir.
+- Chaque bouton est grisé quand il n'y a rien à annuler ou à rétablir.
+
+---
+
+## 4. Les aides : Touche magique, Naked Single, Hidden Single
+
+Trois boutons sous le pavé, dans le groupe « Aides à la résolution ». Chacun agit en **un seul coup annulable**, et une
+ligne sous les boutons annonce ce qui a été fait.
+
+### ✨ Touche magique
+
+La même que dans la version Python. Elle évalue les chiffres de 1 à 9 en boucle jusqu'à ce que plus rien ne change :
+
+1. elle remplit les candidats autorisés (hors ceux que vous avez retirés) ;
+2. elle applique les éliminations par **pointage** (un chiffre confiné à une ligne ou une colonne dans un bloc est retiré du
+   reste de cette ligne ou colonne) ;
+3. elle pose les **Hidden Singles** évidents, en cascade.
+
+Exemple de message : « Touche magique : 3 passes, 239 candidats ajoutés, 9 pointages, 16 hidden singles posés. »
+Relancée sur une grille déjà évaluée, elle annonce qu'il n'y a plus rien à ajouter et n'ajoute rien à l'historique.
+
+### Naked Single
+
+Pose en cascade toutes les cases qui n'ont plus qu'**un seul candidat**. La pose d'un chiffre retire ce chiffre des
+voisines, ce qui peut créer d'autres Naked Singles, posés dans la même boucle. La dernière case posée est sélectionnée.
+
+### Hidden Single
+
+Pose en cascade tous les chiffres qui n'ont plus qu'**une seule place** dans une ligne, une colonne ou un bloc, d'après
+les candidats présents. Il n'ajoute aucun candidat : annotez d'abord (à la main ou avec la Touche magique).
+
+> Sans aucun candidat dans la grille, Naked Single et Hidden Single l'indiquent et vous invitent à lancer la Touche magique
+> ou à annoter.
+
+---
+
+## 5. Garder ses parties
+
+### Reprise automatique
+
+Après chaque coup, la partie est enregistrée dans le navigateur, avec son historique. En rouvrant l'application, vous
+retrouvez la partie en cours. **Nouvelle grille** ramène à l'accueil sans effacer cette partie : **Reprendre la partie
+en cours** la rouvre. Elle est remplacée quand vous commencez une autre partie.
+
+Limites :
+
+- Le stockage d'un navigateur peut être effacé : par vous, par l'espace disque, ou par **Safari sur iPhone après 7 jours
+  sans utilisation du site**. Pour une partie qui compte, **enregistrez-la dans un fichier**.
+- L'historique complet pèse une dizaine de Ko par coup ; une partie de plusieurs centaines de coups peut atteindre la
+  limite du navigateur (environ 5 Mo). Un avertissement apparaît alors, la partie continue de se jouer normalement.
+
+### Enregistrer dans un fichier
+
+**Enregistrer** télécharge un fichier `sudoku-AAAA-MM-JJ-HHMM.json` qui contient la grille, les candidats, les exclusions
+et **tout l'historique** (Annuler et Rétablir). Sur téléphone, le fichier arrive dans le dossier des téléchargements.
+
+### Ouvrir un fichier
+
+**Ouvrir** (en jeu) ou **Ouvrir une sauvegarde** (à l'accueil) charge un fichier `.json` : la partie est restaurée à l'état
+exact de la sauvegarde, historique compris. Si le fichier n'est pas une sauvegarde valide, un message l'explique et la
+partie en cours reste intacte.
+
+### Échange avec la version Python
+
+Le format est celui de la version Python (schéma 3, lisible, indenté de 2 espaces) : une partie enregistrée par l'une
+s'ouvre dans l'autre, avec son historique. Les fichiers de schéma 2 s'ouvrent aussi.
+
+Quand la solution de l'énoncé est unique, **Enregistrer** ajoute aux coups faux de l'historique un champ `error` :
+
+```json
+"error": { "kind": "placement", "coord": "L3C4", "played": 5, "expected": 7 }
+```
+
+`kind` vaut `placement` (chiffre posé) ou `elimination` (candidat retiré à tort). Pour un coup groupé (Touche magique,
+boucles de singles), seule la première action de l'entrée est contrôlée. La reprise automatique n'écrit pas ces annotations,
+seulement les fichiers enregistrés.
+
+---
+
+## 6. Raccourcis clavier
+
+Sur ordinateur (ou avec un clavier branché) :
+
+| Touche | Action |
+|--------|--------|
+| **1–9** | Pose un chiffre (mode Chiffre) ou bascule un candidat (mode Annotation) |
+| **0**, **Suppr**, **Retour arrière** | Efface la valeur de la case sélectionnée |
+| **Espace** | Passe du mode Chiffre au mode Annotation, et inversement |
+| **↑ ↓ ← →** | Déplacent la sélection (rebouclage aux bords) |
+| **Ctrl+Z** | Annuler |
+| **Ctrl+Y** ou **Ctrl+Maj+Z** | Rétablir |
+
+Sur Mac, **⌘** remplace **Ctrl**.
+
+---
+
+## 7. Ce que la version web ne fait pas encore
+
+La version web reprend le jeu, les annotations, l'historique complet, la Touche magique et les deux singles de la version
+Python. Il lui manque encore :
+
+| Dans la version Python | Version web |
+|------------------------|-------------|
+| Indices des techniques avancées (X-Wing, XY-Wing, Swordfish, AIC, ALS-XZ…) | Pas encore |
+| Tableau de suivi des chiffres | Pas encore |
+| Affichage des liens forts | Pas encore |
+| Validation DIFFÉRÉ / IMMÉDIAT et « Où est mon erreur ? » | Pas encore (les erreurs sont annotées dans le fichier enregistré) |
+| Bouton Réinitialiser à l'énoncé | Pas encore (Annuler permet de revenir en arrière) |
+| Lecture d'une grille par photo | **Seulement dans la version web** |
+
+---
+
+## 8. En cas de problème
+
+| Constat | Que faire |
+|---------|-----------|
+| **« Aucune grille trouvée »** | Reprenez la photo : toute la grille dans l'image, cadre compris, bien à plat, sans ombre. La grille doit avoir un cadre ou des traits visibles |
+| **« Seulement N chiffres lus »** | Reprenez la photo, ou complétez la grille à la main sur l'écran de vérification. Les photos prises de biais près de la reliure d'un livre sont les plus difficiles |
+| **Chiffres lus de travers ou grille tournée** | Corrigez sur l'écran de vérification ; **Pivoter la grille** si elle est tournée |
+| **L'appareil photo ne s'ouvre pas** | Autorisez l'appareil photo pour ce site dans les réglages du navigateur, ou utilisez **Choisir une image** |
+| **La lecture échoue sur un vieux téléphone** | La lecture des photos demande WebAssembly SIMD (Chrome récent, Safari 16.4 ou plus). Saisissez la grille à la main, ou ouvrez une capture d'écran sur un appareil plus récent |
+| **« Ce fichier n'est pas une sauvegarde valide »** | Le fichier n'est pas une partie enregistrée par l'assistant (ou il est abîmé). La partie en cours n'est pas touchée |
+| **La partie en cours a disparu** | Le navigateur a effacé son stockage. Rouvrez le dernier fichier enregistré. Pensez à enregistrer régulièrement |
+| **L'ancienne version reste affichée** | Fermez complètement l'application et rouvrez-la deux fois. Sinon, effacez les données du site dans les réglages du navigateur (cela supprime la partie enregistrée dans le navigateur : enregistrez-la d'abord dans un fichier) |
+| **« La reprise automatique est indisponible »** | Le navigateur refuse l'écriture (stockage plein ou navigation privée). La partie continue ; enregistrez-la dans un fichier |

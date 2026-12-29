@@ -63,7 +63,7 @@ Moteur de jeu et interface (REQ-WEB-004 à 009, Testé) : `src/engine/` (grille,
 `src/engine/singles.ts` (Naked Single et Hidden Single en boucle, en parité avec Python), `src/engine/evaluation.ts` (Touche magique, en parité avec `run_full_evaluation` de Python : candidats, pointages, hidden singles),
 `src/session/` (commandes, historique Undo/Redo, sauvegarde schéma 3 identique à Python, `Game`, reprise automatique),
 `src/ui/` (accueil, saisie d'une grille, partie, annotations, Annuler/Rétablir, export et import JSON). Les parties
-Python se rouvrent et se réécrivent à l'identique. Description : `doc/conception/moteur-et-interface.md`.
+Python se rouvrent et se réécrivent à l'identique. Description : `doc/conception/moteur-et-interface.md`. Guide utilisateur : `doc/USER_GUIDE.md` (à tenir à jour à chaque évolution visible).
 Capture par photo (REQ-CAM-001 à 005, Testé) : `src/vision/` (localisation par composante sombre, courbure des bords,
 redressement fin par les traits, découpe en cases, reconnaissance Tesseract.js), `config/ocr-assets.ts` (fichiers de
 reconnaissance servis sous `ocr/`, 7 Mo de cache hors ligne), écran de vérification = `SetupScreen`. Les 5 fixtures de

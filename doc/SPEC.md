@@ -1975,21 +1975,25 @@ Feature: Grille, historique Undo/Redo et solution de référence identiques à l
   version Python v2.3 afin de reprendre une partie sans surprise d'une version à l'autre.
 
   Rule: The engine shall reproduce the Python board operations (set value, add or remove a candidate, fill candidates, reset to givens, allowed digits, snapshot, restore) with the same results, the same errors and the same resulting position
+
     @nominal
     Scenario: REQ-WEB-004-S01 : Séquences d'opérations de la fixture board-ops
       Given les 6 séquences d'opérations exportées depuis Python v2.3
       When je rejoue chaque opération sur une grille TypeScript
       Then le résultat, l'erreur éventuelle et l'empreinte de la grille sont ceux de Python après chaque opération
+
     @robustesse
     Scenario: REQ-WEB-004-S02 : Chiffre hors de 1 à 9 → ValueError
       Given une grille vide
       When je pose le chiffre 10, ajoute le candidat 0 ou retire le candidat 10
       Then une erreur de type ValueError est levée et la grille ne change pas
+
     @robustesse
     Scenario: REQ-WEB-004-S03 : Restaurer un instantané de mauvaise taille → ValueError
       Given un instantané de 80 cases
       When je restaure la grille avec cet instantané
       Then une erreur de type ValueError est levée
+
     @limite
     Scenario: REQ-WEB-004-S04 : Un instantané restauré redonne exactement la position
       Given une position avec valeurs, énoncés, candidats et exclusions
@@ -1997,21 +2001,25 @@ Feature: Grille, historique Undo/Redo et solution de référence identiques à l
       Then la position est identique à l'originale, exclusions comprises
 
   Rule: The history shall push an entry only when a command changes the board, clear the redo stack on every new entry, and restore the exact position on undo and redo
+
     @nominal
     Scenario: REQ-WEB-004-S05 : Séquences de commandes de la fixture history-ops
       Given les 4 séquences de commandes avec Undo et Redo exportées depuis Python v2.3
       When je les rejoue sur une grille TypeScript
       Then les libellés, les tailles des deux piles et l'empreinte après chaque opération, puis les piles finales, sont ceux de Python
+
     @limite
     Scenario: REQ-WEB-004-S06 : Une commande sans effet n'empile rien
       Given une grille vide et un historique vierge
       When j'exécute la commande d'effacer une case déjà vide
       Then l'historique reste vide et can_undo est faux
+
     @limite
     Scenario: REQ-WEB-004-S07 : Undo et Redo sur des piles vides ne font rien
       Given un historique vierge
       When j'exécute Undo puis Redo
       Then les deux retournent null et la grille ne change pas
+
     @nominal
     Scenario: REQ-WEB-004-S08 : Une nouvelle commande vide la pile Redo
       Given une commande annulée
@@ -2019,16 +2027,19 @@ Feature: Grille, historique Undo/Redo et solution de référence identiques à l
       Then la pile Redo est vide
 
   Rule: The solver shall return the unique solution of a grid, or null when it has no solution or several, and the oracle shall judge placements and eliminations against it
+
     @nominal
     Scenario: REQ-WEB-004-S09 : Solutions de la fixture grids
       Given les 14 grilles de la fixture grids (9 grilles de data, vide, conflit, solutions multiples, sans solution, complète)
       When je les résous à partir de leurs énoncés
       Then la solution, ou son absence, est celle de Python, et l'état de l'oracle aussi
+
     @nominal
     Scenario: REQ-WEB-004-S10 : Contrôles de l'oracle
       Given les 24 contrôles de pose et d'élimination de chaque grille
       When j'interroge l'oracle
       Then chaque verdict est celui de Python
+
     @limite
     Scenario: REQ-WEB-004-S11 : Oracle inactif → tout est accepté
       Given une grille à plusieurs solutions
@@ -2048,21 +2059,25 @@ Feature: Fichier de partie échangeable avec la version Python
   celui de la version Python afin d'ouvrir la même partie dans l'une ou l'autre version.
 
   Rule: The save shall be a JSON text of schema 3 with the board and the full undo and redo stacks, annotating each wrong entry when the oracle is active
+
     @nominal
     Scenario: REQ-WEB-005-S01 : Parties de la fixture storage-save
       Given les 3 parties jouées avec erreurs volontaires exportées depuis Python v2.3
       When je les enregistre avec l'oracle actif
       Then le contenu JSON est celui de Python, champs error compris
+
     @nominal
     Scenario: REQ-WEB-005-S02 : Sans oracle ou avec un oracle inactif, aucune annotation
       Given les mêmes parties
       When je les enregistre sans oracle, puis avec un oracle inactif
       Then aucune entrée ne porte de champ error
+
     @nominal
     Scenario: REQ-WEB-005-S03 : Texte identique octet pour octet aux fichiers Python
       Given les 9 fichiers de data copiés dans les fixtures
       When je les charge puis les enregistre avec l'oracle
       Then le texte produit est identique à celui du fichier d'origine, au numéro de schéma près pour les fichiers de schéma 2
+
     @limite
     Scenario: REQ-WEB-005-S04 : Aller-retour d'une partie jouée
       Given une partie avec des annulations et des rétablissements possibles
@@ -2070,16 +2085,19 @@ Feature: Fichier de partie échangeable avec la version Python
       Then la grille et les deux piles sont identiques, et Undo puis Redo donnent les mêmes positions
 
   Rule: The loader shall accept schemas 2 and 3 and reject any other file with the same message as the Python version
+
     @nominal
     Scenario: REQ-WEB-005-S05 : Chargement des 9 fichiers de data
       Given les 9 fichiers de data copiés dans les fixtures
       When je les charge
       Then la grille, l'empreinte et les tailles des piles sont ceux de la fixture storage-load
+
     @robustesse
     Scenario: REQ-WEB-005-S06 : Fichiers invalides de la fixture storage-invalid
       Given les 15 fichiers invalides (JSON mal formé, version absente ou inconnue, snapshot court, valeur hors bornes, piles qui ne sont pas des listes)
       When je les charge
       Then chaque chargement échoue avec le type et le message d'erreur de Python
+
     @limite
     Scenario: REQ-WEB-005-S07 : Fichiers tolérés de la fixture storage-invalid
       Given les 4 fichiers tolérés (schéma 2 sans historique, candidats hors bornes, entrée sans libellé, donnée sans valeur)
@@ -2099,16 +2117,19 @@ Feature: Jouer une grille au doigt ou au clavier avec annotations et Undo/Redo i
   coups, sur un téléphone comme sur un ordinateur.
 
   Rule: The UI shall display the 9×9 grid with given digits, placed digits, and candidates as small digits in a 3×3 layout inside each empty cell
+
     @nominal @ui
     Scenario: REQ-WEB-006-S01 : Affichage d'une partie
       Given une grille avec des énoncés, une valeur posée et des candidats
       When la partie s'affiche
       Then 81 cases sont visibles, les énoncés se distinguent des valeurs posées et chaque candidat est à la place de son chiffre
+
     @nominal @ui
     Scenario: REQ-WEB-006-S02 : Sélection d'une case
       Given une grille affichée
       When je touche ou clique la case L3C4
       Then L3C4 est sélectionnée, annoncée comme telle aux lecteurs d'écran
+
     @limite @ui
     Scenario: REQ-WEB-006-S03 : Navigation aux flèches avec rebouclage
       Given L1C1 sélectionnée
@@ -2116,31 +2137,37 @@ Feature: Jouer une grille au doigt ou au clavier avec annotations et Undo/Redo i
       Then la sélection est L9C2
 
   Rule: The UI shall place a digit in digit mode and toggle a candidate in annotation mode, from an on-screen keypad and from the keyboard, and never overwrite a given digit
+
     @nominal @ui
     Scenario: REQ-WEB-006-S04 : Mode chiffre → le chiffre est posé
       Given le mode chiffre et une case vide sélectionnée
       When je touche 4 sur le pavé
       Then la case vaut 4, n'est pas un énoncé, et l'historique compte une entrée de plus
+
     @nominal @ui
     Scenario: REQ-WEB-006-S05 : Mode annotation → le candidat bascule
       Given le mode annotation et une case vide sélectionnée
       When je touche 7 deux fois
       Then 7 est d'abord ajouté aux candidats, puis retiré, et l'historique compte deux entrées de plus
+
     @robustesse @ui
     Scenario: REQ-WEB-006-S06 : Un énoncé ne s'écrase pas
       Given une case d'énoncé sélectionnée
       When je touche 9 en mode chiffre
       Then la case garde sa valeur et l'historique ne change pas
+
     @limite @ui
     Scenario: REQ-WEB-006-S07 : Un chiffre déjà posé dans une maison de la case ne devient pas candidat
       Given 9 posé en L1C1
       When j'ajoute le candidat 9 en L1C7 en mode annotation
       Then le candidat n'est pas ajouté et l'historique ne change pas
+
     @nominal @ui
     Scenario: REQ-WEB-006-S08 : Effacer une case
       Given une case avec une valeur posée sélectionnée
       When je touche Effacer
       Then la case est vide et l'historique compte une entrée de plus
+
     @nominal @ui
     Scenario: REQ-WEB-006-S10 : Saisie au clavier
       Given une case sélectionnée
@@ -2148,21 +2175,25 @@ Feature: Jouer une grille au doigt ou au clavier avec annotations et Undo/Redo i
       Then le chiffre est posé ou basculé selon le mode, la case est effacée, ou le mode change
 
   Rule: The UI shall offer undo and redo of every command since the start of the game, with buttons that are disabled when there is nothing to undo or redo
+
     @nominal @ui
     Scenario: REQ-WEB-006-S11 : Annuler puis rétablir
       Given trois coups joués
       When j'annule trois fois, puis je rétablis une fois
       Then la grille est celle d'avant le premier coup, puis celle après le premier coup
+
     @limite @ui
     Scenario: REQ-WEB-006-S12 : Boutons désactivés
       Given une partie vierge
       When je regarde les boutons Annuler et Rétablir
       Then les deux sont désactivés, et Rétablir le reste tant qu'aucun coup n'a été annulé
+
     @nominal @ui
     Scenario: REQ-WEB-006-S13 : Raccourcis clavier
       Given un coup joué
       When j'appuie sur Ctrl+Z puis sur Ctrl+Y (ou Ctrl+Maj+Z)
       Then le coup est annulé puis rétabli
+
     @nominal @ui
     Scenario: REQ-WEB-006-S14 : Un nouveau coup après une annulation vide Rétablir
       Given un coup annulé
@@ -2170,11 +2201,13 @@ Feature: Jouer une grille au doigt ou au clavier avec annotations et Undo/Redo i
       Then le bouton Rétablir est désactivé
 
   Rule: The UI shall let the player enter a grid by hand, locking the given digits on validation and starting with an empty history
+
     @nominal @ui
     Scenario: REQ-WEB-006-S15 : Saisir puis valider une grille
       Given l'écran de saisie d'une nouvelle grille
       When je tape 5 en L1C1 puis je touche « Commencer la partie »
       Then L1C1 vaut 5 en énoncé, non modifiable, et l'historique est vierge
+
     @robustesse @ui
     Scenario: REQ-WEB-006-S16 : Grille avec un conflit refusée
       Given deux 5 dans la ligne 1 à l'écran de saisie
@@ -2194,16 +2227,19 @@ Feature: Garder ses parties : fichier JSON et reprise automatique
   partie en cours en rouvrant l'application, parce que le stockage d'un site peut être effacé sur iOS.
 
   Rule: The UI shall export the current game, with its whole history, as a downloadable JSON file, and import such a file
+
     @nominal @ui
     Scenario: REQ-WEB-007-S01 : Exporter la partie
       Given une partie avec des coups annulables
       When je touche « Enregistrer »
       Then un fichier JSON de schéma 3 est proposé au téléchargement, avec la grille et les deux piles
+
     @nominal @ui
     Scenario: REQ-WEB-007-S02 : Importer un fichier de la version Python
       Given un fichier enregistré par la version Python
       When je le choisis avec « Ouvrir »
       Then la partie s'affiche avec son historique, et Annuler fonctionne
+
     @robustesse @ui
     Scenario: REQ-WEB-007-S03 : Fichier invalide → message, partie en cours intacte
       Given une partie en cours
@@ -2211,16 +2247,19 @@ Feature: Garder ses parties : fichier JSON et reprise automatique
       Then un message explique l'échec et la partie en cours est inchangée
 
   Rule: The UI shall save the current game automatically in the browser after every change and offer to resume it on the next visit
+
     @nominal @ui
     Scenario: REQ-WEB-007-S04 : Reprise après rechargement
       Given une partie en cours avec des coups
       When je recharge la page
       Then la partie et ses piles Undo et Redo sont rétablies
+
     @robustesse @ui
     Scenario: REQ-WEB-007-S05 : Stockage plein ou refusé → la partie continue
       Given un navigateur qui refuse l'écriture dans le stockage local
       When je joue un coup
       Then le coup est joué, et un avertissement indique que la reprise automatique est indisponible
+
     @limite @ui
     Scenario: REQ-WEB-007-S06 : Contenu local illisible → ignoré
       Given un contenu enregistré illisible
@@ -2240,21 +2279,25 @@ Feature: Remplir les candidats et poser les singles évidents en un clic
   les annotations sont à jour et dont les singles évidents sont posés.
 
   Rule: The engine shall evaluate the digits 1 to 9 in a loop until a full pass changes nothing, filling allowed candidates, applying pointing eliminations and placing hidden singles, like the Python version
+
     @nominal
     Scenario: REQ-WEB-008-S01 : Parité avec Python sur les grilles de data
       Given les évaluations complètes des 8 grilles de la fixture engine-runs
       When je les rejoue sur une grille TypeScript
       Then le nombre de passes, les totaux, le détail de chaque cycle et la grille obtenue sont ceux de Python
+
     @limite
     Scenario: REQ-WEB-008-S02 : Une seconde évaluation ne change plus rien
       Given une grille déjà évaluée
       When je lance une seconde évaluation
       Then une seule passe est faite et rien n'est ajouté, éliminé ni posé
+
     @nominal
     Scenario: REQ-WEB-008-S03 : Un seul coup annulable
       Given une grille d'énoncé
       When j'exécute la Touche magique, puis Annuler
       Then la grille est celle de l'énoncé, l'historique compte une seule entrée « Évaluation complète (Touche magique) », et une seconde exécution sans effet n'empile rien
+
     @nominal
     Scenario: REQ-WEB-008-S04 : Un candidat retiré à la main n'est pas remis
       Given un candidat retiré à la main d'une case
@@ -2262,6 +2305,7 @@ Feature: Remplir les candidats et poser les singles évidents en un clic
       Then ce candidat reste absent
 
   Rule: The UI shall offer the magic key and report what it did
+
     @nominal @ui
     Scenario: REQ-WEB-008-S05 : Bouton et compte rendu
       Given une partie en cours
@@ -2281,16 +2325,19 @@ Feature: Poser d'un clic les singles évidents
   annotations, à côté de la Touche magique, pour avancer sans tout poser à la main.
 
   Rule: The engine shall find the same first Naked Single and first Hidden Single as the Python version
+
     @nominal
     Scenario: REQ-WEB-009-S01 : Premier Naked Single sur les 157 positions de la fixture
       Given les 157 positions de la fixture positions
       When je cherche le premier Naked Single
       Then la case et le chiffre sont ceux de Python, ou aucun quand Python n'en trouve pas
+
     @nominal
     Scenario: REQ-WEB-009-S02 : Premier Hidden Single sur les 157 positions de la fixture
       Given les 157 positions de la fixture positions
       When je cherche le premier Hidden Single
       Then la case et le chiffre sont ceux de Python, ou aucun quand Python n'en trouve pas
+
     @nominal
     Scenario: REQ-WEB-009-S03 : Boucle des Naked Singles après la Touche magique
       Given les 8 grilles de la fixture engine-runs après la Touche magique
@@ -2298,16 +2345,19 @@ Feature: Poser d'un clic les singles évidents
       Then les poses, dans l'ordre, leur nombre et la grille obtenue sont ceux de Python
 
   Rule: The engine shall repeat the placement until no single is left, since a placement can create new singles, and shall never add a candidate
+
     @nominal
     Scenario: REQ-WEB-009-S04 : Naked Singles en cascade
       Given L1C1 avec le seul candidat 7 et L1C2 avec les candidats 7 et 5
       When je pose les Naked Singles jusqu'à épuisement
       Then L1C1 reçoit 7 puis L1C2 reçoit 5
+
     @nominal
     Scenario: REQ-WEB-009-S05 : Hidden Singles d'après les candidats présents
       Given une grille sans candidat, puis la même grille avec les candidats remplis
       When je pose les Hidden Singles jusqu'à épuisement
       Then rien n'est posé la première fois, des chiffres sont posés la seconde, sans aucun candidat ajouté
+
     @limite
     Scenario: REQ-WEB-009-S06 : Une boucle tient en un seul coup annulable
       Given une grille évaluée
@@ -2315,16 +2365,19 @@ Feature: Poser d'un clic les singles évidents
       Then chaque boucle ajoute au plus une entrée d'historique, et une boucle sans effet n'en ajoute aucune
 
   Rule: The UI shall offer the two buttons next to the magic key and report the placements
+
     @nominal @ui
     Scenario: REQ-WEB-009-S07 : Boutons à côté de la Touche magique
       Given une partie en cours
       When je regarde les aides à la résolution
       Then les boutons Touche magique, Naked Single et Hidden Single sont dans le même groupe
+
     @nominal @ui
     Scenario: REQ-WEB-009-S08 : Hidden Single pose et annonce
       Given des candidats remplis
       When je touche « Hidden Single »
       Then les chiffres posés sont annoncés avec leurs cases, la dernière case posée est sélectionnée et Annuler retire tout
+
     @limite @ui
     Scenario: REQ-WEB-009-S09 : Aucun single
       Given une grille sans candidat, puis après la Touche magique
@@ -2346,26 +2399,31 @@ Feature: Charger une grille à partir d'une photo
   pas la recopier à la main.
 
   Rule: The app shall let the user take a photo with the device camera or pick an image file, and shall process it entirely in the browser without sending it anywhere
+
     @nominal @ui
     Scenario: REQ-CAM-001-S01 : Prendre une photo avec l'appareil
       Given l'écran d'accueil sur un téléphone
       When je touche « Photographier une grille »
       Then l'appareil photo arrière s'ouvre directement
+
     @nominal @ui
     Scenario: REQ-CAM-001-S02 : Choisir une image existante
       Given l'écran d'accueil
       When je touche « Choisir une image »
       Then le sélecteur de fichiers ou la galerie du système s'ouvre, sans forcer l'appareil photo
+
     @nominal
     Scenario: REQ-CAM-001-S03 : Orientation EXIF respectée
       Given une photo de téléphone dont l'orientation est inscrite dans les métadonnées EXIF
       When l'image est décodée
       Then elle est redressée dans le bon sens avant toute analyse
+
     @robustesse
     Scenario: REQ-CAM-001-S04 : Fichier qui n'est pas une image
       Given un fichier texte choisi à la place d'une image
       When l'application tente de le décoder
       Then un message demande une photo ou une capture d'écran, et aucune grille n'est créée
+
     @nominal
     Scenario: REQ-CAM-001-S05 : Aucune donnée n'est envoyée
       Given la reconnaissance d'une grille
@@ -2385,6 +2443,7 @@ Feature: Trouver la grille dans l'image et la ramener à un carré
   ne pas avoir à cadrer parfaitement.
 
   Rule: The vision code shall work on plain byte arrays so that it can be tested without a browser
+
     @nominal
     Scenario: REQ-CAM-002-S01 : Fonctions sans dépendance au navigateur
       Given une image en niveaux de gris sous forme de tableau d'octets
@@ -2392,16 +2451,19 @@ Feature: Trouver la grille dans l'image et la ramener à un carré
       Then ils s'exécutent sous Node, sans canevas ni DOM
 
   Rule: The vision code shall find the four corners of the largest grid-like quadrilateral and warp it to a square image
+
     @nominal
     Scenario: REQ-CAM-002-S02 : Capture d'écran droite
       Given les deux captures d'écran des fixtures de vision
       When je localise la grille
       Then les quatre coins forment un carré aligné sur les axes, à moins de 1 % de la largeur de la grille près
+
     @nominal
     Scenario: REQ-CAM-002-S03 : Photo de papier de travers
       Given les deux photos de papier des fixtures de vision
       When je localise la grille
       Then les quatre coins sont trouvés et, dans le carré redressé de 720 pixels, les 10 traits verticaux et les 10 traits horizontaux tombent aux multiples de 80 pixels, à 5 pixels près
+
     @robustesse
     Scenario: REQ-CAM-002-S04 : Image sans grille
       Given une image sans grille
@@ -2420,16 +2482,19 @@ Feature: Lire les chiffres imprimés de la grille
   En tant que joueur, je veux que les chiffres de l'énoncé soient reconnus automatiquement.
 
   Rule: The recognizer shall return, for each of the 81 cells, empty or a digit from 1 to 9 with a confidence
+
     @nominal
     Scenario: REQ-CAM-003-S01 : Cases vides et cases remplies
       Given le carré redressé d'une fixture de vision
       When je reconnais les 81 cases
       Then chaque case est vide ou porte un chiffre de 1 à 9, avec une confiance entre 0 et 1
+
     @nominal
     Scenario: REQ-CAM-003-S02 : Précision sur les fixtures
       Given les 4 fixtures de vision et leurs énoncés attendus
       When je compare la reconnaissance à l'énoncé
       Then les deux captures d'écran sont lues sans erreur et il y a au plus une case fausse sur les 324 cases des quatre fixtures
+
     @limite
     Scenario: REQ-CAM-003-S03 : Chiffres fantômes du verso
       Given la photo d'un papier mince dont le verso transparaît
@@ -2449,11 +2514,13 @@ Feature: Vérifier et corriger la grille reconnue avant de jouer
   reconnaissance n'est jamais sûre à 100 %.
 
   Rule: The UI shall show the recognized grid, highlight the uncertain cells, and let the player fix any cell before starting
+
     @nominal @ui
     Scenario: REQ-CAM-004-S01 : Cases incertaines mises en évidence
       Given une reconnaissance dont certaines cases ont une faible confiance
       When l'écran de vérification s'affiche
       Then ces cases sont mises en évidence et la photo redressée reste visible avec la grille
+
     @nominal @ui
     Scenario: REQ-CAM-004-S02 : Corriger une case
       Given l'écran de vérification
@@ -2461,21 +2528,25 @@ Feature: Vérifier et corriger la grille reconnue avant de jouer
       Then la grille affichée change et l'historique n'existe pas encore
 
   Rule: The UI shall check the grid with the solver before the game starts and say whether it has no solution or several
+
     @nominal @ui
     Scenario: REQ-CAM-004-S03 : Grille à solution unique
       Given une grille reconnue correctement
       When le contrôle s'exécute
       Then l'écran annonce une solution unique et propose « Commencer la partie »
+
     @robustesse @ui
     Scenario: REQ-CAM-004-S04 : Grille sans solution
       Given une grille où un chiffre a été mal lu
       When le contrôle s'exécute
       Then l'écran annonce qu'il n'y a pas de solution, nomme les conflits visibles et laisse corriger
+
     @limite @ui
     Scenario: REQ-CAM-004-S05 : Plusieurs solutions
       Given une grille où un chiffre n'a pas été reconnu
       When le contrôle s'exécute
       Then l'écran annonce plusieurs solutions et laisse corriger ou commencer quand même
+
     @nominal @ui
     Scenario: REQ-CAM-004-S06 : Commencer la partie
       Given une grille vérifiée
@@ -2495,21 +2566,25 @@ Feature: Lire une grille photographiée à l'envers ou de travers
   l'orientation EXIF n'est pas fiable quand l'appareil est à plat au-dessus de la page.
 
   Rule: The recognizer shall put a turned grid back upright, keeping the orientation in which the digits are read with the highest confidence
+
     @nominal
     Scenario: REQ-CAM-005-S01 : Grille retournée d'un demi-tour
       Given une photo de Maestro-80 tournée de 180°
       When je lis la grille
       Then les 81 cases sont celles de la photo à l'endroit et la rotation de retour est de 180°
+
     @nominal
     Scenario: REQ-CAM-005-S02 : Grille tournée d'un quart de tour
       Given la même photo tournée de 90° puis de 270°
       When je lis la grille
       Then les 81 cases sont celles de la photo à l'endroit et la rotation de retour est de 270° puis de 90°
+
     @limite
     Scenario: REQ-CAM-005-S03 : Grille à l'endroit → aucune autre orientation essayée
       Given la photo de Maestro-80 à l'endroit
       When je lis la grille
       Then chaque chiffre est reconnu une seule fois, l'échantillon d'orientation servant à la lecture
+
     @nominal
     Scenario: REQ-CAM-005-S04 : Photos prises avec le téléphone à plat
       Given six photos de grilles Giga et Maestro prises à plat, trois à l'endroit et trois à l'envers
@@ -2517,11 +2592,13 @@ Feature: Lire une grille photographiée à l'envers ou de travers
       Then chacune est remise à l'endroit, compte au moins 17 chiffres, n'a aucune case douteuse et a une solution unique
 
   Rule: The UI shall say when fewer digits than a grid needs were read, and let the player turn the recognized grid by a quarter turn
+
     @robustesse @ui
     Scenario: REQ-CAM-005-S05 : Moins de 17 chiffres lus
       Given une lecture qui compte moins de 17 chiffres
       When l'écran de vérification s'affiche
       Then il invite à reprendre la photo et laisse corriger ou commencer
+
     @nominal @ui
     Scenario: REQ-CAM-005-S06 : Pivoter la grille lue
       Given l'écran de vérification d'une photo
