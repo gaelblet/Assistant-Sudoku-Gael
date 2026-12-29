@@ -1837,7 +1837,7 @@ Feature: Application web progressive (PWA)
       Then il déclare lang fr, un viewport adapté aux encoches, theme-color, apple-touch-icon et l'indication d'application web
 
 <!-- ============================================================ -->
-<!-- REQ-WEB-003 : Fixtures de parité exportées depuis Python v2.3 -->
+<!-- REQ-WEB-003 : Fixtures de parité exportées depuis Python v2.3 (v2.5 depuis la v1.7 web, voir REQ-WEB-026) -->
 <!-- Catégorie : Web                                              -->
 <!-- Priorité  : Must                                             -->
 <!-- Statut    : Testé                                           -->
@@ -3358,7 +3358,7 @@ Feature: Une zone d'aides plus compacte
 <!-- REQ-WEB-026 : ALS-XZ, AIC, AIC groupée (moteur)              -->
 <!-- Catégorie : Web                                              -->
 <!-- Priorité  : Must                                             -->
-<!-- Statut    : Spécifié                                         -->
+<!-- Statut    : Testé                                            -->
 <!-- Lié à     : REQ-SOL-017, REQ-SOL-022, REQ-SOL-023, REQ-SOL-015, REQ-WEB-003, REQ-WEB-022 -->
 <!-- ============================================================ -->
 Feature: Trouver un indice d'ALS-XZ, d'AIC ou d'AIC groupée
@@ -3432,7 +3432,7 @@ Feature: Trouver un indice d'ALS-XZ, d'AIC ou d'AIC groupée
 
     @nominal
     Scenario: REQ-WEB-026-S11 : Aucune élimination fausse
-      Given les neuf grilles de data et Maestro102-82 résolues pas à pas par la Touche magique puis par ces techniques
+      Given les neuf grilles de la fixture de parité résolues pas à pas : Touche magique, puis la technique la plus simple qui avance, jusqu'à la fin
       When j'applique chaque indice trouvé
       Then aucun chiffre de la solution n'est éliminé
 
@@ -3440,7 +3440,7 @@ Feature: Trouver un indice d'ALS-XZ, d'AIC ou d'AIC groupée
 <!-- REQ-WEB-027 : ALS-XZ, AIC et AIC groupée dans l'écran de jeu -->
 <!-- Catégorie : Web                                              -->
 <!-- Priorité  : Must                                             -->
-<!-- Statut    : Spécifié                                         -->
+<!-- Statut    : Testé                                            -->
 <!-- Lié à     : REQ-WEB-016, REQ-WEB-024, REQ-WEB-025, REQ-WEB-026 -->
 <!-- ============================================================ -->
 Feature: Chercher et valider une chaîne ou un ensemble presque verrouillé

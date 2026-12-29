@@ -1,6 +1,6 @@
 # Indices des techniques (REQ-WEB-015, REQ-WEB-016)
 
-Techniques portées depuis Python v2.3 : Naked Pair, Hidden Pair, Naked Triple, Hidden Triple (v1.0), puis Unique Rectangle, Hidden Rectangle et BUG+1 (v1.1), X-Wing, Swordfish et Sashimi X-Wing (v1.2), puis les deux singles comme indices (v1.3), XY-Wing, XYZ-Wing et X-Chain (v1.4).
+Techniques portées depuis Python v2.3 : Naked Pair, Hidden Pair, Naked Triple, Hidden Triple (v1.0), puis Unique Rectangle, Hidden Rectangle et BUG+1 (v1.1), X-Wing, Swordfish et Sashimi X-Wing (v1.2), puis les deux singles comme indices (v1.3), XY-Wing, XYZ-Wing et X-Chain (v1.4), puis ALS-XZ, AIC et AIC groupée (v1.7).
 
 ## Moteur : `src/engine/techniques.ts`
 
@@ -108,3 +108,20 @@ Rétablir. Comme cela ne se défait pas, l'écran demande confirmation (`window.
   (`setTechnique`) ; le message dit « Technique suggérée : X (choisie dans la liste : touchez Chercher) ». La liste est un état d'écran
   qui survit aux gestes : la présélection reste jusqu'à ce que le joueur change de technique.
 - Si rien n'avance, ou si la Touche magique a travaillé, la liste n'est pas modifiée.
+
+## ALS-XZ, AIC et AIC groupée (REQ-WEB-026, v1.7)
+
+- **ALS-XZ** (`als.ts`) : les ensembles presque verrouillés de 1 à 4 cases sont énumérés maison par maison et triés comme en Python. Les
+  masques de visibilité (« cette case voit toutes les cases à X de l'ensemble ») sont des `BigInt` de 81 bits. La meilleure paire est
+  celle qui compte le moins de cases, puis le plus d'éliminations ; le chiffre imposé est ignoré comme en Python.
+- **AIC** (`aic.ts`) : recherche en largeur depuis chaque candidat, comme `AICStrategy` : liens forts de maison (deux places) ou de case
+  (deux candidats), liens faibles entre voisines du même chiffre et entre chiffres d'une même case ; de 3 à 10 liens ; la plus courte
+  chaîne gagne, puis celle qui élimine le plus. L'arrêt `break` dès qu'une chaîne plus courte existe garde le même résultat que Python.
+- **AIC groupée** : `GroupGraph` reprend les nœuds de groupe de `graph.py` (cases seules, puis segments de bloc de 2 ou 3 cases), les
+  liens forts entre groupes qui se partagent toutes les places d'une maison, et les liens faibles entre nœuds dont toutes les cases se
+  voient. La chaîne doit contenir un groupe ; les nœuds ne se recouvrent pas. `HintLink` porte `sourceCells` / `targetCells` pour les groupes.
+- Parité : 150, 153 et 150 indices des fixtures v2.5 retrouvés exactement. Temps : au plus 75 ms par recherche sur les positions de la
+  fixture (poste de développement). Un test résout neuf grilles pas à pas avec toutes les techniques et vérifie qu'aucun chiffre de la
+  solution n'est éliminé.
+- `Grid` trace les liens entre chiffres d'une même case (à l'intérieur de la case) et les groupes (anneau par case, trait fin entre elles,
+  lien depuis le milieu).

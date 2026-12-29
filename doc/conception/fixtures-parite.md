@@ -63,3 +63,17 @@ Quatre sources, dédupliquées par empreinte :
   ou comparer après tri, décision à prendre au premier échec de comparaison.
 - `LinkGraphService` n'a pas de fixture propre : ses résultats apparaissent dans les liens des indices.
 - Les positions perturbées peuvent être incohérentes (pas de solution) : le moteur doit quand même répondre comme Python.
+
+## Passage au tag v2.5 (web v1.7, REQ-WEB-026)
+
+Les fixtures sont désormais exportées depuis le tag **v2.5** de la version Python (19 techniques : ALS-XZ, AIC et AIC groupée
+s'ajoutent à celles de la v2.3). `export_fixtures.py` prend `--tag` (v2.5 par défaut) ; le dépôt Python local étant au-delà du tag,
+on exporte depuis un clone du tag (`git clone --branch v2.5 ../Sudoku /tmp/sudoku-v25`, puis
+`SUDOKU_PYTHON_REPO=/tmp/sudoku-v25 tools/run_tests.sh` et `python3 tools/export_fixtures.py --python-repo /tmp/sudoku-v25`).
+
+- Les liens d'une AIC groupée relient des **nœuds de groupe** : `source` et `target` gardent la première case, et `source_cells` /
+  `target_cells` listent toutes les cases quand le nœud en compte plusieurs.
+- Les positions passent de 157 à 167 (les résolutions pas à pas utilisent les nouvelles techniques) ; les indices des techniques déjà
+  portées sont retrouvés à l'identique sur ces positions, sans toucher à leur logique.
+- Avec les techniques de la v2.5, Maestro-45 se résout aussi dans la configuration sans AIC ; seule la configuration verrouillée
+  (`locked`) le bloque.

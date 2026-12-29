@@ -4,7 +4,7 @@ Assistant de résolution de Sudoku qui propose des indices pas à pas selon des 
 (du Naked Single à l'AIC) et signale les erreurs du joueur. Application web installable (PWA), qui
 fonctionne hors ligne sur ordinateur, Android et iOS, et que l'on peut alimenter en photographiant une grille.
 
-Ce projet est le successeur de l'application Python/Tkinter, figée au tag **v2.3** de son dépôt.
+Ce projet est le successeur de l'application Python/Tkinter, figée à un tag de son dépôt (**v2.5** pour les fixtures de parité depuis la v1.7 web ; v2.3 auparavant).
 Le moteur y est porté en TypeScript par étapes, l'interface est écrite en React.
 
 ## État
@@ -13,7 +13,7 @@ Application installable et publiable sur GitHub Pages. On peut photographier une
 d'écran), vérifier ce qui a été lu, puis jouer avec chiffres et annotations, annuler et rétablir tous ses coups,
 enregistrer la partie dans un fichier JSON identique à celui de la version Python (historique compris), l'ouvrir, et
 reprendre la partie en cours à la réouverture. La photo est lue dans le navigateur, sans envoi d'image. Indices de
-résolution : paires et triplets, X-Wing, XY-Wing, XYZ-Wing, X-Chain, Swordfish, Sashimi X-Wing, Unique Rectangle, Hidden Rectangle et BUG+1 (les autres techniques sont à venir).
+résolution : paires et triplets, X-Wing, XY-Wing, XYZ-Wing, X-Chain, Swordfish, Sashimi X-Wing, ALS-XZ, AIC, AIC groupée, Unique Rectangle, Hidden Rectangle et BUG+1 (les autres techniques sont à venir).
 
 ## Prérequis
 
@@ -24,7 +24,7 @@ Node 24 ou plus récent (voir `.nvmrc`). Vite 8 exige Node 20.19+ ou 22.12+, Vit
 ```bash
 npm install            # dépendances
 npm run dev            # serveur de développement (http://localhost:5173/)
-npm test               # 400 tests (Vitest)
+npm test               # 426 tests (Vitest)
 npm run lint           # oxlint
 npm run build          # vérification des types puis construction dans dist/
 npm run preview        # sert dist/ sous /Assistant-Sudoku-Gael/, comme GitHub Pages
@@ -37,7 +37,7 @@ Option `-- --screenshot=fichier.png` pour une capture au format d'un téléphone
 
 ## Fixtures de parité
 ```bash
-python3 tools/export_fixtures.py          # régénère tests/fixtures/parity/ depuis le dépôt Python au tag v2.3
+python3 tools/export_fixtures.py          # régénère tests/fixtures/parity/ depuis le dépôt Python au tag v2.5
 python3 tools/export_fixtures.py --check  # signale toute dérive
 tools/run_tests.sh                        # tests de l'exporteur (environ 2 minutes)
 ```
