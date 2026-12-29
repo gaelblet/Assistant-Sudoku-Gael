@@ -2671,6 +2671,140 @@ Feature: Retirer d'un bloc le chiffre qu'une ligne ou une colonne y enferme
       When je touche « Touche magique »
       Then L6C4 et L6C6 gardent le candidat 2 et L5C4 et L5C6 ne l'ont plus
 
+<!-- ============================================================ -->
+<!-- REQ-WEB-015 : Naked Pair, Hidden Pair, Naked Triple, Hidden Triple (moteur) -->
+<!-- Catégorie : Web                                              -->
+<!-- Priorité  : Must                                             -->
+<!-- Statut    : Spécifié                                         -->
+<!-- Lié à     : REQ-SOL-004, REQ-SOL-005, REQ-SOL-006, REQ-SOL-007, REQ-WEB-003 -->
+<!-- ============================================================ -->
+Feature: Trouver un indice de paire ou de triplet
+  En tant que joueur, je veux que le moteur web trouve les mêmes indices que la version Python pour les paires et triplets nus et
+  cachés, afin de les retrouver à l'identique : titre, explication, cases mises en avant, candidats à éliminer et liens.
+
+  Rule: The engine shall find the same Naked Pair, Hidden Pair, Naked Triple and Hidden Triple hint as Python v2.3, with the same title, explanation, focus cells, eliminations and links
+
+    @nominal
+    Scenario: REQ-WEB-015-S01 : Parité du Naked Pair
+      Given les 157 positions de la fixture de parité
+      When je cherche un Naked Pair dans chacune
+      Then l'indice est identique à celui de Python (ou absent comme en Python), avec deux liens forts, un par chiffre de la paire
+
+    @nominal
+    Scenario: REQ-WEB-015-S02 : Parité du Hidden Pair
+      Given les 157 positions de la fixture de parité
+      When je cherche un Hidden Pair dans chacune
+      Then l'indice est identique à celui de Python, éliminations par case puis par chiffre croissant, avec deux liens forts
+
+    @nominal
+    Scenario: REQ-WEB-015-S03 : Parité du Naked Triple
+      Given les 157 positions de la fixture de parité
+      When je cherche un Naked Triple dans chacune
+      Then l'indice est identique à celui de Python, sans lien
+
+    @nominal
+    Scenario: REQ-WEB-015-S04 : Parité du Hidden Triple
+      Given les 157 positions de la fixture de parité
+      When je cherche un Hidden Triple dans chacune
+      Then l'indice est identique à celui de Python, sans lien
+
+    @nominal
+    Scenario: REQ-WEB-015-S05 : Parité avec un chiffre imposé
+      Given les variantes de la fixture où un chiffre est imposé
+      When je cherche chacune des quatre techniques en imposant ce chiffre
+      Then l'indice est identique à celui de Python : seuls sont retenus les groupes qui contiennent ce chiffre
+
+    @limite
+    Scenario: REQ-WEB-015-S06 : Une paire ou un triplet sans élimination n'est pas un indice
+      Given une paire nue dont les chiffres n'existent dans aucune autre case de la maison
+      When je cherche un Naked Pair
+      Then aucun indice n'est trouvé
+
+    @limite
+    Scenario: REQ-WEB-015-S07 : Grille sans candidats
+      Given une grille dont aucune case n'a de candidats
+      When je cherche chacune des quatre techniques
+      Then aucun indice n'est trouvé
+
+    @nominal
+    Scenario: REQ-WEB-015-S08 : Triplet nu aux cases de deux ou trois candidats
+      Given trois cases d'une ligne de candidats {1,2}, {2,3} et {1,3}
+      When je cherche un Naked Triple
+      Then les chiffres 1, 2 et 3 sont éliminés des autres cases de la ligne
+
+    @nominal
+    Scenario: REQ-WEB-015-S09 : Appliquer un indice
+      Given un indice d'élimination
+      When je l'applique
+      Then chaque candidat éliminé est retiré et mémorisé comme exclusion, en un seul coup annulable portant le titre de l'indice
+
+    @limite
+    Scenario: REQ-WEB-015-S10 : Appliquer un indice périmé
+      Given un indice dont les candidats ont déjà été retirés
+      When je l'applique
+      Then la grille et l'historique restent inchangés
+
+<!-- ============================================================ -->
+<!-- REQ-WEB-016 : Chercher et valider un indice de technique (écran de jeu) -->
+<!-- Catégorie : Web                                              -->
+<!-- Priorité  : Must                                             -->
+<!-- Statut    : Spécifié                                         -->
+<!-- Lié à     : REQ-WEB-015                                      -->
+<!-- ============================================================ -->
+Feature: Chercher, lire et valider un indice
+  En tant que joueur, je veux choisir une technique, voir où elle s'applique et la valider d'un geste, afin d'apprendre la méthode
+  en la voyant sur ma grille, comme avec « Valider le coup » de la version Python.
+
+  Rule: The game screen shall let the player choose a technique, show its hint on the grid with an explanation, and apply it as one undoable move
+
+    @nominal @ui
+    Scenario: REQ-WEB-016-S01 : Choisir une technique et chercher
+      Given une grille avec candidats où une paire nue élimine des candidats
+      When je choisis « Naked Pair » dans la liste des techniques et je touche « Chercher »
+      Then l'explication de l'indice s'affiche et le bouton « Valider le coup » devient actif
+
+    @nominal @ui
+    Scenario: REQ-WEB-016-S02 : L'indice est visible sur la grille
+      Given un indice affiché
+      When je regarde la grille
+      Then les cases de l'indice sont en jaune, les cases où des candidats seront éliminés en vert, et ces candidats sont cerclés de rouge
+
+    @nominal @ui
+    Scenario: REQ-WEB-016-S03 : Valider le coup
+      Given un indice affiché
+      When je touche « Valider le coup »
+      Then les candidats sont retirés, le message dit « <titre> appliqué (<n> action(s)). », l'indice disparaît et Annuler compte un coup de plus
+
+    @nominal @ui
+    Scenario: REQ-WEB-016-S04 : Annuler un indice validé
+      Given un indice validé
+      When je touche Annuler
+      Then les candidats éliminés reviennent en un seul coup
+
+    @limite @ui
+    Scenario: REQ-WEB-016-S05 : Aucun indice
+      Given une grille avec candidats sans indice pour la technique choisie
+      When je touche « Chercher »
+      Then le message dit « Aucun indice détecté pour <technique>. » et rien n'est surligné
+
+    @limite @ui
+    Scenario: REQ-WEB-016-S06 : Grille sans candidats
+      Given une grille sans aucun candidat
+      When je touche « Chercher »
+      Then le message ajoute d'annoter la grille ou de lancer la Touche magique
+
+    @limite @ui
+    Scenario: REQ-WEB-016-S07 : L'indice ne survit pas à un autre coup
+      Given un indice affiché
+      When je pose un chiffre, annote, annule, rétablis, change de technique ou lance une aide
+      Then l'indice, son surlignage et le bouton « Valider le coup » disparaissent
+
+    @nominal @ui
+    Scenario: REQ-WEB-016-S08 : Les quatre techniques sont proposées
+      Given l'écran de jeu
+      When j'ouvre la liste des techniques
+      Then elle propose Naked Pair, Hidden Pair, Naked Triple et Hidden Triple
+
 ---
 ## 7. Caméra
 <!-- ============================================================ -->
