@@ -2805,6 +2805,110 @@ Feature: Chercher, lire et valider un indice
       When j'ouvre la liste des techniques
       Then elle propose Naked Pair, Hidden Pair, Naked Triple et Hidden Triple
 
+<!-- ============================================================ -->
+<!-- REQ-WEB-017 : Unique Rectangle, Hidden Rectangle, BUG+1 (moteur) -->
+<!-- Catégorie : Web                                              -->
+<!-- Priorité  : Must                                             -->
+<!-- Statut    : Spécifié                                         -->
+<!-- Lié à     : REQ-SOL-011, REQ-SOL-012, REQ-SOL-013, REQ-SOL-021, REQ-WEB-015 -->
+<!-- ============================================================ -->
+Feature: Trouver un indice de rectangle ou de BUG+1
+  En tant que joueur, je veux que le moteur web trouve les mêmes indices Unique Rectangle, Hidden Rectangle et BUG+1 que la version
+  Python, afin de les retrouver à l'identique. Ces trois techniques supposent que la grille a une solution unique.
+
+  Rule: The engine shall find the same Unique Rectangle, Hidden Rectangle and BUG+1 hint as Python v2.3, with the same title, explanation, focus cells, placements, eliminations and links
+
+    @nominal
+    Scenario: REQ-WEB-017-S01 : Parité du Unique Rectangle
+      Given les 157 positions de la fixture de parité
+      When je cherche un Unique Rectangle (types 1 et 2) dans chacune
+      Then l'indice est identique à celui de Python, ou absent comme en Python
+
+    @nominal
+    Scenario: REQ-WEB-017-S02 : Parité du Hidden Rectangle
+      Given les 157 positions de la fixture de parité
+      When je cherche un Hidden Rectangle dans chacune
+      Then l'indice est identique à celui de Python, avec ses quatre liens forts
+
+    @nominal
+    Scenario: REQ-WEB-017-S03 : Parité du BUG+1
+      Given les 157 positions de la fixture de parité
+      When je cherche un BUG+1 dans chacune
+      Then l'indice est identique à celui de Python : une pose, sans élimination
+
+    @nominal
+    Scenario: REQ-WEB-017-S04 : Parité avec un chiffre imposé
+      Given les variantes de la fixture où un chiffre est imposé
+      When je cherche chacune des trois techniques en imposant ce chiffre
+      Then l'indice est identique à celui de Python
+
+    @nominal
+    Scenario: REQ-WEB-017-S05 : Unique Rectangle Type 1
+      Given un rectangle sur deux blocs dont trois coins sont {1,2} et le quatrième {1,2,5}
+      When je cherche un Unique Rectangle
+      Then 1 et 2 sont éliminés du quatrième coin
+
+    @nominal
+    Scenario: REQ-WEB-017-S06 : Unique Rectangle Type 2
+      Given un rectangle sur deux blocs dont deux coins sont {1,2} et deux coins alignés {1,2,5}, et une case de leur ligne avec le 5
+      When je cherche un Unique Rectangle
+      Then le 5 est éliminé des cases qui voient les deux coins en plus
+
+    @limite
+    Scenario: REQ-WEB-017-S07 : Rectangle dans un seul bloc ou sans élimination
+      Given un rectangle dans un seul bloc, puis un rectangle dont le quatrième coin n'a pas les chiffres de la paire
+      When je cherche un Unique Rectangle
+      Then aucun indice n'est trouvé
+
+    @nominal
+    Scenario: REQ-WEB-017-S08 : BUG+1 est une pose
+      Given une position de la fixture où toutes les cases vides ont deux candidats sauf une qui en a trois
+      When j'applique l'indice BUG+1
+      Then le chiffre est posé dans la case, en un seul coup annulable
+
+    @limite
+    Scenario: REQ-WEB-017-S09 : Deux cases à trois candidats
+      Given une grille dont deux cases ont trois candidats
+      When je cherche un BUG+1
+      Then aucun indice n'est trouvé
+
+<!-- ============================================================ -->
+<!-- REQ-WEB-018 : Indices de rectangle et de BUG+1 dans l'écran de jeu -->
+<!-- Catégorie : Web                                              -->
+<!-- Priorité  : Must                                             -->
+<!-- Statut    : Spécifié                                         -->
+<!-- Lié à     : REQ-WEB-016, REQ-WEB-017                         -->
+<!-- ============================================================ -->
+Feature: Chercher et valider un rectangle ou un BUG+1
+  En tant que joueur, je veux retrouver ces trois techniques dans la liste des techniques, afin de les chercher et de les valider
+  comme les paires et les triplets.
+
+  Rule: The game screen shall offer Unique Rectangle, Hidden Rectangle and BUG+1, and apply a BUG+1 hint by placing the digit
+
+    @nominal @ui
+    Scenario: REQ-WEB-018-S01 : La liste des techniques
+      Given l'écran de jeu
+      When j'ouvre la liste des techniques
+      Then elle propose aussi Unique Rectangle, Hidden Rectangle et BUG+1
+
+    @nominal @ui
+    Scenario: REQ-WEB-018-S02 : Unique Rectangle à l'écran
+      Given une grille avec un Unique Rectangle Type 1
+      When je choisis Unique Rectangle, je cherche, puis je valide le coup
+      Then les quatre coins sont en jaune, puis les deux chiffres sont retirés du coin en plus, en un coup annulable
+
+    @nominal @ui
+    Scenario: REQ-WEB-018-S03 : BUG+1 pose le chiffre
+      Given une position BUG+1
+      When je choisis BUG+1, je cherche, puis je valide le coup
+      Then la case est en jaune avec l'explication, le chiffre est posé, la case est sélectionnée et le message dit « BUG+1 (d en LxCy) appliqué »
+
+    @nominal @ui
+    Scenario: REQ-WEB-018-S04 : Annuler un BUG+1
+      Given un BUG+1 validé
+      When je touche Annuler
+      Then la case redevient vide avec ses candidats
+
 ---
 ## 7. Caméra
 <!-- ============================================================ -->
