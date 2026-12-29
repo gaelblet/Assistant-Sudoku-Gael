@@ -46,6 +46,10 @@ export interface Hint {
   placements: Placement[]
   eliminations: Elimination[]
   links: HintLink[]
+  /** Chiffre que l'indice concerne (poissons, chaînes) : mis en évidence dans les cases de l'indice. Propre à la version web. */
+  digit?: number
+  /** Liens à tracer en plus de `links` (poissons) ; ils ne font pas partie de l'indice exporté par Python. Propre à la version web. */
+  visualLinks?: HintLink[]
 }
 
 /** Techniques proposées à l'écran, de la plus simple à la plus complexe (ordre du moteur Python). */
@@ -409,6 +413,24 @@ function fishLabels(lines: number[], crosses: number[], byRows: boolean): [strin
 
 const range9 = [0, 1, 2, 3, 4, 5, 6, 7, 8]
 
+/** Lien entre deux cases qui voient le chiffre : fort si une de leurs maisons communes n'a que ces deux places, faible sinon. */
+export function linkBetween(board: SudokuBoard, d: number, a: number, b: number): HintLink {
+  const shared = HOUSES.find(
+    (house) => house.cells.includes(a) && house.cells.includes(b) && house.cells.filter((cell) => board.hasCandidate(cell, d)).length === 2,
+  )
+  return {
+    kind: shared ? 'strong' : 'weak',
+    digit: d,
+    source: { cell: a, digit: d },
+    target: { cell: b, digit: d },
+    house: shared ? { kind: shared.kind, index: shared.index } : null,
+  }
+}
+
+/** Relie les cases deux à deux, dans l'ordre donné. */
+const chainLinks = (board: SudokuBoard, d: number, cells: readonly number[]): HintLink[] =>
+  cells.slice(1).map((cell, i) => linkBetween(board, d, cells[i]!, cell))
+
 /** Poisson de taille `size` sur un chiffre : X-Wing (2) et Swordfish (3), REQ-SOL-018 et REQ-SOL-010. */
 function findFish(board: SudokuBoard, digit: number | undefined, size: 2 | 3, id: 'x_wing' | 'swordfish', name: string): Hint | null {
   for (const d of digit !== undefined ? [digit] : DIGITS) {
@@ -439,6 +461,11 @@ function findFish(board: SudokuBoard, digit: number | undefined, size: 2 | 3, id
           placements: [],
           eliminations,
           links: [],
+          digit: d,
+          visualLinks: [
+            ...lines.flatMap((line) => chainLinks(board, d, union.filter((cross) => holds(line, cross)).map((cross) => cell(line, cross)))),
+            ...union.flatMap((cross) => chainLinks(board, d, lines.filter((line) => holds(line, cross)).map((line) => cell(line, cross)))),
+          ],
         }
       }
     }
@@ -492,6 +519,12 @@ export function findSashimiXWing(board: SudokuBoard, digit?: number): Hint | nul
             placements: [],
             eliminations: targets.map((target) => ({ cell: target, digit: d })),
             links: [],
+            digit: d,
+            visualLinks: [
+              linkBetween(board, d, cell(full, cover[0]!), cell(full, cover[1]!)),
+              linkBetween(board, d, cell(full, corner), cell(other, corner)),
+              ...finCells.map((fin) => linkBetween(board, d, cell(other, corner), fin)),
+            ],
           }
         }
       }
@@ -647,6 +680,7 @@ export function findXChain(board: SudokuBoard, digit?: number): Hint | null {
               placements: [],
               eliminations,
               links,
+              digit: d,
             }
             const negElims = -eliminations.length
             if (best === null || links.length < best.length || (links.length === best.length && negElims < best.negElims)) {

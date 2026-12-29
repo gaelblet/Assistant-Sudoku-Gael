@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { SudokuBoard } from '../../src/engine/board'
-import { type Hint, TECHNIQUES, type TechniqueId, applyHint, findHint, findNextStep } from '../../src/engine/techniques'
+import { type Hint, TECHNIQUES, type TechniqueId, applyHint, findHint, findNextStep, linkBetween } from '../../src/engine/techniques'
 import { Game } from '../../src/session/game'
 import { type EncodedBoard, type EncodedHint, type PositionFixture, readFixture } from '../parity/format'
 import { decodeBoard } from './helpers'
@@ -232,6 +232,58 @@ describe('REQ-WEB-022 : ailes et chaînes', () => {
     hint.links.forEach((link, i) => expect(link.kind).toBe(i % 2 === 0 ? 'strong' : 'weak'))
     expect(hint.focus).toHaveLength(hint.links.length + 1)
     expect(hint.explanation).toMatch(/^X-Chain sur le chiffre \d : L\dC\d = L\dC\d( [-=] L\dC\d)+ → éliminer \d en /)
+  })
+})
+
+describe('REQ-WEB-024 : chiffre et liens à tracer', () => {
+  const kinds = (hint: Hint) => (hint.visualLinks ?? []).map((l) => l.kind)
+
+  // Scenario REQ-WEB-024-S01
+  it('un lien est fort quand la maison n’a que deux places, faible sinon', () => {
+    const two = boardWith({ 0: [1], 5: [1] })
+    expect(linkBetween(two, 1, 0, 5)).toMatchObject({ kind: 'strong', house: { kind: 'row', index: 0 } })
+    const three = boardWith({ 0: [1], 5: [1], 8: [1] })
+    expect(linkBetween(three, 1, 0, 5)).toMatchObject({ kind: 'weak', house: null })
+  })
+
+  // Scenario REQ-WEB-024-S02
+  it('X-Wing : liens forts dans les lignes de base, faible puis fort dans les colonnes', () => {
+    const hint = findHint(boardWith({ 2: [1], 6: [1], 38: [1], 42: [1], 65: [1] }), 'x_wing')!
+    expect(hint.digit).toBe(1)
+    expect(hint.links).toEqual([])
+    expect(kinds(hint)).toEqual(['strong', 'strong', 'weak', 'strong'])
+    expect(hint.visualLinks!.map((l) => [l.source.cell, l.target.cell])).toEqual([[2, 6], [38, 42], [2, 38], [6, 42]])
+  })
+
+  // Scenario REQ-WEB-024-S03
+  it('Swordfish : cases consécutives des lignes de base et des colonnes de couverture reliées', () => {
+    const hint = findHint(boardWith({ 0: [1], 1: [1], 28: [1], 29: [1], 54: [1], 56: [1], 73: [1] }), 'swordfish')!
+    expect(hint.digit).toBe(1)
+    expect(hint.visualLinks).toHaveLength(6)
+    expect(kinds(hint).filter((k) => k === 'weak')).toHaveLength(1)
+  })
+
+  // Scenario REQ-WEB-024-S04
+  it('Sashimi X-Wing : ligne pleine, coin, ailerons', () => {
+    let checked = 0
+    for (const p of positions) {
+      if (!p.hints.sashimi_x_wing) continue
+      const hint = findHint(decodeBoard(p.board as EncodedBoard), 'sashimi_x_wing')!
+      const fins = hint.focus.length - 3
+      expect(hint.digit).toBeGreaterThanOrEqual(1)
+      expect(hint.visualLinks, `position ${p.id}`).toHaveLength(2 + fins)
+      expect(hint.links).toEqual([])
+      checked++
+    }
+    expect(checked).toBeGreaterThan(5)
+  })
+
+  // Scenario REQ-WEB-024-S05
+  it('X-Chain : le chiffre de la chaîne', () => {
+    const p = positions.find((x) => x.hints.x_chain)!
+    const hint = findHint(decodeBoard(p.board as EncodedBoard), 'x_chain')!
+    expect(hint.digit).toBe(hint.links[0]!.digit)
+    expect(hint.visualLinks).toBeUndefined()
   })
 })
 

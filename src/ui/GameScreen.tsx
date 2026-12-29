@@ -387,6 +387,12 @@ export function GameScreen({ game, onNewGrid, onOpenText }: GameScreenProps) {
             {summary}
           </p>
         )}
+        {hint !== null && (hint.links.length > 0 || (hint.visualLinks?.length ?? 0) > 0) && (
+          <p className="legend" data-testid="legend">
+            Liens :<span className="swatch strong" aria-hidden="true" />fort
+            <span className="swatch weak" aria-hidden="true" />faible
+          </p>
+        )}
         {suggestion !== null && (
           <button type="button" className="suggestion" onClick={followSuggestion}>
             Chercher {suggestionName(suggestion)}

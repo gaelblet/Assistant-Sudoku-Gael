@@ -374,3 +374,57 @@ button.suggestion {
   color: #fff;
   font-weight: 700;
 }
+
+.grid {
+  position: relative;
+}
+.hint-links {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.hint-link {
+  fill: none;
+  stroke-width: 2.4;
+  vector-effect: non-scaling-stroke;
+}
+.hint-link.strong {
+  stroke: #dc2626;
+}
+.hint-link.weak {
+  stroke: #2563eb;
+  stroke-dasharray: 5 4;
+  stroke-width: 2;
+}
+.hint-ring {
+  fill: none;
+  stroke-width: 1.8;
+  vector-effect: non-scaling-stroke;
+}
+.hint-ring.strong {
+  stroke: #dc2626;
+}
+.hint-ring.weak {
+  stroke: #2563eb;
+}
+.candidates .hint-digit {
+  color: #b45309;
+  font-weight: 700;
+}
+.legend {
+  margin: 0;
+  font-size: 0.85rem;
+  color: #475569;
+}
+.legend .swatch {
+  display: inline-block;
+  width: 1.6rem;
+  margin: 0 0.3rem 0.2rem 0.6rem;
+  border-top: 3px solid #dc2626;
+  vertical-align: middle;
+}
+.legend .swatch.weak {
+  border-top: 3px dashed #2563eb;
+}

@@ -1,5 +1,5 @@
 import type { SudokuBoard } from '../engine/board'
-import type { Hint } from '../engine/techniques'
+import type { Hint, HintLink } from '../engine/techniques'
 import { boxOf, cellLabel, colOf, rowOf } from '../engine/topology'
 
 export interface GridProps {
@@ -18,6 +18,30 @@ export interface GridProps {
   hint?: Hint | null
 }
 
+/** Centre du candidat `digit` de la case, en unités de case (la grille fait 9 × 9). */
+function anchor(cell: number, digit: number): [number, number] {
+  return [colOf(cell) + ((digit - 1) % 3 + 0.5) / 3, rowOf(cell) + (Math.floor((digit - 1) / 3) + 0.5) / 3]
+}
+
+/** Liens de l'indice tracés sur la grille : trait plein rouge pour un lien fort, pointillé bleu pour un lien faible. */
+function HintLinks({ links }: { links: readonly HintLink[] }) {
+  return (
+    <svg className="hint-links" viewBox="0 0 9 9" preserveAspectRatio="none" aria-hidden="true" data-testid="hint-links">
+      {links.map((link, i) => {
+        const [x1, y1] = anchor(link.source.cell, link.source.digit)
+        const [x2, y2] = anchor(link.target.cell, link.target.digit)
+        return <line key={i} className={`hint-link ${link.kind}`} data-kind={link.kind} x1={x1} y1={y1} x2={x2} y2={y2} />
+      })}
+      {links.flatMap((link, i) =>
+        [link.source, link.target].map((end, j) => {
+          const [x, y] = anchor(end.cell, end.digit)
+          return <circle key={`${i}-${j}`} className={`hint-ring ${link.kind}`} data-kind={link.kind} cx={x} cy={y} r={0.15} />
+        }),
+      )}
+    </svg>
+  )
+}
+
 function describe(board: SudokuBoard, cell: number, isWrong: boolean): string {
   const value = board.value(cell)
   if (value !== null) return `${cellLabel(cell)}, ${value}${board.isGiven(cell) ? ', énoncé' : ''}${isWrong ? ', erreur' : ''}`
@@ -31,6 +55,7 @@ function describe(board: SudokuBoard, cell: number, isWrong: boolean): string {
 export function Grid({ board, selected, onSelect, conflicts, wrong, uncertain, activeDigit, hint }: GridProps) {
   const selectedValue = selected === null ? null : board.value(selected)
   const focus = new Set(hint?.focus ?? [])
+  const links = [...(hint?.links ?? []), ...(hint?.visualLinks ?? [])]
   const placed = new Set(hint?.placements.map((p) => p.cell * 10 + p.digit) ?? [])
   const places = new Set(hint?.placements.map((p) => p.cell) ?? [])
   const targets = new Set(hint?.eliminations.map((e) => e.cell) ?? [])
@@ -81,7 +106,7 @@ export function Grid({ board, selected, onSelect, conflicts, wrong, uncertain, a
                 ) : (
                   <span className="candidates" aria-hidden="true">
                     {Array.from({ length: 9 }, (_, i) => (
-                      <span key={i} data-digit={i + 1} className={placed.has(cell * 10 + i + 1) ? 'hint-place' : eliminated.has(cell * 10 + i + 1) ? 'hint-elim' : activeDigit === i + 1 && board.hasCandidate(cell, i + 1) ? 'active-digit' : undefined}>
+                      <span key={i} data-digit={i + 1} className={placed.has(cell * 10 + i + 1) ? 'hint-place' : eliminated.has(cell * 10 + i + 1) ? 'hint-elim' : hint?.digit === i + 1 && focus.has(cell) ? 'hint-digit' : activeDigit === i + 1 && board.hasCandidate(cell, i + 1) ? 'active-digit' : undefined}>
                         {board.hasCandidate(cell, i + 1) ? i + 1 : ''}
                       </span>
                     ))}
@@ -92,6 +117,7 @@ export function Grid({ board, selected, onSelect, conflicts, wrong, uncertain, a
           })}
         </div>
       ))}
+      {links.length > 0 && <HintLinks links={links} />}
     </div>
   )
 }

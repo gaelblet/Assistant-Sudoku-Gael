@@ -371,3 +371,82 @@ describe('REQ-WEB-023 : ailes et chaînes', () => {
     expect(validate()).toBeEnabled()
   })
 })
+
+// Feature: chiffre et liens visibles (REQ-WEB-024)
+describe('REQ-WEB-024 : chiffre et liens tracés', () => {
+  const xWing = () => {
+    const game = Game.fromGivens(Array.from({ length: 81 }, () => null))
+    const notes: Record<number, number[]> = { 2: [1], 6: [1], 38: [1], 42: [1], 65: [1] }
+    for (const [c, digits] of Object.entries(notes)) for (const d of digits) game.board.addCandidate(Number(c), d, { force: true })
+    return game
+  }
+  const lines = () => [...document.querySelectorAll('[data-testid="hint-links"] line')]
+
+  // Scenarios REQ-WEB-024-S07 et S08
+  it('X-Wing : le 1 est mis en évidence et quatre liens sont tracés, deux fois anneaux', () => {
+    show(xWing())
+    choose('x_wing')
+    search()
+    for (const l of ['L1C3', 'L1C7', 'L5C3', 'L5C7']) {
+      expect(cell(l).querySelector('[data-digit="1"]')).toHaveClass('hint-digit')
+    }
+    expect(lines().map((l) => l.getAttribute('data-kind'))).toEqual(['strong', 'strong', 'weak', 'strong'])
+    expect(document.querySelectorAll('[data-testid="hint-links"] circle')).toHaveLength(8)
+    expect([...cell('L8C3').querySelectorAll('.hint-elim')].map((e) => e.textContent)).toEqual(['1'])
+  })
+
+  // Scenario REQ-WEB-024-S09
+  it('affiche une légende seulement quand l’indice a des liens', () => {
+    show(xWing())
+    choose('x_wing')
+    search()
+    expect(screen.getByTestId('legend')).toHaveTextContent('Liens')
+    choose('naked_pair')
+    expect(screen.queryByTestId('legend')).toBeNull()
+  })
+
+  // Scenario REQ-WEB-024-S08 (X-Chain)
+  it('trace les liens de la X-Chain, forts et faibles en alternance', () => {
+    const p = readFixture<PositionFixture[]>('positions.json').find((x) => x.hints.x_chain)!
+    const game = Game.fromGivens(Array.from({ length: 81 }, () => null))
+    game.board.restore(decodeBoard(p.board as EncodedBoard).snapshot())
+    show(game)
+    choose('x_chain')
+    search()
+    expect(lines().map((l) => l.getAttribute('data-kind'))).toEqual(p.hints.x_chain!.links.map((l) => l.kind))
+    expect(screen.getByTestId('legend')).toBeInTheDocument()
+  })
+
+  // Scenario REQ-WEB-024-S10
+  it('retire traits, anneaux et légende quand on valide le coup', () => {
+    show(xWing())
+    choose('x_wing')
+    search()
+    fireEvent.click(validate())
+    expect(document.querySelector('[data-testid="hint-links"]')).toBeNull()
+    expect(screen.queryByTestId('legend')).toBeNull()
+    expect(document.querySelector('.hint-digit')).toBeNull()
+  })
+
+  // Scenario REQ-WEB-024-S11
+  it('laisse sélectionner une case malgré les traits', () => {
+    show(xWing())
+    choose('x_wing')
+    search()
+    fireEvent.click(cell('L5C5'))
+    expect(cell('L5C5')).toHaveAttribute('aria-selected', 'true')
+    expect(lines()).toHaveLength(4)
+  })
+
+  // Scenario REQ-WEB-024-S04 (écran)
+  it('Sashimi X-Wing : trace des liens et met le chiffre en évidence', () => {
+    const p = readFixture<PositionFixture[]>('positions.json').find((x) => x.hints.sashimi_x_wing)!
+    const game = Game.fromGivens(Array.from({ length: 81 }, () => null))
+    game.board.restore(decodeBoard(p.board as EncodedBoard).snapshot())
+    show(game)
+    choose('sashimi_x_wing')
+    search()
+    expect(lines().length).toBeGreaterThanOrEqual(3)
+    expect(document.querySelectorAll('.hint-digit').length).toBe(p.hints.sashimi_x_wing!.focus.length)
+  })
+})
