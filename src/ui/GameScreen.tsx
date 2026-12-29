@@ -1,5 +1,6 @@
 import { useEffect, useReducer, useRef, useState } from 'react'
 import { conflictingCells, findConflicts } from '../engine/conflicts'
+import { type Hint, TECHNIQUES, type TechniqueId } from '../engine/techniques'
 import { cellLabel } from '../engine/topology'
 import { writeAutosave } from '../session/autosave'
 import type { Game } from '../session/game'
@@ -27,6 +28,8 @@ export function GameScreen({ game, onNewGrid, onOpenText }: GameScreenProps) {
   const [menuOpen, setMenuOpen] = useState(false)
   const [warning, setWarning] = useState<string | null>(null)
   const [summary, setSummary] = useState<string | null>(null)
+  const [technique, setTechnique] = useState<TechniqueId>('naked_pair')
+  const [hint, setHint] = useState<Hint | null>(null)
   const fileInput = useRef<HTMLInputElement>(null)
   const menu = useRef<HTMLDivElement>(null)
 
@@ -36,11 +39,33 @@ export function GameScreen({ game, onNewGrid, onOpenText }: GameScreenProps) {
     setWarning(
       saved.ok ? null : "La reprise automatique est indisponible : enregistrez la partie dans un fichier pour la garder.",
     )
+    setHint(null)
     refresh()
   }
 
-  /** Efface le dernier message : il ne vaut que jusqu'à l'action suivante. */
-  const quiet = () => setSummary(null)
+  /** Efface le dernier message et l'indice : ils ne valent que jusqu'à l'action suivante. */
+  const quiet = () => {
+    setSummary(null)
+    setHint(null)
+  }
+
+  /** Cherche la technique choisie : explication, surlignage et « Valider le coup », ou message d'absence d'indice. */
+  const search = () => {
+    const found = game.findHint(technique)
+    setHint(found)
+    const name = TECHNIQUES.find((t) => t.id === technique)!.name
+    if (found !== null) setSummary(found.explanation)
+    else if (game.hasCandidates()) setSummary(`Aucun indice détecté pour ${name}.`)
+    else setSummary(`Aucun indice détecté pour ${name} : la grille n’a pas de candidats. Lancez la Touche magique ou annotez la grille.`)
+  }
+
+  /** Valide l'indice affiché : un seul coup annulable, au titre de l'indice. */
+  const validateHint = () => {
+    if (hint === null) return
+    const applied = game.applyHint(hint)
+    setSummary(applied > 0 ? `${hint.title} appliqué (${applied} action${applied > 1 ? 's' : ''}).` : 'Aucune modification appliquée (historique inchangé).')
+    changed()
+  }
 
   const magic = () => {
     const report = game.magic()
@@ -198,6 +223,7 @@ export function GameScreen({ game, onNewGrid, onOpenText }: GameScreenProps) {
           conflicts={conflicts}
           wrong={wrong}
           activeDigit={mode === 'candidate' ? activeDigit : null}
+          hint={hint}
         />
       </div>
       <div className="controls">
@@ -322,6 +348,28 @@ export function GameScreen({ game, onNewGrid, onOpenText }: GameScreenProps) {
           </button>
           <button type="button" onClick={() => singles('Hidden Single')}>
             Hidden Single
+          </button>
+        </div>
+        <div className="techniques" role="group" aria-label="Techniques">
+          <select
+            aria-label="Technique"
+            value={technique}
+            onChange={(event) => {
+              setTechnique(event.target.value as TechniqueId)
+              quiet()
+            }}
+          >
+            {TECHNIQUES.map((t) => (
+              <option key={t.id} value={t.id}>
+                {t.name}
+              </option>
+            ))}
+          </select>
+          <button type="button" onClick={search}>
+            Chercher
+          </button>
+          <button type="button" className="apply-hint" disabled={hint === null} onClick={validateHint}>
+            Valider le coup
           </button>
         </div>
         {summary !== null && (
