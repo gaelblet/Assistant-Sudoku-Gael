@@ -12,7 +12,8 @@ export interface HomeScreenProps {
 /** Écran d'accueil : nouvelle grille, ouverture d'un fichier, reprise de la partie en cours. */
 export function HomeScreen({ hasSavedGame, notice, onResume, onSetup, onOpenText, onPhoto }: HomeScreenProps) {
   const fileInput = useRef<HTMLInputElement>(null)
-  const photoInput = useRef<HTMLInputElement>(null)
+  const cameraInput = useRef<HTMLInputElement>(null)
+  const galleryInput = useRef<HTMLInputElement>(null)
   return (
     <main className="screen home">
       <h1>Assistant Sudoku</h1>
@@ -28,15 +29,32 @@ export function HomeScreen({ hasSavedGame, notice, onResume, onSetup, onOpenText
             Reprendre la partie en cours
           </button>
         )}
-        <button type="button" className={hasSavedGame ? undefined : 'primary'} onClick={() => photoInput.current?.click()}>
+        {/* « capture » ouvre directement l'appareil photo arrière ; sans lui, le système ouvre la galerie. */}
+        <button type="button" className={hasSavedGame ? undefined : 'primary'} onClick={() => cameraInput.current?.click()}>
           Photographier une grille
         </button>
         <input
-          ref={photoInput}
+          ref={cameraInput}
+          type="file"
+          accept="image/*"
+          capture="environment"
+          hidden
+          aria-label="Photo de la grille"
+          onChange={(event) => {
+            const file = event.target.files?.[0]
+            event.target.value = ''
+            if (file) onPhoto(file)
+          }}
+        />
+        <button type="button" onClick={() => galleryInput.current?.click()}>
+          Choisir une image
+        </button>
+        <input
+          ref={galleryInput}
           type="file"
           accept="image/*"
           hidden
-          aria-label="Photo de la grille"
+          aria-label="Image de la grille"
           onChange={(event) => {
             const file = event.target.files?.[0]
             event.target.value = ''

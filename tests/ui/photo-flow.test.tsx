@@ -16,7 +16,8 @@ const GOOD = grid('difficile-capture.png')
 
 const cell = (label: string) => screen.getByRole('gridcell', { name: new RegExp(`^${label},`) })
 const pad = (name: string) => within(screen.getByRole('group', { name: 'Chiffres' })).getByRole('button', { name })
-const photoInput = () => screen.getByLabelText('Photo de la grille') as HTMLInputElement
+const cameraInput = () => screen.getByLabelText('Photo de la grille') as HTMLInputElement
+const galleryInput = () => screen.getByLabelText('Image de la grille') as HTMLInputElement
 
 const result = (givens: (number | null)[], uncertain: number[] = []): PhotoResult => ({
   givens,
@@ -27,7 +28,7 @@ const result = (givens: (number | null)[], uncertain: number[] = []): PhotoResul
 async function choosePhoto(analyze: AnalyzePhoto) {
   render(<App analyze={analyze} />)
   await act(async () => {
-    fireEvent.change(photoInput(), { target: { files: [new File(['x'], 'photo.jpg', { type: 'image/jpeg' })] } })
+    fireEvent.change(galleryInput(), { target: { files: [new File(['x'], 'photo.jpg', { type: 'image/jpeg' })] } })
   })
 }
 
@@ -35,16 +36,33 @@ beforeEach(() => localStorage.clear())
 
 // Feature: Charger une grille à partir d'une photo (REQ-CAM-001)
 describe('REQ-CAM-001 : choisir une photo', () => {
-  // Scenario REQ-CAM-001-S01 : prendre ou choisir une image
-  it('propose le sélecteur d’image du système, appareil photo et galerie compris', () => {
+  // Scenario REQ-CAM-001-S01 : prendre une photo avec l'appareil
+  it('ouvre directement l’appareil photo arrière avec « Photographier une grille »', () => {
     render(<App analyze={vi.fn()} />)
     expect(screen.getByRole('button', { name: 'Photographier une grille' })).toBeInTheDocument()
-    expect(photoInput()).toHaveAttribute('accept', 'image/*')
-    // Sans l'attribut « capture », le système propose la galerie en plus de l'appareil photo.
-    expect(photoInput()).not.toHaveAttribute('capture')
+    expect(cameraInput()).toHaveAttribute('accept', 'image/*')
+    expect(cameraInput()).toHaveAttribute('capture', 'environment')
   })
 
-  // Scenario REQ-CAM-001-S03 : fichier qui n'est pas une image
+  // Scenario REQ-CAM-001-S02 : choisir une image existante
+  it('ouvre la galerie avec « Choisir une image », sans forcer l’appareil photo', () => {
+    render(<App analyze={vi.fn()} />)
+    expect(screen.getByRole('button', { name: 'Choisir une image' })).toBeInTheDocument()
+    expect(galleryInput()).toHaveAttribute('accept', 'image/*')
+    expect(galleryInput()).not.toHaveAttribute('capture')
+  })
+
+  it('lit la photo prise avec l’appareil comme une image choisie', async () => {
+    const analyze = vi.fn<AnalyzePhoto>(() => Promise.resolve(result(GOOD)))
+    render(<App analyze={analyze} />)
+    await act(async () => {
+      fireEvent.change(cameraInput(), { target: { files: [new File(['x'], 'photo.jpg', { type: 'image/jpeg' })] } })
+    })
+    expect(analyze).toHaveBeenCalledOnce()
+    expect(await screen.findByRole('grid')).toBeInTheDocument()
+  })
+
+  // Scenario REQ-CAM-001-S04 : fichier qui n'est pas une image
   it('affiche un message et ne crée aucune grille quand le fichier n’est pas une image', async () => {
     const analyze: AnalyzePhoto = () => Promise.reject(Object.assign(new Error('x'), { name: 'ImageDecodeError' }))
     await choosePhoto(analyze)

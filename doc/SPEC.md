@@ -1,7 +1,7 @@
 # Spécification — Assistant Sudoku (version web)
 
 ## Métadonnées
-- Version : 0.4.0
+- Version : 0.4.1
 - Date    : 2026-12-29
 - Statut  : Brouillon
 - Référence : version Python v2.3. Les exigences REQ-DOM, REQ-SOL, REQ-UI, REQ-STO et REQ-TRV décrivent le
@@ -2248,22 +2248,27 @@ Feature: Charger une grille à partir d'une photo
 
   Rule: The app shall let the user take a photo with the device camera or pick an image file, and shall process it entirely in the browser without sending it anywhere
     @nominal @ui
-    Scenario: REQ-CAM-001-S01 : Prendre ou choisir une image
+    Scenario: REQ-CAM-001-S01 : Prendre une photo avec l'appareil
       Given l'écran d'accueil sur un téléphone
       When je touche « Photographier une grille »
-      Then le sélecteur d'image du système propose l'appareil photo et la galerie
+      Then l'appareil photo arrière s'ouvre directement
+    @nominal @ui
+    Scenario: REQ-CAM-001-S02 : Choisir une image existante
+      Given l'écran d'accueil
+      When je touche « Choisir une image »
+      Then le sélecteur de fichiers ou la galerie du système s'ouvre, sans forcer l'appareil photo
     @nominal
-    Scenario: REQ-CAM-001-S02 : Orientation EXIF respectée
+    Scenario: REQ-CAM-001-S03 : Orientation EXIF respectée
       Given une photo de téléphone dont l'orientation est inscrite dans les métadonnées EXIF
       When l'image est décodée
       Then elle est redressée dans le bon sens avant toute analyse
     @robustesse
-    Scenario: REQ-CAM-001-S03 : Fichier qui n'est pas une image
+    Scenario: REQ-CAM-001-S04 : Fichier qui n'est pas une image
       Given un fichier texte choisi à la place d'une image
       When l'application tente de le décoder
       Then un message demande une photo ou une capture d'écran, et aucune grille n'est créée
     @nominal
-    Scenario: REQ-CAM-001-S04 : Aucune donnée n'est envoyée
+    Scenario: REQ-CAM-001-S05 : Aucune donnée n'est envoyée
       Given la reconnaissance d'une grille
       When je regarde les requêtes réseau pendant l'analyse
       Then aucune requête ne transporte l'image

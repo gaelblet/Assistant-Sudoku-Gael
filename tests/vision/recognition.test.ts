@@ -80,7 +80,7 @@ describe('REQ-CAM-003 : reconnaissance', () => {
     }
   })
 
-  // Scenario REQ-CAM-001-S04 : aucune donnée n'est envoyée
+  // Scenario REQ-CAM-001-S05 : aucune donnée n'est envoyée
   it('n’envoie aucune requête réseau pendant l’analyse', () => {
     expect(fetchCalls).toBe(0)
   })

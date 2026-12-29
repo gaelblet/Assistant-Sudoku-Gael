@@ -17,7 +17,7 @@ const square = (file: string) => {
 
 // Feature: Charger une grille à partir d'une photo (REQ-CAM-001)
 describe('REQ-CAM-001 : image', () => {
-  // Scenario REQ-CAM-001-S02 : orientation EXIF respectée
+  // Scenario REQ-CAM-001-S03 : orientation EXIF respectée
   it('lit l’orientation EXIF des photos et les redresse en portrait', () => {
     for (const file of photos) {
       const bytes = new Uint8Array(readFileSync(join(VISION_DIR, file)))

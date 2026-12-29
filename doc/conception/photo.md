@@ -1,6 +1,14 @@
 # Conception : lecture d'une grille par photo
 > Exigences : REQ-CAM-001 à REQ-CAM-005 dans `doc/SPEC.md`.
 
+## Prise de vue
+L'accueil propose deux boutons, deux `<input type="file" accept="image/*">` cachés :
+- **Photographier une grille** : avec `capture="environment"`, le navigateur ouvre directement l'appareil photo arrière
+  (Android et iOS). Sur ordinateur, l'attribut est ignoré et c'est le sélecteur de fichiers.
+- **Choisir une image** : sans `capture`, galerie ou fichiers.
+Une première version n'avait qu'un bouton sans `capture`, en comptant sur le système pour proposer les deux ; sur
+Android, le sélecteur n'offrait que les images déjà enregistrées.
+
 ## Chaîne de traitement
 `src/vision/pipeline.ts` (`readGrid`) enchaîne, sur des tableaux d'octets, sans canevas ni DOM :
 1. **Niveaux de gris** (`image.ts`), puis réduction à 1000 pixels pour la recherche de la grille.
