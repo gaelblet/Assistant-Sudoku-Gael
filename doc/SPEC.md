@@ -2367,7 +2367,7 @@ Feature: Poser d'un clic les singles évidents
   Rule: The UI shall offer the two buttons next to the magic key and report the placements
 
     @nominal @ui
-    Scenario: REQ-WEB-009-S07 : Boutons à côté de la Touche magique
+    Scenario: REQ-WEB-009-S07 : Boutons à côté de la Touche magique (remplacé par REQ-WEB-025-S01)
       Given une partie en cours
       When je regarde les aides à la résolution
       Then les boutons Touche magique, Naked Single et Hidden Single sont dans le même groupe
@@ -3018,13 +3018,13 @@ Feature: Quand la Touche magique ne trouve plus rien, suggérer la technique qui
   Rule: The game screen shall offer the suggested technique when the magic touch finds nothing more to add, and shall offer the three fish techniques in its list
 
     @nominal @ui
-    Scenario: REQ-WEB-020-S04 : La Touche magique suggère une technique
+    Scenario: REQ-WEB-020-S04 : La Touche magique suggère une technique (bouton remplacé par la présélection, REQ-WEB-025-S03)
       Given une grille évaluée où la Touche magique n'a plus rien à ajouter et où une technique permet d'avancer
       When je touche « Touche magique »
       Then le message annonce qu'il n'y a plus rien à ajouter et nomme la technique suggérée, avec un bouton « Chercher <technique> »
 
     @nominal @ui
-    Scenario: REQ-WEB-020-S05 : Chercher la technique suggérée
+    Scenario: REQ-WEB-020-S05 : Chercher la technique suggérée (remplacé par REQ-WEB-025-S04)
       Given une technique suggérée
       When je touche « Chercher <technique> »
       Then la technique est choisie dans la liste, l'indice s'affiche avec son explication et « Valider le coup » devient actif
@@ -3042,13 +3042,13 @@ Feature: Quand la Touche magique ne trouve plus rien, suggérer la technique qui
       Then le message est le compte rendu habituel, sans suggestion
 
     @limite @ui
-    Scenario: REQ-WEB-020-S08 : La suggestion ne survit pas à un autre coup
+    Scenario: REQ-WEB-020-S08 : La suggestion ne survit pas à un autre coup (sans objet depuis REQ-WEB-025 : la liste garde sa valeur)
       Given une technique suggérée
       When je pose un chiffre, annote, annule ou lance une aide
       Then la suggestion disparaît
 
     @nominal @ui
-    Scenario: REQ-WEB-020-S09 : Suggestion d'un single
+    Scenario: REQ-WEB-020-S09 : Suggestion d'un single (remplacé par REQ-WEB-025-S05)
       Given une grille où la Touche magique n'a plus rien à ajouter mais où un Naked Single existe
       When je touche « Touche magique »
       Then le message nomme Naked Single et le bouton « Lancer Naked Single » le pose comme le bouton d'aide
@@ -3083,7 +3083,7 @@ Feature: Illustrer un single avant de le poser
     @nominal @ui
     Scenario: REQ-WEB-021-S02 : Le bouton illustre, il ne pose pas
       Given des candidats remplis et un Hidden Single
-      When je touche « Hidden Single » dans les aides
+      When je choisis Hidden Single dans la liste des techniques et je touche « Chercher » (depuis la v1.6, REQ-WEB-025)
       Then l'explication s'affiche, la maison est surlignée en jaune, la case où le chiffre sera posé en vert avec son chiffre mis en évidence, « Valider le coup » est actif et rien n'est posé
 
     @nominal @ui
@@ -3095,19 +3095,19 @@ Feature: Illustrer un single avant de le poser
     @limite @ui
     Scenario: REQ-WEB-021-S04 : Aucun single
       Given une grille sans candidat, puis après la Touche magique
-      When je touche « Naked Single »
+      When je choisis Naked Single dans la liste et je touche « Chercher »
       Then le message invite à lancer la Touche magique ou à annoter la première fois, et dit « Aucun indice détecté pour Naked Single. » la seconde, sans rien poser
 
     @nominal @ui
     Scenario: REQ-WEB-021-S05 : Les singles sont dans la liste des techniques
       Given l'écran de jeu
       When j'ouvre la liste des techniques
-      Then Hidden Single et Naked Single en sont les deux premières entrées, et les boutons des aides les choisissent dans la liste
+      Then Hidden Single et Naked Single en sont les deux premières entrées (depuis la v1.6, il n'y a plus de bouton séparé, REQ-WEB-025)
 
     @nominal @ui
     Scenario: REQ-WEB-021-S06 : La suggestion de la Touche magique passe par l'indice
       Given une grille évaluée où un Naked Single existe
-      When je touche « Touche magique » puis « Chercher Naked Single »
+      When je touche « Touche magique » puis « Chercher » (la liste est déjà sur Naked Single, REQ-WEB-025)
       Then le single est illustré et attend « Valider le coup », comme toute autre technique
 
 <!-- ============================================================ -->
@@ -3289,6 +3289,70 @@ Feature: Voir le chiffre et les liens d'un indice
       Given un indice avec des liens affiché
       When je touche une case de la grille
       Then la case est sélectionnée comme sans indice
+
+<!-- ============================================================ -->
+<!-- REQ-WEB-025 : Aides compactes et suggestion par présélection -->
+<!-- Catégorie : Web                                              -->
+<!-- Priorité  : Should                                           -->
+<!-- Statut    : Spécifié                                         -->
+<!-- Lié à     : REQ-WEB-008, REQ-WEB-016, REQ-WEB-020, REQ-WEB-021 -->
+<!-- ============================================================ -->
+Feature: Une zone d'aides plus compacte
+  En tant que joueur, je veux la liste des techniques à côté de la Touche magique, sans boutons en double pour les singles, et que
+  la Touche magique, quand elle ne trouve plus rien, choisisse elle-même la bonne technique dans la liste, afin de gagner de la place
+  et de n'avoir qu'à toucher « Chercher ». Depuis la v1.6, cette présélection remplace le bouton « Chercher <technique> » de REQ-WEB-020.
+
+  Rule: The game screen shall put the Magic touch and the technique list side by side, with « Chercher » and « Valider le coup » on the next line, and no separate Naked Single or Hidden Single button
+
+    @nominal @ui
+    Scenario: REQ-WEB-025-S01 : Touche magique et liste côte à côte
+      Given l'écran de jeu
+      When je regarde les aides à la résolution
+      Then le groupe contient la Touche magique et la liste des techniques, et aucun bouton Naked Single ni Hidden Single
+
+    @nominal @ui
+    Scenario: REQ-WEB-025-S02 : Chercher et Valider le coup sous les aides
+      Given l'écran de jeu
+      When je regarde la ligne sous les aides
+      Then elle contient « Chercher » et « Valider le coup » ; Naked Single et Hidden Single restent des entrées de la liste
+
+  Rule: The game screen shall, when the Magic touch finds nothing to add, select in the technique list the simplest technique that makes progress and say so in the message, without a suggestion button
+
+    @nominal @ui
+    Scenario: REQ-WEB-025-S03 : La liste est prépositionnée
+      Given une grille évaluée où la Touche magique n'a plus rien à ajouter et où une technique permet d'avancer
+      When je touche « Touche magique »
+      Then la liste se place sur cette technique, le message dit « Technique suggérée : <technique> » et invite à toucher « Chercher », sans bouton de plus, la grille et l'historique étant inchangés
+
+    @nominal @ui
+    Scenario: REQ-WEB-025-S04 : Chercher montre l'indice de la technique choisie
+      Given la liste prépositionnée par la Touche magique
+      When je touche « Chercher »
+      Then l'indice de cette technique s'affiche avec son explication et « Valider le coup » devient actif
+
+    @nominal @ui
+    Scenario: REQ-WEB-025-S05 : Un single peut être suggéré
+      Given une grille évaluée où la Touche magique n'a plus rien à ajouter mais où un Naked Single existe
+      When je touche « Touche magique » puis « Chercher »
+      Then la liste est sur Naked Single et le single est illustré, en attente de « Valider le coup »
+
+    @limite @ui
+    Scenario: REQ-WEB-025-S06 : Aucune technique ne permet d'avancer
+      Given une grille évaluée où aucune technique disponible ne trouve d'indice
+      When je touche « Touche magique »
+      Then le message le dit et la liste garde la technique choisie par le joueur
+
+    @limite @ui
+    Scenario: REQ-WEB-025-S07 : La Touche magique a travaillé
+      Given une grille où la Touche magique ajoute des candidats
+      When je touche « Touche magique »
+      Then la liste garde la technique choisie par le joueur et le message est le compte rendu habituel
+
+    @limite @ui
+    Scenario: REQ-WEB-025-S08 : Le joueur garde la main
+      Given la liste prépositionnée par la Touche magique
+      When je choisis une autre technique dans la liste, puis je touche « Chercher »
+      Then c'est l'autre technique qui est cherchée
 
 ---
 ## 7. Caméra
