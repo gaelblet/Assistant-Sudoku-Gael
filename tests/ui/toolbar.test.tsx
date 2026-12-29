@@ -270,44 +270,71 @@ describe('REQ-WEB-012 : réinitialiser à l’énoncé', () => {
     fireEvent.click(pad(String(digit)))
   }
 
-  // Scenario REQ-WEB-012-S01 : les énoncés restent, tout le reste est effacé, en un coup
-  it('garde l’énoncé et efface valeurs, candidats et exclusions en une seule entrée d’historique', () => {
+  const confirm = (answer: boolean) => vi.spyOn(window, 'confirm').mockReturnValue(answer)
+  // Scenario REQ-WEB-012-S01 : les énoncés restent, tout le reste est effacé, historique compris
+  it('garde l’énoncé et efface valeurs, candidats, exclusions et historique', () => {
+    const ask = confirm(true)
     const game = show(Game.fromGivens(MAESTRO))
     const [a, b] = emptyCells(game)
     fireEvent.click(screen.getByRole('button', { name: 'Touche magique' }))
     play(b!, game.oracle.solution![b!]!)
     game.toggleCandidate(a!, game.board.candidates(a!)[0]!)
-    const undoBefore = game.history.undoCount()
+    expect(game.history.undoCount()).toBeGreaterThan(0)
     fireEvent.click(menuItem('Réinitialiser'))
-    expect(game.history.undoCount()).toBe(undoBefore + 1)
+    expect(ask).toHaveBeenCalledTimes(1)
+    expect(game.history.undoCount()).toBe(0)
+    expect(game.history.redoCount()).toBe(0)
     expect(screen.getByRole('button', { name: 'Menu' })).toHaveAttribute('aria-expanded', 'false')
     for (let i = 0; i < 81; i++) {
       expect(game.board.value(i)).toBe(MAESTRO[i])
       expect(game.board.candidateMask(i)).toBe(0)
       expect(game.board.excludedMask(i)).toBe(0)
     }
-    expect(screen.getByRole('status')).toHaveTextContent('Grille réinitialisée à l’énoncé initial.')
+    expect(screen.getByRole('status')).toHaveTextContent('Grille réinitialisée à l’énoncé initial. L’historique est effacé.')
   })
-
-  // Scenario REQ-WEB-012-S02 : Annuler retrouve la partie
-  it('se défait avec Annuler', () => {
+  // Scenario REQ-WEB-012-S02 : la réinitialisation ne se défait pas
+  it('grise Annuler et Rétablir : la partie d’avant n’est plus récupérable', () => {
+    confirm(true)
     const game = show(Game.fromGivens(MAESTRO))
     const [a] = emptyCells(game)
     play(a!, game.oracle.solution![a!]!)
     fireEvent.click(menuItem('Réinitialiser'))
     expect(game.board.value(a!)).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: 'Annuler' }))
-    expect(game.board.value(a!)).toBe(game.oracle.solution![a!])
+    expect(screen.getByRole('button', { name: 'Annuler' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Rétablir' })).toBeDisabled()
   })
-
-  // Scenario REQ-WEB-012-S03 : grille déjà à l'énoncé
-  it('annonce que la grille est déjà à son état initial, sans entrée d’historique', () => {
+  // Scenario REQ-WEB-012-S03 : grille déjà à l'énoncé, sans confirmation
+  it('annonce que la grille est déjà à son état initial, sans confirmation', () => {
+    const ask = confirm(true)
     const game = show(Game.fromGivens(MAESTRO))
     fireEvent.click(menuItem('Réinitialiser'))
+    expect(ask).not.toHaveBeenCalled()
     expect(screen.getByRole('status')).toHaveTextContent('La grille est déjà à son état initial.')
     expect(game.history.undoCount()).toBe(0)
   })
-
+  // Scenario REQ-WEB-012-S05 : confirmation refusée
+  it('ne change rien quand la confirmation est refusée', () => {
+    const ask = confirm(false)
+    const game = show(Game.fromGivens(MAESTRO))
+    const [a] = emptyCells(game)
+    play(a!, game.oracle.solution![a!]!)
+    fireEvent.click(menuItem('Réinitialiser'))
+    expect(ask).toHaveBeenCalledTimes(1)
+    expect(game.board.value(a!)).toBe(game.oracle.solution![a!])
+    expect(game.history.undoCount()).toBe(1)
+  })
+  // Scenario REQ-WEB-012-S06 : historique seul à effacer
+  it('vide l’historique même quand la grille est déjà revenue à l’énoncé par Annuler', () => {
+    confirm(true)
+    const game = show(Game.fromGivens(MAESTRO))
+    const [a] = emptyCells(game)
+    play(a!, game.oracle.solution![a!]!)
+    fireEvent.click(screen.getByRole('button', { name: 'Annuler' }))
+    expect(game.history.redoCount()).toBe(1)
+    fireEvent.click(menuItem('Réinitialiser'))
+    expect(game.history.redoCount()).toBe(0)
+    expect(screen.getByRole('status')).toHaveTextContent('Grille réinitialisée à l’énoncé initial. L’historique est effacé.')
+  })
   // Scenario REQ-WEB-012-S04 : les candidats retirés à la main reviennent à la Touche magique suivante
   it('oublie les candidats retirés à la main : la Touche magique les remet', () => {
     const game = show(Game.fromGivens(MAESTRO))
@@ -316,6 +343,7 @@ describe('REQ-WEB-012 : réinitialiser à l’énoncé', () => {
     const digit = game.board.candidates(target)[0]!
     game.toggleCandidate(target, digit)
     expect(game.board.hasCandidate(target, digit)).toBe(false)
+    confirm(true)
     fireEvent.click(menuItem('Réinitialiser'))
     fireEvent.click(screen.getByRole('button', { name: 'Touche magique' }))
     expect(game.board.hasCandidate(target, digit)).toBe(true)

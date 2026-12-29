@@ -111,11 +111,16 @@ export function GameScreen({ game, onNewGrid, onOpenText }: GameScreenProps) {
     setSummary(report.message)
   }
 
-  /** Réinitialise à l'énoncé, comme en Python : un coup annulable, avec les mêmes messages. */
+  /** Réinitialise à l'énoncé et vide l'historique, après confirmation : cela ne se défait pas. */
   const reset = () => {
     setMenuOpen(false)
-    if (game.reset()) setSummary('Grille réinitialisée à l’énoncé initial. Annuler permet de la retrouver.')
-    else setSummary('La grille est déjà à son état initial.')
+    if (!game.hasProgress()) {
+      setSummary('La grille est déjà à son état initial.')
+      return
+    }
+    if (!window.confirm('Réinitialiser efface les coups, les candidats et tout l’historique (Annuler et Rétablir). Cette action ne peut pas être annulée. Continuer ?')) return
+    game.reset()
+    setSummary('Grille réinitialisée à l’énoncé initial. L’historique est effacé.')
     changed()
   }
 

@@ -106,9 +106,22 @@ export class Game {
     return false
   }
 
-  /** Revient aux seuls énoncés (valeurs jouées, candidats et exclusions effacés), en un coup annulable. Retourne false si rien ne change. */
+  /** Vrai si la partie a quelque chose à perdre : historique, valeurs jouées, candidats ou exclusions. */
+  hasProgress(): boolean {
+    if (this.history.canUndo || this.history.canRedo) return true
+    for (let cell = 0; cell < CELLS; cell++) {
+      const played = this.board.value(cell) !== null && !this.board.isGiven(cell)
+      if (played || this.board.candidateMask(cell) !== 0 || this.board.excludedMask(cell) !== 0) return true
+    }
+    return false
+  }
+
+  /** Revient aux seuls énoncés (valeurs jouées, candidats et exclusions effacés) et vide l'historique. Retourne false si rien n'était à effacer. */
   reset(): boolean {
-    return this.history.execute(new ResetToGivensCommand(), this.board)
+    const had = this.hasProgress()
+    new ResetToGivensCommand().apply(this.board)
+    this.history.clear()
+    return had
   }
 
   undo(): string | null {

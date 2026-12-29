@@ -285,9 +285,10 @@ après un choix, avec **Échap**, ou en touchant ailleurs.
 
 ### Réinitialiser la grille
 
-**Réinitialiser** (menu ☰) efface tous les coups joués, les candidats et les candidats retirés, et ne garde que les chiffres de
-l'énoncé. C'est un seul coup dans l'historique : **↶ Annuler** retrouve la partie d'avant. Si la grille est déjà à son état
-initial, un message l'indique. Comme les candidats retirés sont oubliés, la Touche magique les remettra.
+**Réinitialiser** (menu ☰) efface tous les coups joués, les candidats et les candidats retirés, **et tout l'historique** : il ne reste que
+les chiffres de l'énoncé, et Annuler et Rétablir sont grisés. Comme cela ne se défait pas, l'application demande d'abord une
+confirmation (sauf si la grille est déjà à son état initial, ce qu'un message indique). Si vous voulez garder la partie, enregistrez-la
+d'abord dans un fichier. Comme les candidats retirés sont oubliés, la Touche magique les remettra.
 
 ### Enregistrer dans un fichier
 
