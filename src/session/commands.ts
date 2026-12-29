@@ -1,5 +1,6 @@
 import { type BoardSnapshot, sameSnapshot, type SudokuBoard } from '../engine/board'
 import { type FullEvaluationReport, runFullEvaluation } from '../engine/evaluation'
+import { applyHiddenSinglesUntilExhausted, applyNakedSinglesUntilExhausted, type Placement } from '../engine/singles'
 import { cellLabel } from '../engine/topology'
 
 /** Commande réversible qui modifie une grille (REQ-TRV-001). */
@@ -162,6 +163,28 @@ export class FullEvaluationCommand implements Command {
     const before = board.snapshot()
     this.report = runFullEvaluation(board)
     return !sameSnapshot(board.snapshot(), before)
+  }
+}
+
+/** Pose en boucle tous les Naked Singles, en un seul coup annulable (libellé de la version Python). */
+export class NakedSinglesLoopCommand implements Command {
+  readonly label = 'Boucle Naked Singles'
+  placed: Placement[] = []
+
+  apply(board: SudokuBoard): boolean {
+    this.placed = applyNakedSinglesUntilExhausted(board)
+    return this.placed.length > 0
+  }
+}
+
+/** Pose en boucle tous les Hidden Singles d'après les candidats présents, en un seul coup annulable. */
+export class HiddenSinglesLoopCommand implements Command {
+  readonly label = 'Boucle Hidden Singles'
+  placed: Placement[] = []
+
+  apply(board: SudokuBoard): boolean {
+    this.placed = applyHiddenSinglesUntilExhausted(board)
+    return this.placed.length > 0
   }
 }
 

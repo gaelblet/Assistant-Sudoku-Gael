@@ -1,11 +1,14 @@
 import { solveUnique } from '../engine/backtracking'
 import { SudokuBoard } from '../engine/board'
 import type { FullEvaluationReport } from '../engine/evaluation'
+import type { Placement } from '../engine/singles'
 import { ValidationOracle } from '../engine/oracle'
 import { CELLS } from '../engine/topology'
 import {
   HistoryStack,
   FullEvaluationCommand,
+  HiddenSinglesLoopCommand,
+  NakedSinglesLoopCommand,
   SetValueCommand,
   ToggleCandidateCommand,
 } from './commands'
@@ -64,6 +67,24 @@ export class Game {
   magic(): FullEvaluationReport | null {
     const command = new FullEvaluationCommand()
     return this.history.execute(command, this.board) ? command.report : null
+  }
+
+  /** Pose en boucle les Naked Singles ; retourne les poses (liste vide si aucune). */
+  nakedSingles(): Placement[] {
+    const command = new NakedSinglesLoopCommand()
+    return this.history.execute(command, this.board) ? command.placed : []
+  }
+
+  /** Pose en boucle les Hidden Singles d'après les candidats présents ; retourne les poses (liste vide si aucune). */
+  hiddenSingles(): Placement[] {
+    const command = new HiddenSinglesLoopCommand()
+    return this.history.execute(command, this.board) ? command.placed : []
+  }
+
+  /** Vrai si au moins une case vide porte un candidat. */
+  hasCandidates(): boolean {
+    for (let cell = 0; cell < CELLS; cell++) if (this.board.candidateMask(cell) !== 0) return true
+    return false
   }
 
   undo(): string | null {

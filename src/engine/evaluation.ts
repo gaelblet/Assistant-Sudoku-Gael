@@ -1,4 +1,5 @@
 import { type SudokuBoard } from './board'
+import { findHiddenSingle } from './singles'
 import { HOUSES, boxOf, colOf, rowOf } from './topology'
 
 /** Rapport d'un cycle sur un chiffre : candidats ajoutés, éliminations par pointage, hidden singles posés. */
@@ -16,15 +17,6 @@ export interface FullEvaluationReport {
   pointing: number
   hidden: number
   digits: DigitCycleReport[]
-}
-
-/** Case où `digit` n'a plus qu'une place dans une maison (Hidden Single, REQ-SOL-002), maisons dans l'ordre de Python. */
-export function findHiddenSingle(board: SudokuBoard, digit: number): number | null {
-  for (const house of HOUSES) {
-    const matching = house.cells.filter((cell) => board.hasCandidate(cell, digit))
-    if (matching.length === 1) return matching[0]!
-  }
-  return null
 }
 
 /** Cases d'où retirer `digit` par pointage d'un bloc sur une ligne ou une colonne (REQ-SOL-003), ou null. */
@@ -64,9 +56,9 @@ export function runDigitCycle(board: SudokuBoard, digit: number): DigitCycleRepo
   const report: DigitCycleReport = { digit, added: board.populateCandidatesForDigit(digit), pointing: 0, hidden: 0 }
   report.pointing += applyPointing(board, digit)
   for (;;) {
-    const cell = findHiddenSingle(board, digit)
-    if (cell === null) break
-    if (!board.setValue(cell, digit, { given: false, cleanupPeers: true })) break
+    const single = findHiddenSingle(board, digit)
+    if (single === null) break
+    if (!board.setValue(single.cell, digit, { given: false, cleanupPeers: true })) break
     report.hidden++
     report.added += board.populateCandidatesForDigit(digit)
     report.pointing += applyPointing(board, digit)

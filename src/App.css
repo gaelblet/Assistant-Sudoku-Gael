@@ -141,7 +141,8 @@ button.primary {
 }
 .history,
 .files,
-.modes {
+.modes,
+.solving {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -149,7 +150,8 @@ button.primary {
 }
 .history button,
 .modes button,
-.files button {
+.files button,
+.solving button {
   flex: 1;
 }
 .counts {
@@ -235,4 +237,7 @@ button.magic {
   border-color: #7c3aed;
   color: #5b21b6;
   font-weight: 600;
+}
+.solving {
+  align-items: stretch;
 }

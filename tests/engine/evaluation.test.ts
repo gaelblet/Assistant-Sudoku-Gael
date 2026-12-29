@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { SudokuBoard } from '../../src/engine/board'
-import { findHiddenSingle, findPointing, runFullEvaluation } from '../../src/engine/evaluation'
+import { findPointing, runFullEvaluation } from '../../src/engine/evaluation'
+import { findHiddenSingle } from '../../src/engine/singles'
 import { FullEvaluationCommand, HistoryStack } from '../../src/session/commands'
 import { readFixture } from '../parity/format'
 import { gridBoard, hashOf } from './helpers'
@@ -76,7 +77,7 @@ describe('REQ-WEB-008 : évaluation complète', () => {
     for (const cell of [0, 1, 9, 10]) board.addCandidate(cell, 5, { force: true })
     expect(findHiddenSingle(board, 5)).toBeNull()
     for (const cell of [1, 9, 10]) board.removeCandidate(cell, 5, { recordExclusion: false })
-    expect(findHiddenSingle(board, 5)).toBe(0)
+    expect(findHiddenSingle(board, 5)).toEqual({ cell: 0, digit: 5 })
     // 7 en L1C1 et L1C2 seulement dans le bloc 1 : aligné sur la ligne 1 ; on retire 7 de L1C5.
     const pointing = new SudokuBoard()
     for (const cell of [0, 1, 4]) pointing.addCandidate(cell, 7, { force: true })

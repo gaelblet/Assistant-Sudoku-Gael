@@ -1,5 +1,6 @@
 import { useEffect, useReducer, useRef, useState } from 'react'
 import { conflictingCells, findConflicts } from '../engine/conflicts'
+import { cellLabel } from '../engine/topology'
 import { writeAutosave } from '../session/autosave'
 import type { Game } from '../session/game'
 import { Grid } from './Grid'
@@ -41,6 +42,26 @@ export function GameScreen({ game, onNewGrid, onOpenText }: GameScreenProps) {
         ? 'Touche magique : rien à ajouter, les candidats sont à jour.'
         : `Touche magique : ${report.passes} passe${report.passes > 1 ? 's' : ''}, ${report.added} candidat${report.added > 1 ? 's' : ''} ajouté${report.added > 1 ? 's' : ''}, ${report.pointing} pointage${report.pointing > 1 ? 's' : ''}, ${report.hidden} hidden single${report.hidden > 1 ? 's' : ''} posé${report.hidden > 1 ? 's' : ''}.`,
     )
+    changed()
+  }
+
+  /** Naked Singles ou Hidden Singles en boucle : compte rendu comme dans la version Python, sélection sur la dernière pose. */
+  const singles = (name: 'Naked Single' | 'Hidden Single') => {
+    const placed = name === 'Naked Single' ? game.nakedSingles() : game.hiddenSingles()
+    if (placed.length === 0) {
+      setSummary(
+        game.hasCandidates()
+          ? `Aucun ${name} détecté.`
+          : `Aucun ${name} détecté : la grille n’a pas de candidats. Lancez la Touche magique ou annotez la grille.`,
+      )
+    } else {
+      setSummary(
+        `${placed.length} ${name}${placed.length > 1 ? 's' : ''} posé${placed.length > 1 ? 's' : ''} jusqu’à épuisement : ${placed
+          .map((p) => `${p.digit} en ${cellLabel(p.cell)}`)
+          .join(', ')}.`,
+      )
+      setSelected(placed[placed.length - 1]!.cell)
+    }
     changed()
   }
 
@@ -118,9 +139,17 @@ export function GameScreen({ game, onNewGrid, onOpenText }: GameScreenProps) {
           </span>
         </div>
         <Keypad mode={mode} onMode={setMode} onDigit={enter} onErase={erase} />
-        <button type="button" className="magic" onClick={magic}>
-          <span aria-hidden="true">✨ </span>Touche magique
-        </button>
+        <div className="solving" role="group" aria-label="Aides à la résolution">
+          <button type="button" className="magic" onClick={magic}>
+            <span aria-hidden="true">✨ </span>Touche magique
+          </button>
+          <button type="button" onClick={() => singles('Naked Single')}>
+            Naked Single
+          </button>
+          <button type="button" onClick={() => singles('Hidden Single')}>
+            Hidden Single
+          </button>
+        </div>
         {summary !== null && (
           <p className="status" role="status">
             {summary}

@@ -1,7 +1,7 @@
 # Spécification — Assistant Sudoku (version web)
 
 ## Métadonnées
-- Version : 0.5.0
+- Version : 0.6.0
 - Date    : 2026-12-29
 - Statut  : Brouillon
 - Référence : version Python v2.3. Les exigences REQ-DOM, REQ-SOL, REQ-UI, REQ-STO et REQ-TRV décrivent le
@@ -2267,6 +2267,69 @@ Feature: Remplir les candidats et poser les singles évidents en un clic
       Given une partie en cours
       When je touche « Touche magique »
       Then les candidats sont remplis, les hidden singles posés, le nombre de passes, de candidats, de pointages et de hidden singles est annoncé, et un second appui annonce qu'il n'y a plus rien à ajouter
+
+<!-- ============================================================ -->
+<!-- REQ-WEB-009 : Boutons Naked Single et Hidden Single          -->
+<!-- Catégorie : Web                                              -->
+<!-- Priorité  : Should                                           -->
+<!-- Statut    : Testé                                            -->
+<!-- Lié à     : REQ-SOL-001, REQ-SOL-002, REQ-WEB-008, REQ-WEB-006 -->
+<!-- ============================================================ -->
+
+Feature: Poser d'un clic les singles évidents
+  En tant que joueur, je veux poser en un clic tous les Naked Singles ou tous les Hidden Singles d'après mes
+  annotations, à côté de la Touche magique, pour avancer sans tout poser à la main.
+
+  Rule: The engine shall find the same first Naked Single and first Hidden Single as the Python version
+    @nominal
+    Scenario: REQ-WEB-009-S01 : Premier Naked Single sur les 157 positions de la fixture
+      Given les 157 positions de la fixture positions
+      When je cherche le premier Naked Single
+      Then la case et le chiffre sont ceux de Python, ou aucun quand Python n'en trouve pas
+    @nominal
+    Scenario: REQ-WEB-009-S02 : Premier Hidden Single sur les 157 positions de la fixture
+      Given les 157 positions de la fixture positions
+      When je cherche le premier Hidden Single
+      Then la case et le chiffre sont ceux de Python, ou aucun quand Python n'en trouve pas
+    @nominal
+    Scenario: REQ-WEB-009-S03 : Boucle des Naked Singles après la Touche magique
+      Given les 8 grilles de la fixture engine-runs après la Touche magique
+      When je pose les Naked Singles jusqu'à épuisement
+      Then les poses, dans l'ordre, leur nombre et la grille obtenue sont ceux de Python
+
+  Rule: The engine shall repeat the placement until no single is left, since a placement can create new singles, and shall never add a candidate
+    @nominal
+    Scenario: REQ-WEB-009-S04 : Naked Singles en cascade
+      Given L1C1 avec le seul candidat 7 et L1C2 avec les candidats 7 et 5
+      When je pose les Naked Singles jusqu'à épuisement
+      Then L1C1 reçoit 7 puis L1C2 reçoit 5
+    @nominal
+    Scenario: REQ-WEB-009-S05 : Hidden Singles d'après les candidats présents
+      Given une grille sans candidat, puis la même grille avec les candidats remplis
+      When je pose les Hidden Singles jusqu'à épuisement
+      Then rien n'est posé la première fois, des chiffres sont posés la seconde, sans aucun candidat ajouté
+    @limite
+    Scenario: REQ-WEB-009-S06 : Une boucle tient en un seul coup annulable
+      Given une grille évaluée
+      When je lance chaque boucle puis j'annule
+      Then chaque boucle ajoute au plus une entrée d'historique, et une boucle sans effet n'en ajoute aucune
+
+  Rule: The UI shall offer the two buttons next to the magic key and report the placements
+    @nominal @ui
+    Scenario: REQ-WEB-009-S07 : Boutons à côté de la Touche magique
+      Given une partie en cours
+      When je regarde les aides à la résolution
+      Then les boutons Touche magique, Naked Single et Hidden Single sont dans le même groupe
+    @nominal @ui
+    Scenario: REQ-WEB-009-S08 : Hidden Single pose et annonce
+      Given des candidats remplis
+      When je touche « Hidden Single »
+      Then les chiffres posés sont annoncés avec leurs cases, la dernière case posée est sélectionnée et Annuler retire tout
+    @limite @ui
+    Scenario: REQ-WEB-009-S09 : Aucun single
+      Given une grille sans candidat, puis après la Touche magique
+      When je touche « Naked Single »
+      Then le message invite à remplir les candidats la première fois, et annonce « Aucun Naked Single détecté. » la seconde
 
 ---
 ## 7. Caméra

@@ -42,9 +42,21 @@ libellé que Python (« Évaluation complète (Touche magique) »), donc compati
 de passes, de candidats, de pointages et de hidden singles, cycle par cycle, et la grille obtenue sont identiques à ceux
 des fixtures `engine-runs.json` pour les 8 grilles.
 Une première version du bouton, « Tous les candidats », ne faisait que remplir les candidats : il restait des singles à
-poser. Elle est remplacée. Comme en Python, les Naked Singles ne sont pas posés par la Touche magique (la boucle
-`apply_naked_singles_until_exhausted` est un bouton à part, non porté) ; sur Maestro-80, aucun ne reste après la
-Touche magique.
+poser. Elle est remplacée.
+
+## Naked Single et Hidden Single (REQ-WEB-009)
+`src/engine/singles.ts` : `findNakedSingle` (première case vide à un seul candidat, dans l'ordre des cases) et
+`findHiddenSingle` (chiffres de 1 à 9, et pour chacun les maisons dans l'ordre de Python), plus les boucles
+`applyNakedSinglesUntilExhausted` et `applyHiddenSinglesUntilExhausted`, qui posent un chiffre à la fois (la pose retire le
+chiffre des voisines) jusqu'à ce qu'il n'y en ait plus. Les premières détections sont identiques à celles de Python sur les
+157 positions de `positions.json`, et la boucle des Naked Singles après la Touche magique est identique sur les 8 grilles de
+`engine-runs.json` (poses, ordre, nombre, grille).
+- La boucle des Naked Singles garde le libellé de Python, « Boucle Naked Singles ». « Boucle Hidden Singles » est propre au web.
+- La boucle des Hidden Singles se fonde sur les candidats présents et n'en ajoute aucun : elle respecte ce que le joueur a
+  annoté. La Touche magique, elle, remplit les candidats.
+- Chaque boucle est un seul coup annulable ; une boucle sans effet n'empile rien.
+- Contrairement à Python, les boutons ne sont pas verrouillés derrière la Touche magique. Sans aucun candidat dans la grille,
+  le message invite à lancer la Touche magique ou à annoter.
 
 ## Interface
 Trois écrans (`App.tsx`) : accueil, saisie d'une grille, partie.
