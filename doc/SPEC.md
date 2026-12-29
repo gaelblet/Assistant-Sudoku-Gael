@@ -2909,6 +2909,142 @@ Feature: Chercher et valider un rectangle ou un BUG+1
       When je touche Annuler
       Then la case redevient vide avec ses candidats
 
+<!-- ============================================================ -->
+<!-- REQ-WEB-019 : X-Wing, Swordfish, Sashimi X-Wing (moteur)     -->
+<!-- Catégorie : Web                                              -->
+<!-- Priorité  : Must                                             -->
+<!-- Statut    : Spécifié                                         -->
+<!-- Lié à     : REQ-SOL-010, REQ-SOL-018, REQ-SOL-020, REQ-WEB-015 -->
+<!-- ============================================================ -->
+Feature: Trouver un indice de poisson
+  En tant que joueur, je veux que le moteur web trouve les mêmes indices X-Wing, Swordfish et Sashimi X-Wing que la version Python,
+  afin de les retrouver à l'identique : titre, explication, cases mises en avant et candidats à éliminer.
+
+  Rule: The engine shall find the same X-Wing, Swordfish and Sashimi X-Wing hint as Python v2.3, with the same title, explanation, focus cells and eliminations
+
+    @nominal
+    Scenario: REQ-WEB-019-S01 : Parité du X-Wing
+      Given les 157 positions de la fixture de parité
+      When je cherche un X-Wing dans chacune
+      Then l'indice est identique à celui de Python, ou absent comme en Python
+
+    @nominal
+    Scenario: REQ-WEB-019-S02 : Parité du Swordfish
+      Given les 157 positions de la fixture de parité
+      When je cherche un Swordfish dans chacune
+      Then l'indice est identique à celui de Python, ou absent comme en Python
+
+    @nominal
+    Scenario: REQ-WEB-019-S03 : Parité du Sashimi X-Wing
+      Given les 157 positions de la fixture de parité
+      When je cherche un Sashimi X-Wing dans chacune
+      Then l'indice est identique à celui de Python, ou absent comme en Python
+
+    @nominal
+    Scenario: REQ-WEB-019-S04 : Parité avec un chiffre imposé
+      Given les variantes de la fixture où un chiffre est imposé
+      When je cherche chacune des trois techniques en imposant ce chiffre
+      Then l'indice est identique à celui de Python
+
+    @nominal
+    Scenario: REQ-WEB-019-S05 : X-Wing sur des lignes
+      Given un chiffre qui n'a que deux places, dans les mêmes deux colonnes, sur deux lignes, et une autre place dans l'une de ces colonnes
+      When je cherche un X-Wing
+      Then le chiffre est éliminé de cette autre place, et l'explication nomme les lignes et les colonnes
+
+    @nominal
+    Scenario: REQ-WEB-019-S06 : Swordfish sur des lignes
+      Given un chiffre dont les places sur trois lignes tiennent dans trois colonnes, et une autre place dans l'une de ces colonnes
+      When je cherche un Swordfish
+      Then le chiffre est éliminé de cette autre place
+
+    @limite
+    Scenario: REQ-WEB-019-S07 : Poisson sans élimination
+      Given un X-Wing dont les colonnes n'ont aucune autre place pour le chiffre
+      When je cherche un X-Wing
+      Then aucun indice n'est trouvé
+
+    @limite
+    Scenario: REQ-WEB-019-S08 : Grille sans candidats
+      Given une grille dont aucune case n'a de candidats
+      When je cherche chacune des trois techniques
+      Then aucun indice n'est trouvé
+
+<!-- ============================================================ -->
+<!-- REQ-WEB-020 : Suggestion de la Touche magique et poissons à l'écran -->
+<!-- Catégorie : Web                                              -->
+<!-- Priorité  : Must                                             -->
+<!-- Statut    : Spécifié                                         -->
+<!-- Lié à     : REQ-WEB-008, REQ-WEB-016, REQ-WEB-019            -->
+<!-- ============================================================ -->
+Feature: Quand la Touche magique ne trouve plus rien, suggérer la technique qui permet d'avancer
+  En tant que joueur, je veux que la Touche magique, quand elle n'a plus rien à ajouter, cherche la technique la plus simple qui
+  fasse progresser la grille et me propose de la chercher, afin de savoir quoi essayer ensuite sans parcourir toute la liste.
+
+  Rule: The engine shall find the simplest technique that makes progress, by increasing complexity, without changing the board
+
+    @nominal
+    Scenario: REQ-WEB-020-S01 : Ordre de complexité
+      Given les 157 positions de la fixture de parité
+      When je cherche la prochaine étape
+      Then c'est la première de Hidden Single, Naked Single, Naked Pair, Hidden Pair, Naked Triple, Hidden Triple, X-Wing, Swordfish, Sashimi X-Wing, Unique Rectangle, Hidden Rectangle, BUG+1 dont l'indice existe dans la fixture, ou aucune
+
+    @limite
+    Scenario: REQ-WEB-020-S02 : Grille sans candidats
+      Given une grille sans aucun candidat
+      When je cherche la prochaine étape
+      Then aucune étape n'est trouvée
+
+    @limite
+    Scenario: REQ-WEB-020-S03 : La recherche ne modifie pas la grille
+      Given une position de la fixture
+      When je cherche la prochaine étape
+      Then la grille est identique avant et après
+
+  Rule: The game screen shall offer the suggested technique when the magic touch finds nothing more to add, and shall offer the three fish techniques in its list
+
+    @nominal @ui
+    Scenario: REQ-WEB-020-S04 : La Touche magique suggère une technique
+      Given une grille évaluée où la Touche magique n'a plus rien à ajouter et où une technique permet d'avancer
+      When je touche « Touche magique »
+      Then le message annonce qu'il n'y a plus rien à ajouter et nomme la technique suggérée, avec un bouton « Chercher <technique> »
+
+    @nominal @ui
+    Scenario: REQ-WEB-020-S05 : Chercher la technique suggérée
+      Given une technique suggérée
+      When je touche « Chercher <technique> »
+      Then la technique est choisie dans la liste, l'indice s'affiche avec son explication et « Valider le coup » devient actif
+
+    @limite @ui
+    Scenario: REQ-WEB-020-S06 : Aucune technique ne permet d'avancer
+      Given une grille évaluée où aucune technique disponible ne trouve d'indice
+      When je touche « Touche magique »
+      Then le message dit qu'aucune technique disponible ne permet d'avancer, sans bouton de suggestion
+
+    @limite @ui
+    Scenario: REQ-WEB-020-S07 : Pas de suggestion quand la Touche magique a travaillé
+      Given une grille où la Touche magique ajoute des candidats
+      When je touche « Touche magique »
+      Then le message est le compte rendu habituel, sans suggestion
+
+    @limite @ui
+    Scenario: REQ-WEB-020-S08 : La suggestion ne survit pas à un autre coup
+      Given une technique suggérée
+      When je pose un chiffre, annote, annule ou lance une aide
+      Then la suggestion disparaît
+
+    @nominal @ui
+    Scenario: REQ-WEB-020-S09 : Suggestion d'un single
+      Given une grille où la Touche magique n'a plus rien à ajouter mais où un Naked Single existe
+      When je touche « Touche magique »
+      Then le message nomme Naked Single et le bouton « Lancer Naked Single » le pose comme le bouton d'aide
+
+    @nominal @ui
+    Scenario: REQ-WEB-020-S10 : Les poissons sont dans la liste
+      Given l'écran de jeu
+      When j'ouvre la liste des techniques
+      Then elle propose X-Wing, Swordfish et Sashimi X-Wing, de la plus simple à la plus complexe
+
 ---
 ## 7. Caméra
 <!-- ============================================================ -->
