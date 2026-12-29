@@ -3208,6 +3208,88 @@ Feature: Chercher et valider une aile ou une chaîne
       When je touche « Touche magique »
       Then le message suggère cette technique avec un bouton « Chercher <technique> »
 
+<!-- ============================================================ -->
+<!-- REQ-WEB-024 : Visualiser le chiffre et les liens d'un indice -->
+<!-- Catégorie : Web                                              -->
+<!-- Priorité  : Should                                           -->
+<!-- Statut    : Spécifié                                         -->
+<!-- Lié à     : REQ-SOL-015, REQ-SOL-009, REQ-SOL-010, REQ-SOL-018, REQ-SOL-020, REQ-WEB-016, REQ-WEB-022 -->
+<!-- ============================================================ -->
+Feature: Voir le chiffre et les liens d'un indice
+  En tant que joueur, je veux que l'indice d'un poisson ou d'une chaîne matérialise le chiffre concerné et trace ses liens forts et
+  faibles sur la grille, comme la version Python le fait pour la X-Chain, afin de suivre le raisonnement au lieu de le déduire du texte.
+  Le X-Wing, le Swordfish et le Sashimi X-Wing gagnent en plus des liens que Python ne trace pas.
+
+  Rule: The engine shall give the digit and the strong and weak links to draw for the X-Wing, Swordfish and Sashimi X-Wing hints, without changing the links that Python exports
+
+    @nominal
+    Scenario: REQ-WEB-024-S01 : Le lien est fort quand la maison n'a que deux places
+      Given deux cases d'une même ligne qui sont les deux seules places du chiffre dans cette ligne
+      When je cherche le lien entre elles
+      Then le lien est fort et nomme la ligne ; s'il y avait une troisième place dans la ligne, il serait faible
+
+    @nominal
+    Scenario: REQ-WEB-024-S02 : X-Wing
+      Given un X-Wing sur le chiffre 1, lignes L1 et L5, colonnes C3 et C7, la colonne C3 portant une autre place du 1 et la colonne C7 aucune
+      When je lis l'indice
+      Then le chiffre est 1 ; les liens tracés sont deux liens forts dans les lignes de base, un lien faible dans la colonne C3 et un lien fort dans la colonne C7 ; les liens exportés par Python (aucun) ne changent pas
+
+    @nominal
+    Scenario: REQ-WEB-024-S03 : Swordfish
+      Given un Swordfish sur trois lignes
+      When je lis l'indice
+      Then le chiffre est connu et les cases consécutives de chaque ligne de base et de chaque colonne de couverture sont reliées
+
+    @nominal
+    Scenario: REQ-WEB-024-S04 : Sashimi X-Wing
+      Given un Sashimi X-Wing avec un aileron
+      When je lis l'indice
+      Then les deux cases de la ligne pleine sont reliées, la case de la colonne du coin est reliée au coin, et le coin est relié à chaque aileron
+
+    @nominal
+    Scenario: REQ-WEB-024-S05 : X-Chain
+      Given une X-Chain
+      When je lis l'indice
+      Then le chiffre est celui de la chaîne et les liens à tracer sont ceux de la chaîne
+
+    @limite
+    Scenario: REQ-WEB-024-S06 : Parité conservée
+      Given les 157 positions de la fixture de parité
+      When je cherche chaque technique
+      Then les champs exportés par Python (titre, explication, cases, éliminations, liens) restent identiques
+
+  Rule: The game screen shall mark the digit in the cells of the hint and draw its links over the grid, strong links as solid red lines, weak links as dashed blue lines, with a legend
+
+    @nominal @ui
+    Scenario: REQ-WEB-024-S07 : Le chiffre est matérialisé
+      Given un X-Wing affiché sur le chiffre 1
+      When je regarde les cases de l'indice
+      Then le candidat 1 y est mis en évidence, et les candidats à éliminer restent cerclés de rouge
+
+    @nominal @ui
+    Scenario: REQ-WEB-024-S08 : Les liens sont tracés
+      Given un X-Wing ou une X-Chain affiché
+      When je regarde la grille
+      Then chaque lien est un trait entre les deux candidats : plein et rouge pour un lien fort, pointillé et bleu pour un lien faible, avec un anneau à chaque extrémité
+
+    @nominal @ui
+    Scenario: REQ-WEB-024-S09 : Légende
+      Given un indice avec des liens
+      When je regarde sous l'explication
+      Then une légende explique le trait plein rouge et le pointillé bleu ; elle n'apparaît pas pour un indice sans lien
+
+    @limite @ui
+    Scenario: REQ-WEB-024-S10 : Les liens disparaissent avec l'indice
+      Given un indice avec des liens affiché
+      When je valide le coup, change de technique ou joue autre chose
+      Then les traits, les anneaux et la légende disparaissent
+
+    @limite @ui
+    Scenario: REQ-WEB-024-S11 : Les liens ne gênent pas la saisie
+      Given un indice avec des liens affiché
+      When je touche une case de la grille
+      Then la case est sélectionnée comme sans indice
+
 ---
 ## 7. Caméra
 <!-- ============================================================ -->
