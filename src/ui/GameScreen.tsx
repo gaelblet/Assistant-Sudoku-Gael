@@ -1,6 +1,6 @@
 import { useEffect, useReducer, useRef, useState } from 'react'
 import { conflictingCells, findConflicts } from '../engine/conflicts'
-import { type Hint, TECHNIQUES, type TechniqueId } from '../engine/techniques'
+import { type Hint, type NextStep, TECHNIQUES, type TechniqueId, findNextStep } from '../engine/techniques'
 import { cellLabel } from '../engine/topology'
 import { writeAutosave } from '../session/autosave'
 import type { Game } from '../session/game'
@@ -10,6 +10,18 @@ import { downloadText, timestampedName } from './download'
 import { keyAction, moveSelection } from './keys'
 import { Keypad } from './Keypad'
 import { type Mode, nextMode } from './mode'
+
+const SINGLE_NAMES = { hidden_single: 'Hidden Single', naked_single: 'Naked Single' } as const
+
+/** Nom affiché d'une étape suggérée. */
+const suggestionName = (step: NextStep): string =>
+  step === 'hidden_single' || step === 'naked_single' ? SINGLE_NAMES[step] : TECHNIQUES.find((t) => t.id === step)!.name
+
+/** Fin du message de la Touche magique quand elle n'a rien ajouté : la technique suggérée, ou le constat qu'il n'y en a pas. */
+function nextStepText(step: NextStep | null, hasCandidates: boolean): string {
+  if (step !== null) return ` Technique suggérée : ${suggestionName(step)}.`
+  return hasCandidates ? ' Aucune technique disponible ne permet d’avancer.' : ''
+}
 
 export interface GameScreenProps {
   game: Game
@@ -30,6 +42,7 @@ export function GameScreen({ game, onNewGrid, onOpenText }: GameScreenProps) {
   const [summary, setSummary] = useState<string | null>(null)
   const [technique, setTechnique] = useState<TechniqueId>('naked_pair')
   const [hint, setHint] = useState<Hint | null>(null)
+  const [suggestion, setSuggestion] = useState<NextStep | null>(null)
   const fileInput = useRef<HTMLInputElement>(null)
   const menu = useRef<HTMLDivElement>(null)
 
@@ -40,6 +53,7 @@ export function GameScreen({ game, onNewGrid, onOpenText }: GameScreenProps) {
       saved.ok ? null : "La reprise automatique est indisponible : enregistrez la partie dans un fichier pour la garder.",
     )
     setHint(null)
+    setSuggestion(null)
     refresh()
   }
 
@@ -47,13 +61,16 @@ export function GameScreen({ game, onNewGrid, onOpenText }: GameScreenProps) {
   const quiet = () => {
     setSummary(null)
     setHint(null)
+    setSuggestion(null)
   }
 
   /** Cherche la technique choisie : explication, surlignage et « Valider le coup », ou message d'absence d'indice. */
-  const search = () => {
-    const found = game.findHint(technique)
+  const search = (id: TechniqueId = technique) => {
+    const found = game.findHint(id)
+    setTechnique(id)
     setHint(found)
-    const name = TECHNIQUES.find((t) => t.id === technique)!.name
+    setSuggestion(null)
+    const name = TECHNIQUES.find((t) => t.id === id)!.name
     if (found !== null) setSummary(found.explanation)
     else if (game.hasCandidates()) setSummary(`Aucun indice détecté pour ${name}.`)
     else setSummary(`Aucun indice détecté pour ${name} : la grille n’a pas de candidats. Lancez la Touche magique ou annotez la grille.`)
@@ -70,12 +87,24 @@ export function GameScreen({ game, onNewGrid, onOpenText }: GameScreenProps) {
 
   const magic = () => {
     const report = game.magic()
+    // Rien à ajouter : chercher, du plus simple au plus complexe, ce qui permet d'avancer.
+    const next = report === null ? findNextStep(game.board) : null
     setSummary(
       report === null
-        ? 'Touche magique : rien à ajouter, les candidats sont à jour.'
+        ? `Touche magique : rien à ajouter, les candidats sont à jour.${nextStepText(next, game.hasCandidates())}`
         : `Touche magique : ${report.passes} passe${report.passes > 1 ? 's' : ''}, ${report.added} candidat${report.added > 1 ? 's' : ''} ajouté${report.added > 1 ? 's' : ''}, ${report.pointing} pointage${report.pointing > 1 ? 's' : ''}, ${report.hidden} hidden single${report.hidden > 1 ? 's' : ''} posé${report.hidden > 1 ? 's' : ''}.`,
     )
     changed()
+    setSuggestion(next)
+  }
+
+  /** Lance la suggestion : un single en boucle, ou la recherche de la technique. */
+  const followSuggestion = () => {
+    if (suggestion === null) return
+    quiet()
+    if (suggestion === 'naked_single') singles('Naked Single')
+    else if (suggestion === 'hidden_single') singles('Hidden Single')
+    else search(suggestion)
   }
 
   /** Naked Singles ou Hidden Singles en boucle : compte rendu comme dans la version Python, sélection sur la dernière pose. */
@@ -366,7 +395,7 @@ export function GameScreen({ game, onNewGrid, onOpenText }: GameScreenProps) {
               </option>
             ))}
           </select>
-          <button type="button" onClick={search}>
+          <button type="button" onClick={() => search()}>
             Chercher
           </button>
           <button type="button" className="apply-hint" disabled={hint === null} onClick={validateHint}>
@@ -377,6 +406,11 @@ export function GameScreen({ game, onNewGrid, onOpenText }: GameScreenProps) {
           <p className="status" role="status">
             {summary}
           </p>
+        )}
+        {suggestion !== null && (
+          <button type="button" className="suggestion" onClick={followSuggestion}>
+            {suggestion === 'naked_single' || suggestion === 'hidden_single' ? 'Lancer' : 'Chercher'} {suggestionName(suggestion)}
+          </button>
         )}
         {warning !== null && (
           <p className="warning" role="alert">

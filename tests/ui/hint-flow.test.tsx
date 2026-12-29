@@ -2,6 +2,9 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Game } from '../../src/session/game'
+import { sameSnapshot } from '../../src/engine/board'
+import { runFullEvaluation } from '../../src/engine/evaluation'
+import { findNextStep } from '../../src/engine/techniques'
 import { decodeBoard } from '../engine/helpers'
 import { type EncodedBoard, type PositionFixture, readFixture } from '../parity/format'
 import { GameScreen } from '../../src/ui/GameScreen'
@@ -38,6 +41,9 @@ describe('REQ-WEB-016 : chercher et valider un indice', () => {
       'Hidden Pair',
       'Naked Triple',
       'Hidden Triple',
+      'X-Wing',
+      'Swordfish',
+      'Sashimi X-Wing',
       'Unique Rectangle',
       'Hidden Rectangle',
       'BUG+1',
@@ -180,5 +186,86 @@ describe('REQ-WEB-018 : rectangles et BUG+1', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Annuler' }))
     expect(game.board.value(cellIndex)).toBeNull()
     expect(game.board.candidates(cellIndex).length).toBe(3)
+  })
+})
+
+/** Jeu sur une position de la fixture où la Touche magique n'a plus rien à ajouter, avec l'étape suivante voulue. */
+function stableGame(wanted: (step: ReturnType<typeof findNextStep>) => boolean): { game: Game; step: NonNullable<ReturnType<typeof findNextStep>> } {
+  for (const p of readFixture<PositionFixture[]>('positions.json')) {
+    const board = decodeBoard(p.board as EncodedBoard)
+    const step = findNextStep(board)
+    if (step === null || !wanted(step)) continue
+    const evaluated = decodeBoard(p.board as EncodedBoard)
+    runFullEvaluation(evaluated)
+    if (!sameSnapshot(evaluated.snapshot(), board.snapshot())) continue
+    const game = Game.fromGivens(Array.from({ length: 81 }, () => null))
+    game.board.restore(board.snapshot())
+    return { game, step }
+  }
+  throw new Error('Aucune position de la fixture ne convient')
+}
+const magic = () => fireEvent.click(screen.getByRole('button', { name: /Touche magique/ }))
+const isSingle = (step: string | null) => step === 'naked_single' || step === 'hidden_single'
+
+// Feature: suggestion de la Touche magique (REQ-WEB-020)
+describe('REQ-WEB-020 : suggestion de la Touche magique', () => {
+  // Scenarios REQ-WEB-020-S04 et S05
+  it('suggère la technique la plus simple, puis la cherche', () => {
+    const { game, step } = stableGame((s) => s !== null && !isSingle(s))
+    show(game)
+    magic()
+    const button = screen.getByRole('button', { name: /^Chercher / })
+    expect(screen.getByRole('status')).toHaveTextContent('Touche magique : rien à ajouter')
+    expect(screen.getByRole('status')).toHaveTextContent('Technique suggérée : ')
+    expect(game.history.undoCount()).toBe(0)
+    fireEvent.click(button)
+    expect(screen.getByRole('combobox', { name: 'Technique' })).toHaveValue(step)
+    expect(validate()).toBeEnabled()
+    expect(screen.queryByRole('button', { name: /^Chercher / })).toBeNull()
+    expect(document.querySelector('[data-hint]')).not.toBeNull()
+  })
+
+  // Scenario REQ-WEB-020-S09
+  it('suggère un single et le lance', () => {
+    const { game, step } = stableGame(isSingle)
+    show(game)
+    magic()
+    const name = step === 'naked_single' ? 'Naked Single' : 'Hidden Single'
+    expect(screen.getByRole('status')).toHaveTextContent(`Technique suggérée : ${name}.`)
+    fireEvent.click(screen.getByRole('button', { name: `Lancer ${name}` }))
+    expect(game.history.undoCount()).toBe(1)
+    expect(screen.getByRole('status')).toHaveTextContent(name)
+    expect(screen.queryByRole('button', { name: /^Lancer / })).toBeNull()
+  })
+
+  // Scenario REQ-WEB-020-S06
+  it('dit qu’aucune technique ne permet d’avancer', () => {
+    // Grille vide déjà évaluée : 9 candidats partout, aucune technique n'y trouve quoi que ce soit.
+    const evaluated = Game.fromGivens(Array.from({ length: 81 }, () => null))
+    evaluated.magic()
+    show(evaluated)
+    magic()
+    expect(screen.getByRole('status')).toHaveTextContent('Aucune technique disponible ne permet d’avancer.')
+    expect(screen.queryByRole('button', { name: /^(Chercher|Lancer) / })).toBeNull()
+  })
+
+  // Scenario REQ-WEB-020-S07
+  it('ne suggère rien quand la Touche magique a ajouté des candidats', () => {
+    show(Game.fromGivens(Array.from({ length: 81 }, () => null)))
+    magic()
+    expect(screen.getByRole('status')).toHaveTextContent('729 candidats ajoutés')
+    expect(screen.getByRole('status')).not.toHaveTextContent('suggérée')
+    expect(screen.queryByRole('button', { name: /^(Chercher|Lancer) / })).toBeNull()
+  })
+
+  // Scenario REQ-WEB-020-S08
+  it('fait disparaître la suggestion après un autre coup', () => {
+    const { game } = stableGame((s) => s !== null && !isSingle(s))
+    show(game)
+    magic()
+    expect(screen.getByRole('button', { name: /^Chercher / })).toBeInTheDocument()
+    fireEvent.click(cell('L5C5'))
+    fireEvent.click(within(screen.getByRole('group', { name: 'Chiffres' })).getByRole('button', { name: '5' }))
+    expect(screen.queryByRole('button', { name: /^Chercher / })).toBeNull()
   })
 })

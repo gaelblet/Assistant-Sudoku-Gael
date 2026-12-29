@@ -1,6 +1,6 @@
 // Indices des techniques de résolution : paires et triplets nus et cachés (REQ-WEB-015), portés de solver.py (Python v2.3).
 import { type SudokuBoard, digitsOf } from './board'
-import type { Placement } from './singles'
+import { type Placement, findHiddenSingle, findNakedSingle } from './singles'
 import { CELLS, HOUSES, type House, PEERS, boxOf, cellLabel, colOf, rowOf } from './topology'
 
 /** Identifiant d'une technique, celui de la version Python. */
@@ -9,6 +9,9 @@ export type TechniqueId =
   | 'hidden_pair'
   | 'naked_triple'
   | 'hidden_triple'
+  | 'x_wing'
+  | 'swordfish'
+  | 'sashimi_x_wing'
   | 'unique_rectangle'
   | 'hidden_rectangle'
   | 'bug_plus_one'
@@ -40,12 +43,15 @@ export interface Hint {
   links: StrongLink[]
 }
 
-/** Techniques proposées à l'écran, dans l'ordre du moteur Python. */
+/** Techniques proposées à l'écran, de la plus simple à la plus complexe (ordre du moteur Python). */
 export const TECHNIQUES: readonly { id: TechniqueId; name: string }[] = [
   { id: 'naked_pair', name: 'Naked Pair' },
   { id: 'hidden_pair', name: 'Hidden Pair' },
   { id: 'naked_triple', name: 'Naked Triple' },
   { id: 'hidden_triple', name: 'Hidden Triple' },
+  { id: 'x_wing', name: 'X-Wing' },
+  { id: 'swordfish', name: 'Swordfish' },
+  { id: 'sashimi_x_wing', name: 'Sashimi X-Wing' },
   { id: 'unique_rectangle', name: 'Unique Rectangle' },
   { id: 'hidden_rectangle', name: 'Hidden Rectangle' },
   { id: 'bug_plus_one', name: 'BUG+1' },
@@ -374,11 +380,138 @@ export function findBugPlusOne(board: SudokuBoard, digit?: number): Hint | null 
   }
 }
 
+/** Maisons de base d'un poisson : `cell(ligneDeBase, traverse)` donne la case quelle que soit l'orientation. */
+function fishGeometry(board: SudokuBoard, d: number, byRows: boolean) {
+  const cell = (line: number, cross: number): number => (byRows ? line * 9 + cross : cross * 9 + line)
+  const holds = (line: number, cross: number): boolean => board.hasCandidate(cell(line, cross), d)
+  return { cell, holds }
+}
+
+function fishLabels(lines: number[], crosses: number[], byRows: boolean): [string, string, string, string] {
+  const [lineKind, crossKind, lineLetter, crossLetter] = byRows ? ['lignes', 'colonnes', 'L', 'C'] : ['colonnes', 'lignes', 'C', 'L']
+  return [
+    lineKind!,
+    lines.map((n) => `${lineLetter}${n + 1}`).join(', '),
+    crossKind!,
+    crosses.map((n) => `${crossLetter}${n + 1}`).join(', '),
+  ]
+}
+
+const range9 = [0, 1, 2, 3, 4, 5, 6, 7, 8]
+
+/** Poisson de taille `size` sur un chiffre : X-Wing (2) et Swordfish (3), REQ-SOL-018 et REQ-SOL-010. */
+function findFish(board: SudokuBoard, digit: number | undefined, size: 2 | 3, id: 'x_wing' | 'swordfish', name: string): Hint | null {
+  for (const d of digit !== undefined ? [digit] : DIGITS) {
+    for (const byRows of [true, false]) {
+      const { cell, holds } = fishGeometry(board, d, byRows)
+      const baseLines: { line: number; crosses: number[] }[] = []
+      for (const line of range9) {
+        const crosses = range9.filter((cross) => holds(line, cross))
+        if (crosses.length >= 2 && crosses.length <= size) baseLines.push({ line, crosses })
+      }
+      for (const combo of combinations(baseLines, size)) {
+        const union = [...new Set(combo.flatMap((b) => b.crosses))].sort((x, y) => x - y)
+        if (union.length !== size) continue
+        const lines = combo.map((b) => b.line)
+        const eliminations = union.flatMap((cross) =>
+          range9.filter((line) => !lines.includes(line) && holds(line, cross)).map((line) => ({ cell: cell(line, cross), digit: d })),
+        )
+        if (eliminations.length === 0) continue
+        const focus = byRows
+          ? lines.flatMap((line) => union.filter((cross) => holds(line, cross)).map((cross) => cell(line, cross)))
+          : union.flatMap((cross) => lines.filter((line) => holds(line, cross)).map((line) => cell(line, cross)))
+        const [lineKind, lineList, crossKind, crossList] = fishLabels(lines, union, byRows)
+        return {
+          strategyId: id,
+          title: `${name} (${d})`,
+          explanation: `${name} sur le chiffre ${d} (${lineKind} ${lineList} / ${crossKind} ${crossList}) : éliminer ${d} en ${list(eliminations.map((e) => cellLabel(e.cell)))}.`,
+          focus,
+          placements: [],
+          eliminations,
+          links: [],
+        }
+      }
+    }
+  }
+  return null
+}
+
+/** X-Wing : le chiffre n'a que deux places sur deux lignes (ou colonnes), dans les mêmes deux colonnes (ou lignes). */
+export const findXWing = (board: SudokuBoard, digit?: number): Hint | null => findFish(board, digit, 2, 'x_wing', 'X-Wing')
+
+/** Swordfish : même motif sur trois lignes (ou colonnes) et trois colonnes (ou lignes). */
+export const findSwordfish = (board: SudokuBoard, digit?: number): Hint | null => findFish(board, digit, 3, 'swordfish', 'Swordfish')
+
+/**
+ * Sashimi X-Wing (REQ-SOL-020) : X-Wing dont un coin manque, complété par des ailerons dans le bloc du coin manquant. Les cases des
+ * colonnes de couverture qui sont dans ce bloc, hors des lignes de base, perdent le chiffre.
+ */
+export function findSashimiXWing(board: SudokuBoard, digit?: number): Hint | null {
+  const name = 'Sashimi X-Wing'
+  for (const d of digit !== undefined ? [digit] : DIGITS) {
+    for (const byRows of [true, false]) {
+      const { cell, holds } = fishGeometry(board, d, byRows)
+      const positions = range9.map((line) => range9.filter((cross) => holds(line, cross)))
+      for (const full of range9) {
+        const cover = positions[full]!
+        if (cover.length !== 2) continue
+        for (const other of range9) {
+          if (other === full) continue
+          const present = positions[other]!.filter((cross) => cover.includes(cross))
+          const fins = positions[other]!.filter((cross) => !cover.includes(cross))
+          if (present.length !== 1 || fins.length === 0) continue
+          const corner = present[0]!
+          const missing = cover.find((cross) => cross !== corner)!
+          const finCells = fins.map((f) => cell(other, f))
+          const box = boxOf(cell(other, missing))
+          if (finCells.some((fin) => boxOf(fin) !== box)) continue
+          const targets = cover
+            .flatMap((cross) =>
+              range9.filter((line) => line !== full && line !== other && holds(line, cross) && boxOf(cell(line, cross)) === box).map((line) => cell(line, cross)),
+            )
+            .sort((x, y) => x - y)
+          if (targets.length === 0) continue
+          const focus = [...cover.map((cross) => cell(full, cross)), cell(other, corner), ...finCells].sort((x, y) => x - y)
+          const [lineKind, lineList, crossKind, crossList] = fishLabels([full, other].sort((x, y) => x - y), cover, byRows)
+          const finWord = finCells.length === 1 ? 'aileron' : 'ailerons'
+          return {
+            strategyId: 'sashimi_x_wing',
+            title: `${name} (${d})`,
+            explanation: `${name} sur le chiffre ${d} (${lineKind} ${lineList} / ${crossKind} ${crossList} / ${finWord} ${list(finCells.map(cellLabel))}) : éliminer ${d} en ${list(targets.map(cellLabel))}.`,
+            focus,
+            placements: [],
+            eliminations: targets.map((target) => ({ cell: target, digit: d })),
+            links: [],
+          }
+        }
+      }
+    }
+  }
+  return null
+}
+
+/** Ce que la Touche magique peut suggérer quand elle ne trouve plus rien : un des deux singles, ou une technique. */
+export type NextStep = 'hidden_single' | 'naked_single' | TechniqueId
+
+/**
+ * Première technique, par ordre de complexité croissante, qui permet d'avancer sur la grille actuelle, ou null. L'ordre est celui du
+ * moteur Python : Hidden Single, Naked Single, puis les techniques de `TECHNIQUES`. Ne modifie pas la grille.
+ */
+export function findNextStep(board: SudokuBoard): NextStep | null {
+  if (findHiddenSingle(board) !== null) return 'hidden_single'
+  if (findNakedSingle(board) !== null) return 'naked_single'
+  for (const technique of TECHNIQUES) if (findHint(board, technique.id) !== null) return technique.id
+  return null
+}
+
 const FINDERS: Record<TechniqueId, (board: SudokuBoard, digit?: number) => Hint | null> = {
   naked_pair: findNakedPair,
   hidden_pair: findHiddenPair,
   naked_triple: findNakedTriple,
   hidden_triple: findHiddenTriple,
+  x_wing: findXWing,
+  swordfish: findSwordfish,
+  sashimi_x_wing: findSashimiXWing,
   unique_rectangle: findUniqueRectangle,
   hidden_rectangle: findHiddenRectangle,
   bug_plus_one: findBugPlusOne,

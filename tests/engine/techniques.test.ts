@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { SudokuBoard } from '../../src/engine/board'
-import { type Hint, TECHNIQUES, type TechniqueId, applyHint, findHint } from '../../src/engine/techniques'
+import { type Hint, TECHNIQUES, type TechniqueId, applyHint, findHint, findNextStep } from '../../src/engine/techniques'
 import { Game } from '../../src/session/game'
 import { type EncodedBoard, type EncodedHint, type PositionFixture, readFixture } from '../parity/format'
 import { decodeBoard } from './helpers'
 
 const positions = readFixture<PositionFixture[]>('positions.json')
-const IDS: TechniqueId[] = ['naked_pair', 'hidden_pair', 'naked_triple', 'hidden_triple', 'unique_rectangle', 'hidden_rectangle', 'bug_plus_one']
+const IDS: TechniqueId[] = ['naked_pair', 'hidden_pair', 'naked_triple', 'hidden_triple', 'x_wing', 'swordfish', 'sashimi_x_wing', 'unique_rectangle', 'hidden_rectangle', 'bug_plus_one']
 
 /** Forme des indices exportés par Python. */
 function encode(hint: Hint | null): EncodedHint | null {
@@ -63,7 +63,7 @@ describe('REQ-WEB-015 : parité avec Python v2.3', () => {
     expect(checked).toBeGreaterThan(100)
   })
 
-  it('propose les quatre techniques dans l’ordre du moteur', () => {
+  it('propose les techniques dans l’ordre du moteur', () => {
     expect(TECHNIQUES.map((t) => t.id)).toEqual(IDS)
   })
 })
@@ -153,6 +153,61 @@ describe('REQ-WEB-017 : rectangles et BUG+1', () => {
   // Scenario REQ-WEB-017-S09 : pas de BUG+1 s'il y a deux cases à trois candidats
   it('BUG+1 : aucun indice quand deux cases ont trois candidats', () => {
     expect(findHint(boardWith({ 0: [1, 2, 3], 1: [1, 2, 3] }), 'bug_plus_one')).toBeNull()
+  })
+})
+
+describe('REQ-WEB-019 : poissons', () => {
+  // Scenario REQ-WEB-019-S05
+  it('X-Wing sur deux lignes : le chiffre sort de la colonne couverte', () => {
+    const board = boardWith({ 2: [1], 6: [1], 38: [1], 42: [1], 65: [1] })
+    const hint = findHint(board, 'x_wing')!
+    expect(hint.title).toBe('X-Wing (1)')
+    expect(hint.eliminations).toEqual([{ cell: 65, digit: 1 }])
+    expect(hint.focus).toEqual([2, 6, 38, 42])
+    expect(hint.explanation).toBe('X-Wing sur le chiffre 1 (lignes L1, L5 / colonnes C3, C7) : éliminer 1 en L8C3.')
+  })
+
+  // Scenario REQ-WEB-019-S06
+  it('Swordfish sur trois lignes', () => {
+    const board = boardWith({ 0: [1], 1: [1], 28: [1], 29: [1], 54: [1], 56: [1], 73: [1] })
+    expect(findHint(board, 'x_wing')).toBeNull()
+    const hint = findHint(board, 'swordfish')!
+    expect(hint.title).toBe('Swordfish (1)')
+    expect(hint.eliminations).toEqual([{ cell: 73, digit: 1 }])
+  })
+
+  // Scenario REQ-WEB-019-S07
+  it('ne propose pas un X-Wing qui n’élimine rien', () => {
+    expect(findHint(boardWith({ 2: [1], 6: [1], 38: [1], 42: [1] }), 'x_wing')).toBeNull()
+  })
+})
+
+describe('REQ-WEB-020 : prochaine étape', () => {
+  // Scenario REQ-WEB-020-S01
+  it('suit l’ordre de complexité sur les 157 positions de la fixture', () => {
+    const order = ['hidden_single', 'naked_single', ...TECHNIQUES.map((t) => t.id)]
+    const seen = new Set<string | null>()
+    for (const p of positions) {
+      const expected = order.find((id) => p.hints[id] != null) ?? null
+      expect(findNextStep(decodeBoard(p.board as EncodedBoard)), `position ${p.id}`).toBe(expected)
+      seen.add(expected)
+    }
+    expect(seen.size).toBeGreaterThan(3)
+  })
+
+  // Scenario REQ-WEB-020-S02
+  it('ne trouve rien sur une grille sans candidats', () => {
+    expect(findNextStep(new SudokuBoard())).toBeNull()
+  })
+
+  // Scenario REQ-WEB-020-S03
+  it('ne modifie pas la grille', () => {
+    for (const p of positions.slice(0, 40)) {
+      const board = decodeBoard(p.board as EncodedBoard)
+      const before = board.snapshot()
+      findNextStep(board)
+      expect(board.snapshot()).toEqual(before)
+    }
   })
 })
 
