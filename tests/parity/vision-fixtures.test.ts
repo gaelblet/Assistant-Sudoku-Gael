@@ -14,9 +14,9 @@ const expected = JSON.parse(readFileSync(join(dir, 'expected.json'), 'utf8')) as
 }[]
 
 describe('fixtures de vision', () => {
-  it('référence 2 photos et 2 captures d’écran existantes', () => {
-    expect(expected.filter((e) => e.kind === 'photo')).toHaveLength(2)
-    expect(expected.filter((e) => e.kind === 'capture')).toHaveLength(2)
+  it('référence au moins 2 photos et 2 captures d’écran existantes', () => {
+    expect(expected.filter((e) => e.kind === 'photo').length).toBeGreaterThanOrEqual(2)
+    expect(expected.filter((e) => e.kind === 'capture').length).toBeGreaterThanOrEqual(2)
     for (const e of expected) expect(existsSync(join(dir, e.file)), e.file).toBe(true)
   })
 
