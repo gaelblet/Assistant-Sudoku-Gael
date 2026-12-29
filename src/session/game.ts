@@ -7,6 +7,7 @@ import { CELLS } from '../engine/topology'
 import {
   HistoryStack,
   FullEvaluationCommand,
+  ResetToGivensCommand,
   HiddenSinglesLoopCommand,
   NakedSinglesLoopCommand,
   SetValueCommand,
@@ -96,6 +97,11 @@ export class Game {
   hasCandidates(): boolean {
     for (let cell = 0; cell < CELLS; cell++) if (this.board.candidateMask(cell) !== 0) return true
     return false
+  }
+
+  /** Revient aux seuls énoncés (valeurs jouées, candidats et exclusions effacés), en un coup annulable. Retourne false si rien ne change. */
+  reset(): boolean {
+    return this.history.execute(new ResetToGivensCommand(), this.board)
   }
 
   undo(): string | null {

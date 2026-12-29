@@ -79,6 +79,14 @@ export function GameScreen({ game, onNewGrid, onOpenText }: GameScreenProps) {
     setSummary(report.message)
   }
 
+  /** Réinitialise à l'énoncé, comme en Python : un coup annulable, avec les mêmes messages. */
+  const reset = () => {
+    setMenuOpen(false)
+    if (game.reset()) setSummary('Grille réinitialisée à l’énoncé initial. Annuler permet de la retrouver.')
+    else setSummary('La grille est déjà à son état initial.')
+    changed()
+  }
+
   const enter = (digit: number) => {
     quiet()
     if (selected === null) return
@@ -230,6 +238,9 @@ export function GameScreen({ game, onNewGrid, onOpenText }: GameScreenProps) {
                   }}
                 >
                   Ouvrir
+                </button>
+                <button type="button" onClick={reset}>
+                  Réinitialiser
                 </button>
                 <button
                   type="button"

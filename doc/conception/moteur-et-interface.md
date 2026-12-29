@@ -83,6 +83,8 @@ de coups. Ce qui reste visible en permanence :
   Échap ou par un appui ailleurs. Le sélecteur de fichier caché reste dans le DOM, hors du menu, pour que « Ouvrir »
   fonctionne même après la fermeture du menu.
 La barre est sous la grille (près du pouce) et non au-dessus comme en Python.
+**Réinitialiser** (REQ-WEB-012) est dans le menu : `ResetToGivensCommand`, déjà en parité avec Python (fixtures `history-ops`),
+passe par l'historique, donc un seul coup annulable ; mêmes messages que Python. Pas de confirmation : l'action s'annule.
 
 ## Validation par l'oracle (REQ-WEB-011)
 `src/session/validation.ts` porte le contrôle des erreurs de Python :

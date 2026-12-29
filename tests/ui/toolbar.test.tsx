@@ -85,10 +85,10 @@ describe('REQ-WEB-010 : mode de saisie', () => {
 })
 
 describe('REQ-WEB-010 : menu des fichiers', () => {
-  const fileActions = ['Enregistrer', 'Ouvrir', 'Nouvelle grille']
+  const fileActions = ['Enregistrer', 'Ouvrir', 'Réinitialiser', 'Nouvelle grille']
 
   // Scenario REQ-WEB-010-S04 : fermé au départ
-  it('cache Enregistrer, Ouvrir et Nouvelle grille tant que le menu est fermé', () => {
+  it('cache Enregistrer, Ouvrir, Réinitialiser et Nouvelle grille tant que le menu est fermé', () => {
     show(Game.fromGivens(MAESTRO))
     const menu = screen.getByRole('button', { name: 'Menu' })
     expect(menu).toHaveAttribute('aria-expanded', 'false')
@@ -250,5 +250,70 @@ describe('REQ-WEB-011 : Où est mon erreur ?', () => {
     fireEvent.click(whereButton())
     expect(screen.getByRole('status')).toHaveTextContent(/^Élimination fautive : candidat \d retiré de L\dC\d/)
     expect(cell('L1C1')).toHaveAttribute('aria-selected', 'true')
+  })
+})
+
+// Feature: Réinitialisation à l'énoncé (REQ-UI-006, repris par REQ-WEB-012)
+describe('REQ-WEB-012 : réinitialiser à l’énoncé', () => {
+  const menuItem = (name: string) => {
+    if (screen.getByRole('button', { name: 'Menu' }).getAttribute('aria-expanded') !== 'true') {
+      fireEvent.click(screen.getByRole('button', { name: 'Menu' }))
+    }
+    return screen.getByRole('button', { name })
+  }
+  const play = (target: number, digit: number) => {
+    click(label(target))
+    fireEvent.click(pad(String(digit)))
+  }
+
+  // Scenario REQ-WEB-012-S01 : les énoncés restent, tout le reste est effacé, en un coup
+  it('garde l’énoncé et efface valeurs, candidats et exclusions en une seule entrée d’historique', () => {
+    const game = show(Game.fromGivens(MAESTRO))
+    const [a, b] = emptyCells(game)
+    fireEvent.click(screen.getByRole('button', { name: 'Touche magique' }))
+    play(b!, game.oracle.solution![b!]!)
+    game.toggleCandidate(a!, game.board.candidates(a!)[0]!)
+    const undoBefore = game.history.undoCount()
+    fireEvent.click(menuItem('Réinitialiser'))
+    expect(game.history.undoCount()).toBe(undoBefore + 1)
+    expect(screen.getByRole('button', { name: 'Menu' })).toHaveAttribute('aria-expanded', 'false')
+    for (let i = 0; i < 81; i++) {
+      expect(game.board.value(i)).toBe(MAESTRO[i])
+      expect(game.board.candidateMask(i)).toBe(0)
+      expect(game.board.excludedMask(i)).toBe(0)
+    }
+    expect(screen.getByRole('status')).toHaveTextContent('Grille réinitialisée à l’énoncé initial.')
+  })
+
+  // Scenario REQ-WEB-012-S02 : Annuler retrouve la partie
+  it('se défait avec Annuler', () => {
+    const game = show(Game.fromGivens(MAESTRO))
+    const [a] = emptyCells(game)
+    play(a!, game.oracle.solution![a!]!)
+    fireEvent.click(menuItem('Réinitialiser'))
+    expect(game.board.value(a!)).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Annuler' }))
+    expect(game.board.value(a!)).toBe(game.oracle.solution![a!])
+  })
+
+  // Scenario REQ-WEB-012-S03 : grille déjà à l'énoncé
+  it('annonce que la grille est déjà à son état initial, sans entrée d’historique', () => {
+    const game = show(Game.fromGivens(MAESTRO))
+    fireEvent.click(menuItem('Réinitialiser'))
+    expect(screen.getByRole('status')).toHaveTextContent('La grille est déjà à son état initial.')
+    expect(game.history.undoCount()).toBe(0)
+  })
+
+  // Scenario REQ-WEB-012-S04 : les candidats retirés à la main reviennent à la Touche magique suivante
+  it('oublie les candidats retirés à la main : la Touche magique les remet', () => {
+    const game = show(Game.fromGivens(MAESTRO))
+    fireEvent.click(screen.getByRole('button', { name: 'Touche magique' }))
+    const target = emptyCells(game).find((c) => game.board.candidates(c).length > 2)!
+    const digit = game.board.candidates(target)[0]!
+    game.toggleCandidate(target, digit)
+    expect(game.board.hasCandidate(target, digit)).toBe(false)
+    fireEvent.click(menuItem('Réinitialiser'))
+    fireEvent.click(screen.getByRole('button', { name: 'Touche magique' }))
+    expect(game.board.hasCandidate(target, digit)).toBe(true)
   })
 })

@@ -1,4 +1,4 @@
-# Guide utilisateur — Assistant Sudoku (version web) v0.7
+# Guide utilisateur — Assistant Sudoku (version web) v0.8
 
 ## Table des matières
 
@@ -218,8 +218,14 @@ Limites :
 
 ### Le menu ☰
 
-Les actions rares sont rangées dans un menu qui se déplie : **Enregistrer**, **Ouvrir** et **Nouvelle grille**. Il se referme
+Les actions rares sont rangées dans un menu qui se déplie : **Enregistrer**, **Ouvrir**, **Réinitialiser** et **Nouvelle grille**. Il se referme
 après un choix, avec **Échap**, ou en touchant ailleurs.
+
+### Réinitialiser la grille
+
+**Réinitialiser** (menu ☰) efface tous les coups joués, les candidats et les candidats retirés, et ne garde que les chiffres de
+l'énoncé. C'est un seul coup dans l'historique : **↶ Annuler** retrouve la partie d'avant. Si la grille est déjà à son état
+initial, un message l'indique. Comme les candidats retirés sont oubliés, la Touche magique les remettra.
 
 ### Enregistrer dans un fichier
 
@@ -277,7 +283,6 @@ La version web reprend le jeu, les annotations, l'historique complet, la Touche 
 | Indices des techniques avancées (X-Wing, XY-Wing, Swordfish, AIC, ALS-XZ…) | Pas encore |
 | Tableau de suivi des chiffres | Pas encore |
 | Affichage des liens forts | Pas encore |
-| Bouton Réinitialiser à l'énoncé | Pas encore (Annuler permet de revenir en arrière) |
 | Lecture d'une grille par photo | **Seulement dans la version web** |
 
 ---

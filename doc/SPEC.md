@@ -1,7 +1,7 @@
 # Spécification — Assistant Sudoku (version web)
 
 ## Métadonnées
-- Version : 0.7.0
+- Version : 0.8.0
 - Date    : 2026-12-29
 - Statut  : Brouillon
 - Référence : version Python v2.3. Les exigences REQ-DOM, REQ-SOL, REQ-UI, REQ-STO et REQ-TRV décrivent le
@@ -2417,18 +2417,18 @@ Feature: Un écran de jeu moins chargé
       When j'appuie deux fois sur Espace
       Then l'étiquette du bouton suit : Annotation puis Chiffre
 
-  Rule: The UI shall keep Save, Open and New grid in a collapsible menu that is closed by default
+  Rule: The UI shall keep Save, Open, Reset and New grid in a collapsible menu that is closed by default
 
     @nominal @ui
     Scenario: REQ-WEB-010-S04 : Menu fermé au départ
       Given une partie en cours
       When l'écran s'affiche
-      Then Enregistrer, Ouvrir et Nouvelle grille ne sont pas visibles et le bouton de menu indique qu'il est fermé
+      Then Enregistrer, Ouvrir, Réinitialiser et Nouvelle grille ne sont pas visibles et le bouton de menu indique qu'il est fermé
     @nominal @ui
     Scenario: REQ-WEB-010-S05 : Ouvrir, choisir, refermer
       Given le menu fermé
       When je touche le bouton de menu, puis Nouvelle grille ; puis je rouvre le menu et j'appuie sur Échap ; puis je le rouvre et je touche ailleurs
-      Then le menu s'ouvre et affiche les trois actions, Nouvelle grille est exécutée et le referme, Échap le referme, un appui en dehors le referme
+      Then le menu s'ouvre et affiche les quatre actions, Nouvelle grille est exécutée et le referme, Échap le referme, un appui en dehors le referme
 
 <!-- ============================================================ -->
 <!-- REQ-WEB-011 : Validation par l'oracle et « Où est mon erreur ? » -->
@@ -2526,6 +2526,41 @@ Feature: Voir ses erreurs en direct ou les demander quand on est bloqué
       Given une partie avec un chiffre faux
       When je cherche la première erreur et les cases fausses
       Then le contenu enregistré de la partie est identique avant et après
+
+<!-- ============================================================ -->
+<!-- REQ-WEB-012 : Réinitialiser la grille à l'énoncé             -->
+<!-- Catégorie : Web                                              -->
+<!-- Priorité  : Should                                           -->
+<!-- Statut    : Testé                                            -->
+<!-- Lié à     : REQ-UI-006, REQ-DOM-003, REQ-TRV-001, REQ-WEB-010 -->
+<!-- ============================================================ -->
+
+Feature: Repartir de l'énoncé sans le ressaisir
+  En tant que joueur, je veux revenir à l'énoncé d'un clic depuis le menu, et pouvoir revenir en arrière, comme dans la
+  version Python.
+
+  Rule: The UI shall restore only the given digits and erase every played digit, candidate and exclusion, as one undoable move
+
+    @nominal @ui
+    Scenario: REQ-WEB-012-S01 : Réinitialiser garde l'énoncé et efface les coups
+      Given une partie avec des valeurs jouées, des candidats et des candidats retirés
+      When j'ouvre le menu et je touche « Réinitialiser »
+      Then seuls les chiffres de l'énoncé restent, l'historique gagne une seule entrée, le menu se referme et un message l'annonce
+    @nominal @ui
+    Scenario: REQ-WEB-012-S02 : Annuler retrouve la partie
+      Given une grille réinitialisée
+      When je touche Annuler
+      Then la partie d'avant est rétablie
+    @limite @ui
+    Scenario: REQ-WEB-012-S03 : Grille déjà à l'énoncé
+      Given une grille sans aucun coup
+      When je touche « Réinitialiser »
+      Then le message indique qu'elle est déjà à son état initial et l'historique n'a pas d'entrée de plus
+    @limite @ui
+    Scenario: REQ-WEB-012-S04 : Les candidats retirés à la main sont oubliés
+      Given un candidat retiré à la main puis la grille réinitialisée
+      When je lance la Touche magique
+      Then ce candidat est de nouveau présent
 
 ---
 ## 7. Caméra
