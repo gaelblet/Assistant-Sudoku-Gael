@@ -3110,6 +3110,104 @@ Feature: Illustrer un single avant de le poser
       When je touche « Touche magique » puis « Chercher Naked Single »
       Then le single est illustré et attend « Valider le coup », comme toute autre technique
 
+<!-- ============================================================ -->
+<!-- REQ-WEB-022 : XY-Wing, XYZ-Wing, X-Chain (moteur)            -->
+<!-- Catégorie : Web                                              -->
+<!-- Priorité  : Must                                             -->
+<!-- Statut    : Spécifié                                         -->
+<!-- Lié à     : REQ-SOL-008, REQ-SOL-009, REQ-SOL-019, REQ-SOL-015, REQ-WEB-015 -->
+<!-- ============================================================ -->
+Feature: Trouver un indice d'aile ou de chaîne
+  En tant que joueur, je veux que le moteur web trouve les mêmes indices XY-Wing, XYZ-Wing et X-Chain que la version Python, afin de
+  les retrouver à l'identique : titre, explication, cases mises en avant, candidats à éliminer et liens de la chaîne.
+
+  Rule: The engine shall find the same XY-Wing, XYZ-Wing and X-Chain hint as Python v2.3, with the same title, explanation, focus cells, eliminations and links
+
+    @nominal
+    Scenario: REQ-WEB-022-S01 : Parité du XY-Wing et du XYZ-Wing
+      Given les 157 positions de la fixture de parité
+      When je cherche un XY-Wing, puis un XYZ-Wing, dans chacune
+      Then l'indice est identique à celui de Python, ou absent comme en Python
+
+    @nominal
+    Scenario: REQ-WEB-022-S02 : Parité de la X-Chain
+      Given les 157 positions de la fixture de parité
+      When je cherche une X-Chain dans chacune
+      Then l'indice est identique à celui de Python : la même chaîne (la plus courte, puis celle qui élimine le plus), les mêmes liens forts et faibles et les mêmes éliminations
+
+    @nominal
+    Scenario: REQ-WEB-022-S03 : Parité avec un chiffre imposé
+      Given les variantes de la fixture où un chiffre est imposé
+      When je cherche chacune des trois techniques en imposant ce chiffre
+      Then l'indice est identique à celui de Python
+
+    @nominal
+    Scenario: REQ-WEB-022-S04 : XY-Wing
+      Given un pivot {1,2}, une pince {1,3} dans sa ligne, une pince {2,3} dans sa colonne et une case voyant les deux pinces avec le 3
+      When je cherche un XY-Wing
+      Then le 3 est éliminé de cette case, et l'explication nomme le pivot et les pinces
+
+    @nominal
+    Scenario: REQ-WEB-022-S05 : XYZ-Wing, et case qui ne voit pas le pivot
+      Given un pivot {1,2,3} et les mêmes pinces, puis une case qui voit les deux pinces sans voir le pivot
+      When je cherche un XYZ-Wing et un XY-Wing
+      Then le XYZ-Wing élimine les cases qui voient aussi le pivot ; la case qui ne voit pas le pivot n'est éliminée que par le XY-Wing
+
+    @limite
+    Scenario: REQ-WEB-022-S06 : Aile sans élimination
+      Given des pinces sans case commune portant le chiffre, ou des pinces dont le chiffre commun diffère
+      When je cherche un XY-Wing
+      Then aucun indice n'est trouvé
+
+    @nominal
+    Scenario: REQ-WEB-022-S07 : Forme de la X-Chain
+      Given une position de la fixture avec une X-Chain
+      When je lis l'indice
+      Then les liens alternent fort, faible, fort…, leur nombre est impair et au moins 3, la liste des cases compte un lien de plus, et l'explication écrit la chaîne avec « = » pour un lien fort et « - » pour un lien faible
+
+    @limite
+    Scenario: REQ-WEB-022-S08 : Grille sans candidats
+      Given une grille dont aucune case n'a de candidats
+      When je cherche chacune des trois techniques
+      Then aucun indice n'est trouvé
+
+<!-- ============================================================ -->
+<!-- REQ-WEB-023 : Ailes et chaînes dans l'écran de jeu           -->
+<!-- Catégorie : Web                                              -->
+<!-- Priorité  : Must                                             -->
+<!-- Statut    : Spécifié                                         -->
+<!-- Lié à     : REQ-WEB-016, REQ-WEB-020, REQ-WEB-022            -->
+<!-- ============================================================ -->
+Feature: Chercher et valider une aile ou une chaîne
+  En tant que joueur, je veux retrouver XY-Wing, XYZ-Wing et X-Chain dans la liste des techniques et dans la suggestion de la Touche
+  magique, afin de les chercher et de les valider comme les autres.
+
+  Rule: The game screen shall offer XY-Wing, XYZ-Wing and X-Chain between X-Wing and Swordfish, show the cells of the pattern, and apply them as one undoable move
+
+    @nominal @ui
+    Scenario: REQ-WEB-023-S01 : Ordre de la liste
+      Given l'écran de jeu
+      When j'ouvre la liste des techniques
+      Then XY-Wing, XYZ-Wing et X-Chain sont entre X-Wing et Swordfish
+
+    @nominal @ui
+    Scenario: REQ-WEB-023-S02 : XY-Wing à l'écran
+      Given une grille avec un XY-Wing
+      When je choisis XY-Wing, je cherche, puis je valide le coup
+      Then le pivot et les deux pinces sont en jaune, la case touchée en vert avec son 3 cerclé, puis le 3 est retiré en un coup annulable
+
+    @nominal @ui
+    Scenario: REQ-WEB-023-S03 : X-Chain à l'écran
+      Given une position de la fixture avec une X-Chain
+      When je choisis X-Chain et je cherche
+      Then toutes les cases de la chaîne sont en jaune, les cases touchées en vert, et l'explication écrit la chaîne
+
+    @nominal @ui
+    Scenario: REQ-WEB-023-S04 : La suggestion de la Touche magique couvre les nouvelles techniques
+      Given une grille évaluée où seule une aile ou une chaîne permet d'avancer
+      When je touche « Touche magique »
+      Then le message suggère cette technique avec un bouton « Chercher <technique> »
+
 ---
 ## 7. Caméra
 <!-- ============================================================ -->
