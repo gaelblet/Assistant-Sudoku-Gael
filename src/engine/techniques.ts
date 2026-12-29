@@ -1,7 +1,8 @@
 // Indices des techniques de résolution : paires et triplets nus et cachés (REQ-WEB-015), portés de solver.py (Python v2.3).
 import { type SudokuBoard, digitsOf } from './board'
 import { findAic, findGroupedAic } from './aic'
-import { findAlsXz } from './als'
+import { findAlsXyWing, findAlsXz } from './als'
+import { findSueDeCoq } from './sue-de-coq'
 import type { Placement } from './singles'
 import { CELLS, HOUSES, type House, PEERS, boxOf, cellLabel, colOf, rowOf } from './topology'
 
@@ -22,7 +23,9 @@ export type TechniqueId =
   | 'unique_rectangle'
   | 'hidden_rectangle'
   | 'bug_plus_one'
+  | 'sue_de_coq'
   | 'als_xz'
+  | 'als_xy_wing'
   | 'aic'
   | 'grouped_aic'
 
@@ -77,7 +80,9 @@ export const TECHNIQUES: readonly { id: TechniqueId; name: string }[] = [
   { id: 'unique_rectangle', name: 'Unique Rectangle' },
   { id: 'hidden_rectangle', name: 'Hidden Rectangle' },
   { id: 'bug_plus_one', name: 'BUG+1' },
+  { id: 'sue_de_coq', name: 'Sue de Coq' },
   { id: 'als_xz', name: 'ALS-XZ' },
+  { id: 'als_xy_wing', name: 'ALS-XY-Wing' },
   { id: 'aic', name: 'AIC' },
   { id: 'grouped_aic', name: 'AIC groupée' },
 ]
@@ -791,7 +796,9 @@ const FINDERS: Record<TechniqueId, (board: SudokuBoard, digit?: number) => Hint 
   unique_rectangle: findUniqueRectangle,
   hidden_rectangle: findHiddenRectangle,
   bug_plus_one: findBugPlusOne,
+  sue_de_coq: (board) => findSueDeCoq(board),
   als_xz: (board) => findAlsXz(board),
+  als_xy_wing: (board) => findAlsXyWing(board),
   aic: (board) => findAic(board),
   grouped_aic: (board) => findGroupedAic(board),
 }

@@ -33,5 +33,8 @@ export default defineConfig(({ command, isPreview }) => ({
   test: {
     include: ['tests/**/*.test.{ts,tsx}'],
     setupFiles: ['tests/setup.ts'],
+    // Les tests de parité parcourent toutes les positions des fixtures avec les recherches les plus lourdes (AIC, ALS) : la machine de
+    // développement a 3,7 Go de mémoire et exécute les fichiers en parallèle.
+    testTimeout: 30000,
   },
 }))

@@ -52,7 +52,9 @@ describe('REQ-WEB-016 : chercher et valider un indice', () => {
       'Unique Rectangle',
       'Hidden Rectangle',
       'BUG+1',
+      'Sue de Coq',
       'ALS-XZ',
+      'ALS-XY-Wing',
       'AIC',
       'AIC groupée',
     ])
@@ -542,6 +544,55 @@ describe('REQ-WEB-027 : ensembles presque verrouillés et chaînes', () => {
     magic()
     expect(screen.getByRole('combobox', { name: 'Technique' })).toHaveValue(step)
     expect(screen.getByRole('status')).toHaveTextContent('Technique suggérée :')
+    search()
+    expect(validate()).toBeEnabled()
+  })
+})
+
+// Feature: ALS-XY-Wing et Sue de Coq à l'écran (REQ-WEB-029)
+describe('REQ-WEB-029 : ALS-XY-Wing et Sue de Coq', () => {
+  const withNotes = (notes: Record<number, number[]>, value?: [number, number]): Game => {
+    const game = Game.fromGivens(Array.from({ length: 81 }, () => null))
+    for (const [c, digits] of Object.entries(notes)) for (const d of digits) game.board.addCandidate(Number(c), d, { force: true })
+    if (value) game.board.setValue(value[0], value[1])
+    return game
+  }
+
+  // Scenario REQ-WEB-029-S02
+  it('Sue de Coq : croisement et ensembles en jaune, cases touchées en vert, éliminations validées', () => {
+    const game = withNotes({ 0: [1, 2, 3, 4], 1: [1, 2, 3, 4], 5: [1, 2], 10: [3, 4], 6: [1, 2, 5], 7: [3, 6], 11: [3, 4, 7], 19: [1, 4] }, [2, 9])
+    show(game)
+    choose('sue_de_coq')
+    search()
+    for (const l of ['L1C1', 'L1C2', 'L1C6', 'L2C2']) expect(cell(l)).toHaveAttribute('data-hint', 'focus')
+    for (const l of ['L1C7', 'L2C3', 'L3C2']) expect(cell(l)).toHaveAttribute('data-hint', 'target')
+    expect([...cell('L1C7').querySelectorAll('.hint-elim')].map((e) => e.textContent)).toEqual(['1', '2'])
+    fireEvent.click(validate())
+    expect(game.board.candidates(6)).toEqual([5])
+    expect(game.board.candidates(11)).toEqual([7])
+    expect(game.board.candidates(19)).toEqual([1])
+    expect(game.history.undoCount()).toBe(1)
+  })
+
+  // Scenario REQ-WEB-029-S03
+  it('ALS-XY-Wing : trois ensembles en jaune, case touchée en vert, élimination validée', () => {
+    const game = withNotes({ 0: [1, 2], 1: [1, 3], 9: [2, 3], 10: [3, 4] })
+    show(game)
+    choose('als_xy_wing')
+    search()
+    for (const l of ['L1C1', 'L1C2', 'L2C1']) expect(cell(l)).toHaveAttribute('data-hint', 'focus')
+    expect(cell('L2C2')).toHaveAttribute('data-hint', 'target')
+    fireEvent.click(validate())
+    expect(game.board.candidates(10)).toEqual([4])
+    expect(game.history.undoCount()).toBe(1)
+  })
+
+  // Scenario REQ-WEB-029-S04
+  it('la Touche magique présélectionne l’une de ces techniques quand elle est la plus simple', () => {
+    const { game, step } = stableGame((s) => s === 'sue_de_coq' || s === 'als_xy_wing')
+    show(game)
+    magic()
+    expect(screen.getByRole('combobox', { name: 'Technique' })).toHaveValue(step)
     search()
     expect(validate()).toBeEnabled()
   })

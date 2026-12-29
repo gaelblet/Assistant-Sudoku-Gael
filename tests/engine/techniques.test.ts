@@ -74,8 +74,12 @@ describe('REQ-WEB-015 : parité avec Python v2.5', () => {
     expect(checked).toBeGreaterThan(100)
   })
 
-  it('propose les techniques dans l’ordre du moteur', () => {
-    expect(TECHNIQUES.map((t) => t.id)).toEqual(IDS)
+  it('propose les techniques dans l’ordre du moteur, les techniques propres à la version web à leur rang de complexité', () => {
+    const web = ['sue_de_coq', 'als_xy_wing']
+    expect(TECHNIQUES.map((t) => t.id).filter((id) => !web.includes(id))).toEqual(IDS)
+    const ids = TECHNIQUES.map((t) => t.id)
+    expect(ids.indexOf('sue_de_coq')).toBe(ids.indexOf('als_xz') - 1)
+    expect(ids.indexOf('als_xy_wing')).toBe(ids.indexOf('als_xz') + 1)
   })
 })
 
@@ -400,6 +404,187 @@ describe('REQ-WEB-026 : ALS-XZ, AIC et AIC groupée', () => {
   )
 })
 
+describe('REQ-WEB-028 : ALS-XY-Wing et Sue de Coq', () => {
+  const NAMES = ['Grille96', 'Grille97', 'Grille98', 'Maestro-45', 'Maestro-71', 'Maestro-78', 'Giga-99', 'Giga-101']
+  const WEB = ['als_xy_wing', 'sue_de_coq'] as const
+  const solutionOf = (source: string): number[] | null => {
+    const name = NAMES.find((n) => source.includes(n))
+    return name ? (gridFixture(name).solution as number[]) : null
+  }
+  /** Position cohérente : chaque case vide garde le chiffre de sa solution parmi ses candidats (les positions « perturbées » des fixtures ne le sont pas). */
+  const consistent = (board: SudokuBoard, solution: number[]): boolean =>
+    Array.from({ length: 81 }, (_, cell) => cell).every((cell) => board.value(cell) !== null || board.hasCandidate(cell, solution[cell]!))
+  const cellOf = (label: string): number => (Number(label[1]) - 1) * 9 + Number(label[3]) - 1
+  const cellsOf = (text: string): number[] => text.split(', ').map(cellOf)
+  const digitsOfText = (text: string): number[] => text.split(', ').map(Number)
+
+  // Scenario REQ-WEB-028-S01
+  it('ALS-XY-Wing construit : le chiffre commun à A et C sort de la case qui voit les deux', () => {
+    const board = boardWith({ 0: [1, 2], 1: [1, 3], 9: [2, 3], 10: [3, 4] })
+    const hint = findHint(board, 'als_xy_wing')!
+    expect(hint.title).toBe('ALS-XY-Wing (1+1+1 cases)')
+    expect(hint.eliminations).toEqual([{ cell: 10, digit: 3 }])
+    expect(hint.explanation).toBe(
+      'ALS-XY-Wing : A L1C2 (1, 3), B L1C1 (1, 2), C L2C1 (2, 3) ; le 1 est restreint entre A et B, le 2 entre B et C, donc le 3 est dans A ou dans C → éliminer 3@L2C2, car ce candidat voit tous les 3 des ensembles A et C.',
+    )
+  })
+
+  // Scenarios REQ-WEB-028-S02 et S03
+  it('ALS-XY-Wing : ensembles disjoints, chiffres X, Y, Z distincts, au moins cinquante positions', () => {
+    let found = 0
+    for (const p of positions) {
+      const start = performance.now()
+      const hint = findHint(decodeBoard(p.board as EncodedBoard), 'als_xy_wing')
+      expect(performance.now() - start).toBeLessThan(1000)
+      if (!hint) continue
+      found++
+      const m = /^ALS-XY-Wing : A (.*?) \((.*?)\), B (.*?) \((.*?)\), C (.*?) \((.*?)\) ; le (\d) est restreint entre A et B, le (\d) entre B et C, donc le (\d) est dans A ou dans C/.exec(hint.explanation)!
+      expect(m, hint.explanation).not.toBeNull()
+      const cells = [cellsOf(m[1]!), cellsOf(m[3]!), cellsOf(m[5]!)]
+      expect(new Set(cells.flat()).size, `position ${p.id}`).toBe(cells.flat().length)
+      expect(new Set([m[7], m[8], m[9]]).size).toBe(3)
+      expect(digitsOfText(m[2]!)).toContain(Number(m[7]))
+      expect(digitsOfText(m[6]!)).toContain(Number(m[9]))
+    }
+    expect(found).toBeGreaterThanOrEqual(50)
+  })
+
+  // Scenario REQ-WEB-028-S05
+  it('Sue de Coq construit : 1 et 2 sortent du reste de la ligne, 3 et 4 du reste du bloc', () => {
+    const board = boardWith({ 0: [1, 2, 3, 4], 1: [1, 2, 3, 4], 5: [1, 2], 10: [3, 4], 6: [1, 2, 5], 7: [3, 6], 11: [3, 4, 7], 19: [1, 4] })
+    board.setValue(2, 9)
+    const hint = findHint(board, 'sue_de_coq')!
+    expect(hint.title).toBe('Sue de Coq (2+1+1 cases)')
+    expect(hint.focus).toEqual([0, 1, 5, 10])
+    expect(hint.eliminations).toEqual([
+      { cell: 6, digit: 1 },
+      { cell: 6, digit: 2 },
+      { cell: 11, digit: 3 },
+      { cell: 11, digit: 4 },
+      { cell: 19, digit: 4 },
+    ])
+    expect(hint.explanation).toBe(
+      'Sue de Coq : croisement L1C1, L1C2 (1, 2, 3, 4) ; ensemble de la ligne L1C6 (1, 2) ; ensemble du bloc L2C2 (3, 4) → éliminer 1@L1C7, 2@L1C7, 3@L2C3, 4@L2C3, 4@L3C2 (cases : L1C7, L2C3, L3C2).',
+    )
+  })
+
+  // Scenario REQ-WEB-028-S06
+  it('Sue de Coq : le chiffre en plus du croisement sort de la ligne et du bloc', () => {
+    const board = boardWith({ 0: [1, 2, 5], 1: [3, 4, 5], 2: [1, 2, 3, 4, 5], 5: [1, 2], 10: [3, 4], 6: [5, 8], 7: [1, 9], 11: [5, 6], 19: [3, 7] })
+    const hint = findHint(board, 'sue_de_coq')!
+    expect(hint.title).toBe('Sue de Coq (3+1+1 cases)')
+    expect(hint.eliminations).toEqual([
+      { cell: 6, digit: 5 },
+      { cell: 7, digit: 1 },
+      { cell: 11, digit: 5 },
+      { cell: 19, digit: 3 },
+    ])
+    expect(hint.explanation).toContain('5 reste dans le croisement')
+  })
+
+  // Scenario REQ-WEB-028-S07
+  it('Sue de Coq : ensembles aux chiffres communs, aucun indice', () => {
+    const board = boardWith({ 0: [1, 2, 3, 4], 1: [1, 2, 3, 4], 5: [1, 2], 10: [2, 3], 6: [1, 2, 5] })
+    board.setValue(2, 9)
+    expect(findHint(board, 'sue_de_coq')).toBeNull()
+  })
+
+  // Scenario REQ-WEB-028-S08
+  it('Sue de Coq : le croisement doit compter exactement les chiffres des trois groupes', () => {
+    const board = boardWith({ 0: [1, 2, 3], 1: [3, 4, 5], 5: [1, 2], 10: [3, 4], 6: [1, 2, 5] })
+    board.setValue(2, 9)
+    expect(findHint(board, 'sue_de_coq')).toBeNull()
+  })
+
+  // Scenario REQ-WEB-028-S04
+  it('Sue de Coq trouvé : croisement bloc-ligne, ensembles hors du croisement, chiffres disjoints, bon compte', () => {
+    let found = 0
+    for (const p of positions) {
+      const hint = findHint(decodeBoard(p.board as EncodedBoard), 'sue_de_coq')
+      if (!hint) continue
+      found++
+      const m = /^Sue de Coq : croisement (.*?) \((.*?)\) ; ensemble de la (ligne|colonne) (.*?) \((.*?)\) ; ensemble du bloc (.*?) \((.*?)\)/.exec(hint.explanation)!
+      expect(m, hint.explanation).not.toBeNull()
+      const inter = cellsOf(m[1]!)
+      const lineCells = cellsOf(m[4]!)
+      const boxCells = cellsOf(m[6]!)
+      const box = (c: number) => Math.floor(Math.floor(c / 9) / 3) * 3 + Math.floor((c % 9) / 3)
+      const line = m[3] === 'ligne' ? (c: number) => Math.floor(c / 9) : (c: number) => c % 9
+      expect(inter.length).toBeGreaterThanOrEqual(2)
+      expect(inter.length).toBeLessThanOrEqual(3)
+      expect(new Set(inter.map(box)).size).toBe(1)
+      expect(new Set(inter.map(line)).size).toBe(1)
+      for (const c of lineCells) {
+        expect(line(c)).toBe(line(inter[0]!))
+        expect(box(c)).not.toBe(box(inter[0]!))
+      }
+      for (const c of boxCells) {
+        expect(box(c)).toBe(box(inter[0]!))
+        expect(line(c)).not.toBe(line(inter[0]!))
+      }
+      const [da, db] = [digitsOfText(m[5]!), digitsOfText(m[7]!)]
+      expect(da.filter((d) => db.includes(d))).toEqual([])
+      expect(digitsOfText(m[2]!)).toHaveLength(inter.length + lineCells.length + boxCells.length)
+      expect(da).toHaveLength(lineCells.length + 1)
+      expect(db).toHaveLength(boxCells.length + 1)
+    }
+    expect(found).toBeGreaterThanOrEqual(10)
+  })
+
+  // Scenario REQ-WEB-028-S09 : positions cohérentes des fixtures
+  it.each(WEB)('%s : aucun chiffre de la solution éliminé sur les positions cohérentes des fixtures', (id) => {
+    let checked = 0
+    for (const p of positions) {
+      const solution = solutionOf(p.source)
+      if (!solution) continue
+      const board = decodeBoard(p.board as EncodedBoard)
+      if (!consistent(board, solution)) continue
+      const hint = findHint(board, id)
+      if (!hint) continue
+      for (const e of hint.eliminations) expect(solution[e.cell], `position ${p.id} : ${hint.explanation}`).not.toBe(e.digit)
+      checked++
+    }
+    expect(checked).toBeGreaterThan(5)
+  })
+
+  // Scenario REQ-WEB-028-S09 : étapes de la résolution de neuf grilles
+  it.each(['Grille96', 'Grille97', 'Grille98', 'Maestro-45', 'Maestro-71', 'Maestro-78', 'Giga-99', 'Giga-101', 'grille-bug-annotation'])(
+    'aucun chiffre de la solution éliminé à chaque étape de la résolution de %s',
+    (name) => {
+      const solution = gridFixture(name).solution!
+      const board = gridBoard(name)
+      runFullEvaluation(board)
+      for (let step = 0; step < 300; step++) {
+        for (const id of WEB) {
+          const extra = findHint(board, id)
+          for (const e of extra?.eliminations ?? []) expect(solution[e.cell], `${name}, étape ${step} : ${extra!.explanation}`).not.toBe(e.digit)
+        }
+        const hint = TECHNIQUES.map((t) => findHint(board, t.id)).find((h) => h !== null && h !== undefined)
+        if (!hint) break
+        applyHint(board, hint)
+        runFullEvaluation(board)
+      }
+      expect(Array.from({ length: 81 }, (_, i) => board.value(i)).every((v, i) => v === solution[i])).toBe(true)
+    },
+    240000,
+  )
+
+  // Scenario REQ-WEB-028-S10
+  it.each(WEB)('%s : aucun indice sans candidats ni avec tous les candidats', (id) => {
+    expect(findHint(new SudokuBoard(), id)).toBeNull()
+    const full = new SudokuBoard()
+    for (let d = 1; d <= 9; d++) full.populateCandidatesForDigit(d)
+    expect(findHint(full, id)).toBeNull()
+  })
+
+  // Scenario REQ-WEB-028-S11
+  it.each(WEB)('%s : le chiffre imposé est ignoré', (id) => {
+    const p = positions.find((x) => findHint(decodeBoard(x.board as EncodedBoard), id))!
+    const board = decodeBoard(p.board as EncodedBoard)
+    expect(findHint(board, id, 7)).toEqual(findHint(board, id))
+  })
+})
+
 describe('REQ-WEB-019 : poissons', () => {
   // Scenario REQ-WEB-019-S05
   it('X-Wing sur deux lignes : le chiffre sort de la colonne couverte', () => {
@@ -428,12 +613,14 @@ describe('REQ-WEB-019 : poissons', () => {
 
 describe('REQ-WEB-020 : prochaine étape', () => {
   // Scenario REQ-WEB-020-S01
-  it('suit l’ordre de complexité sur les 157 positions de la fixture', () => {
+  it('suit l’ordre de complexité sur les positions de la fixture (les techniques propres au web comptent à leur rang)', () => {
     const order = TECHNIQUES.map((t) => t.id)
+    const webOnly = ['sue_de_coq', 'als_xy_wing']
     const seen = new Set<string | null>()
     for (const p of positions) {
-      const expected = order.find((id) => p.hints[id] != null) ?? null
-      expect(findNextStep(decodeBoard(p.board as EncodedBoard)), `position ${p.id}`).toBe(expected)
+      const board = decodeBoard(p.board as EncodedBoard)
+      const expected = order.find((id) => (webOnly.includes(id) ? findHint(board, id) !== null : p.hints[id] != null)) ?? null
+      expect(findNextStep(board), `position ${p.id}`).toBe(expected)
       seen.add(expected)
     }
     expect(seen.size).toBeGreaterThan(3)
