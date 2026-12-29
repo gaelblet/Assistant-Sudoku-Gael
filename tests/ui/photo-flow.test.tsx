@@ -167,3 +167,36 @@ describe('REQ-CAM-004 : écran de vérification', () => {
     expect(localStorage.getItem('assistant-sudoku:partie')).not.toBeNull()
   })
 })
+
+// Feature: Orientation et lecture incomplète (REQ-CAM-004, REQ-CAM-005)
+describe('REQ-CAM-005 : orientation et lecture incomplète à l’écran', () => {
+  // Scenario REQ-CAM-005-S05 : moins de 17 chiffres lus
+  it('invite à reprendre la photo quand moins de 17 chiffres sont lus', async () => {
+    const few = GOOD.map((d, i) => (i < 30 ? d : null))
+    await choosePhoto(() => Promise.resolve(result(few)))
+    expect(await screen.findByText(/Seulement \d+ chiffres? lus?/)).toHaveTextContent('Reprenez la photo')
+    expect(screen.getByRole('button', { name: 'Commencer la partie' })).toBeEnabled()
+  })
+
+  // Scenario REQ-CAM-005-S06 : pivoter la grille
+  it('pivote la grille lue, ses cases à vérifier et la photo d’un quart de tour', async () => {
+    await choosePhoto(() => Promise.resolve(result(GOOD, [0])))
+    await screen.findByRole('grid')
+    expect(cell('L1C1')).toHaveAccessibleName('L1C1, 4, énoncé')
+    expect(cell('L1C1')).toHaveAttribute('data-uncertain', 'true')
+    fireEvent.click(screen.getByRole('button', { name: 'Pivoter la grille' }))
+    // Le coin haut gauche passe en haut à droite.
+    expect(cell('L1C9')).toHaveAccessibleName('L1C9, 4, énoncé')
+    expect(cell('L1C9')).toHaveAttribute('data-uncertain', 'true')
+    expect(cell('L1C1')).not.toHaveAttribute('data-uncertain')
+    expect(screen.getByRole('img', { name: /Grille redressée/ })).toHaveStyle({ transform: 'rotate(90deg)' })
+    for (let i = 0; i < 3; i++) fireEvent.click(screen.getByRole('button', { name: 'Pivoter la grille' }))
+    expect(cell('L1C1')).toHaveAccessibleName('L1C1, 4, énoncé')
+  })
+
+  it('ne propose pas de pivoter quand on saisit la grille à la main', () => {
+    render(<App analyze={vi.fn()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Saisir une grille' }))
+    expect(screen.queryByRole('button', { name: 'Pivoter la grille' })).not.toBeInTheDocument()
+  })
+})

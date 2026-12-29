@@ -9,6 +9,9 @@ import { PhotoScreen } from './ui/PhotoScreen'
 import { SetupScreen } from './ui/SetupScreen'
 import type { AnalyzePhoto, PhotoResult } from './vision/analyze'
 
+/** Une grille à solution unique compte au moins 17 chiffres donnés. */
+const MIN_CLUES = 17
+
 type Screen =
   | { name: 'home' }
   | { name: 'setup' }
@@ -98,20 +101,28 @@ export default function App({ analyze = lazyAnalyze }: AppProps = {}) {
   }
   if (screen.name === 'verify') {
     const { result } = screen
+    const read = result.givens.filter((d) => d !== null).length
     return (
       <SetupScreen
         initial={result.givens}
         uncertain={new Set(result.uncertain)}
-        header={
+        rotatable
+        header={(turns) => (
           <figure className="photo">
-            <img src={result.squareUrl} alt="Grille redressée à partir de la photo" />
+            <img
+              src={result.squareUrl}
+              alt="Grille redressée à partir de la photo"
+              style={{ transform: `rotate(${turns * 90}deg)` }}
+            />
             <figcaption>
-              {result.uncertain.length > 0
-                ? `Vérifiez les ${result.uncertain.length} case${result.uncertain.length > 1 ? 's' : ''} surlignée${result.uncertain.length > 1 ? 's' : ''} en jaune, puis comparez le reste avec la photo.`
-                : 'Comparez la grille lue avec la photo, corrigez au besoin, puis commencez.'}
+              {read < MIN_CLUES
+                ? `Seulement ${read} chiffre${read > 1 ? 's' : ''} lu${read > 1 ? 's' : ''} : une grille en compte au moins ${MIN_CLUES}. Reprenez la photo, bien à plat et bien cadrée, ou complétez la grille à la main.`
+                : result.uncertain.length > 0
+                  ? `Vérifiez les ${result.uncertain.length} case${result.uncertain.length > 1 ? 's' : ''} surlignée${result.uncertain.length > 1 ? 's' : ''} en jaune, puis comparez le reste avec la photo. Si la grille est tournée, utilisez « Pivoter la grille ».`
+                  : 'Comparez la grille lue avec la photo, corrigez au besoin, puis commencez.'}
             </figcaption>
           </figure>
-        }
+        )}
         onStart={(givens) => play(Game.fromGivens(givens))}
         onCancel={() => setScreen({ name: 'home' })}
       />

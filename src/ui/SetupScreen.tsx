@@ -5,6 +5,7 @@ import { conflictingCells, findConflicts } from '../engine/conflicts'
 import { cellLabel, CELLS } from '../engine/topology'
 import { Grid } from './Grid'
 import { keyAction, moveSelection } from './keys'
+import { rotatedCell, rotateValues } from './rotate'
 import { Keypad } from './Keypad'
 
 export interface SetupScreenProps {
@@ -12,8 +13,10 @@ export interface SetupScreenProps {
   initial?: readonly (number | null)[]
   /** Cases à vérifier en priorité (reconnaissance incertaine). */
   uncertain?: ReadonlySet<number>
-  /** Contenu affiché au-dessus de la grille, par exemple la photo redressée. */
-  header?: ReactNode
+  /** Contenu affiché au-dessus de la grille, par exemple la photo redressée ; reçoit le nombre de quarts de tour appliqués. */
+  header?: ReactNode | ((quarterTurns: number) => ReactNode)
+  /** Propose de pivoter la grille d'un quart de tour (lecture d'une photo mal orientée). */
+  rotatable?: boolean
   onStart: (givens: (number | null)[]) => void
   onCancel: () => void
 }
@@ -27,7 +30,8 @@ function boardOf(values: readonly (number | null)[]): SudokuBoard {
 }
 
 /** Saisie ou vérification d'une grille avant la partie : chiffres, conflits et contrôle du solveur. */
-export function SetupScreen({ initial, uncertain, header, onStart, onCancel }: SetupScreenProps) {
+export function SetupScreen({ initial, uncertain, header, rotatable, onStart, onCancel }: SetupScreenProps) {
+  const [turns, setTurns] = useState(0)
   const [values, setValues] = useState<(number | null)[]>(() => Array.from({ length: CELLS }, (_, i) => initial?.[i] ?? null))
   const [selected, setSelected] = useState<number | null>(null)
   const [message, setMessage] = useState<string | null>(null)
@@ -35,6 +39,17 @@ export function SetupScreen({ initial, uncertain, header, onStart, onCancel }: S
   const conflicts = useMemo(() => findConflicts(board), [board])
   const filled = values.filter((v) => v !== null).length
   const verdict = useMemo(() => (conflicts.length === 0 && filled > 0 ? solveInfo(values).status : null), [conflicts, filled, values])
+
+  const turn = () => {
+    setValues((current) => rotateValues(current))
+    setSelected((cell) => (cell === null ? null : rotatedCell(cell)))
+    setTurns((t) => (t + 1) % 4)
+    setMessage(null)
+  }
+  const flagged = useMemo(
+    () => (uncertain ? new Set([...uncertain].map((cell) => rotatedCell(cell, turns))) : undefined),
+    [uncertain, turns],
+  )
 
   const set = (cell: number, digit: number | null) => {
     setValues((current) => current.map((v, i) => (i === cell ? digit : v)))
@@ -86,14 +101,14 @@ export function SetupScreen({ initial, uncertain, header, onStart, onCancel }: S
 
   return (
     <main className="screen setup">
-      {header}
+      {typeof header === 'function' ? header(turns) : header}
       <div className="board-area">
         <Grid
           board={board}
           selected={selected}
           onSelect={setSelected}
           conflicts={conflictingCells(conflicts)}
-          uncertain={uncertain}
+          uncertain={flagged}
         />
       </div>
       <div className="controls">
@@ -105,6 +120,11 @@ export function SetupScreen({ initial, uncertain, header, onStart, onCancel }: S
           <button type="button" onClick={start}>
             Commencer la partie
           </button>
+          {rotatable && (
+            <button type="button" onClick={turn}>
+              Pivoter la grille
+            </button>
+          )}
           <button type="button" onClick={onCancel}>
             Retour
           </button>
