@@ -16,7 +16,7 @@ describe('REQ-WEB-013 : cycle d’un chiffre', () => {
   // Scenario REQ-WEB-013-S01 : parité avec Python, chiffre par chiffre
   it.each([...firstPass.keys()])('rend les mêmes rapports que Python pour les chiffres 1 à 9 de %s', (name) => {
     const board = gridBoard(name)
-    const reports = Array.from({ length: 9 }, (_, i) => runDigitCycle(board, i + 1))
+    const reports = Array.from({ length: 9 }, (_, i) => runDigitCycle(board, i + 1, { boxLineReduction: false }))
     expect(reports.map((r) => [r.digit, r.added, r.pointing, r.hidden])).toEqual(firstPass.get(name))
     expect(reports.every((r) => r.placed.length === r.hidden)).toBe(true)
   })

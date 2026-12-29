@@ -21,7 +21,8 @@ describe('REQ-WEB-008 : évaluation complète', () => {
   it.each([...firstSteps.keys()])('rend le même rapport et la même grille que Python pour %s', (name) => {
     const expected = firstSteps.get(name)!
     const board = gridBoard(name)
-    const report = runFullEvaluation(board)
+    // Parité avec Python v2.3 : sans la réduction ligne → bloc, qui est propre à la version web.
+    const report = runFullEvaluation(board, { boxLineReduction: false })
     expect(report.passes).toBe(expected.report!.passes)
     expect(report.added).toBe(expected.report!.added)
     expect(report.pointing).toBe(expected.report!.pointing)

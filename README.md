@@ -24,7 +24,7 @@ Node 24 ou plus récent (voir `.nvmrc`). Vite 8 exige Node 20.19+ ou 22.12+, Vit
 ```bash
 npm install            # dépendances
 npm run dev            # serveur de développement (http://localhost:5173/)
-npm test               # 292 tests (Vitest)
+npm test               # 308 tests (Vitest)
 npm run lint           # oxlint
 npm run build          # vérification des types puis construction dans dist/
 npm run preview        # sert dist/ sous /Assistant-Sudoku-Gael/, comme GitHub Pages

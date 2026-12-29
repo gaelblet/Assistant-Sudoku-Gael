@@ -1,4 +1,4 @@
-# Guide utilisateur — Assistant Sudoku (version web) v0.9
+# Guide utilisateur — Assistant Sudoku (version web) v0.9.1
 
 ## Table des matières
 
@@ -130,8 +130,8 @@ C'est le tableau de suivi de la version Python : toucher un chiffre déclenche s
 chiffre :
 
 1. remplit ses **candidats** autorisés, hors ceux que vous avez retirés ;
-2. applique ses **pointages** (paires ou triplets alignés dans un bloc : le chiffre est retiré du reste de la ligne ou de la
-   colonne) ;
+2. applique ses **pointages**, dans les deux sens (paires ou triplets alignés dans un bloc, ou enfermés par une ligne ou une
+   colonne dans un bloc) ;
 3. pose ses **Hidden Singles** évidents, puis recommence tant que quelque chose change.
 
 Un message donne le bilan, par exemple « Chiffre 5 : +12 candidats, 2 pointages, 1 single posé (L3C4). » La dernière case posée
@@ -163,9 +163,14 @@ ligne sous les boutons annonce ce qui a été fait.
 La même que dans la version Python. Elle évalue les chiffres de 1 à 9 en boucle jusqu'à ce que plus rien ne change :
 
 1. elle remplit les candidats autorisés (hors ceux que vous avez retirés) ;
-2. elle applique les éliminations par **pointage** (un chiffre confiné à une ligne ou une colonne dans un bloc est retiré du
-   reste de cette ligne ou colonne) ;
+2. elle applique les éliminations par **pointage**, dans les deux sens : un chiffre confiné à une ligne ou une colonne *dans un
+   bloc* est retiré du reste de cette ligne ou colonne ; un chiffre qu'une ligne ou une colonne enferme *dans un bloc* est retiré
+   des autres cases de ce bloc (voir l'encadré ci-dessous) ;
 3. elle pose les **Hidden Singles** évidents, en cascade.
+
+> **Pointage dans les deux sens.** Exemple : dans la ligne 6, le 2 n'a plus de place qu'en L6C4 et L6C6, deux cases du bloc central.
+> Le 2 de ce bloc est donc dans la ligne 6, et il est retiré de L5C4 et L5C6. Python ne fait que le premier sens (bloc vers
+> ligne) ; la version web fait les deux, et le compte « pointages » les additionne.
 
 Exemple de message : « Touche magique : 3 passes, 239 candidats ajoutés, 9 pointages, 16 hidden singles posés. »
 Relancée sur une grille déjà évaluée, elle annonce qu'il n'y a plus rien à ajouter et n'ajoute rien à l'historique.

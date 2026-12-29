@@ -54,7 +54,7 @@ describe('REQ-WEB-009 : détection des singles', () => {
       const step = run.steps[1]!
       expect(step.phase).toBe('naked_singles')
       const board = gridBoard(name)
-      runFullEvaluation(board)
+      runFullEvaluation(board, { boxLineReduction: false })
       const placed = applyNakedSinglesUntilExhausted(board)
       expect(placed.map((p) => [p.cell, p.digit])).toEqual(step.hints!.map((h) => h.placements[0]))
       expect(placed).toHaveLength(step.count!)

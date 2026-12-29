@@ -3,7 +3,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Game } from '../../src/session/game'
 import { GameScreen } from '../../src/ui/GameScreen'
-import { gridFixture } from '../engine/helpers'
+import { gridFixture, MAESTRO_102_82 } from '../engine/helpers'
 
 const MAESTRO = gridFixture('Maestro-45').givens
 const pad = (name: string) => within(screen.getByRole('group', { name: 'Chiffres' })).getByRole('button', { name })
@@ -95,5 +95,21 @@ describe('REQ-WEB-013 : mode Candidat', () => {
     expect(Array.from({ length: 81 }, (_, i) => i).some((i) => game.board.hasCandidate(i, 7))).toBe(true)
     fireEvent.click(history('Annuler'))
     expect(Array.from({ length: 81 }, (_, i) => i).some((i) => game.board.hasCandidate(i, 7))).toBe(false)
+  })
+})
+
+// Feature: Réduction ligne → bloc dans l'interface (REQ-WEB-014)
+describe('REQ-WEB-014 : réduction ligne → bloc à l’écran', () => {
+  const cellByLabel = (label: string) => screen.getByRole('gridcell', { name: new RegExp(`^${label},`) })
+
+  // Scenario REQ-WEB-014-S07 : la Touche magique retire le 2 de L5C4 et L5C6
+  it('retire le 2 de L5C4 et L5C6 avec la Touche magique sur Maestro102-82', () => {
+    show(Game.fromGivens([...MAESTRO_102_82].map((c) => (c === '.' ? null : Number(c)))))
+    fireEvent.click(screen.getByRole('button', { name: 'Touche magique' }))
+    const candidates = (label: string) => (cellByLabel(label).getAttribute('aria-label')!.split('candidats ')[1] ?? '').split(' ')
+    expect(candidates('L6C4')).toContain('2')
+    expect(candidates('L6C6')).toContain('2')
+    expect(candidates('L5C4')).not.toContain('2')
+    expect(candidates('L5C6')).not.toContain('2')
   })
 })

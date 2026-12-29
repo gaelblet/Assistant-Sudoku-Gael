@@ -100,6 +100,19 @@ partie. En IMMÉDIAT, la grille reçoit l'ensemble des cases fausses (`data-wron
 accessible). Les conflits (deux mêmes chiffres dans une maison) gardent leur teinte rouge clair, indépendante du mode.
 La recherche n'écrit ni dans la grille ni dans l'historique.
 
+## Réduction ligne → bloc (REQ-WEB-014)
+Python ne fait que le pointage bloc → ligne ou colonne (`PointingEliminationStrategy`). Le cas inverse, une ligne ou une colonne
+qui enferme un chiffre dans un bloc, restait à la main : sur Maestro102-82, après la Touche magique, le 2 de la ligne 6 n'a que
+L6C4 et L6C6 (bloc central) et le 2 aurait dû être retiré de L5C4 et L5C6. `findBoxLineReduction` (`evaluation.ts`) l'ajoute à la
+boucle de pointage, après le pointage bloc → ligne, pour la Touche magique et le cycle d'un chiffre.
+- **Écart avec Python, assumé** : la Touche magique web retire plus de candidats que celle de Python. L'option
+  `{ boxLineReduction: false }` redonne exactement le comportement de v2.3 : les tests de parité (Touche magique, cycle d'un
+  chiffre, Naked Singles après la Touche magique) l'utilisent et restent identiques aux fixtures exportées.
+- Justesse : sur les 9 grilles de `data/` et sur Maestro102-82, après l'évaluation complète, chaque valeur posée est celle de la
+  solution et chaque case vide garde son chiffre solution.
+- Un cycle isolé ne peut pas toujours déduire le cas : pour Maestro102-82, il faut que les autres chiffres aient déjà réduit la ligne.
+- À reporter dans la version Python (une exigence REQ-SOL-003 étendue) si on veut garder les deux versions alignées.
+
 ## Mode Candidat (REQ-WEB-013)
 Troisième valeur du bouton de mode (Chiffre → Annotation → Candidat). Il reprend le clic sur un chiffre du tableau de suivi de la
 version Python, `run_digit_cycle` : `runDigitCycle` (déjà utilisé par la Touche magique) remplit les candidats du chiffre,

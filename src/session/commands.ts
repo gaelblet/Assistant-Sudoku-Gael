@@ -1,5 +1,11 @@
 import { type BoardSnapshot, sameSnapshot, type SudokuBoard } from '../engine/board'
-import { type DigitCycleReport, type FullEvaluationReport, runDigitCycle, runFullEvaluation } from '../engine/evaluation'
+import {
+  type DigitCycleReport,
+  type EvaluationOptions,
+  type FullEvaluationReport,
+  runDigitCycle,
+  runFullEvaluation,
+} from '../engine/evaluation'
 import { applyHiddenSinglesUntilExhausted, applyNakedSinglesUntilExhausted, type Placement } from '../engine/singles'
 import { cellLabel } from '../engine/topology'
 
@@ -157,11 +163,16 @@ export class PopulateDigitCandidatesCommand implements Command {
  */
 export class FullEvaluationCommand implements Command {
   readonly label = 'Évaluation complète (Touche magique)'
+  readonly options: EvaluationOptions
   report: FullEvaluationReport | null = null
+
+  constructor(options: EvaluationOptions = {}) {
+    this.options = options
+  }
 
   apply(board: SudokuBoard): boolean {
     const before = board.snapshot()
-    this.report = runFullEvaluation(board)
+    this.report = runFullEvaluation(board, this.options)
     return !sameSnapshot(board.snapshot(), before)
   }
 }
@@ -172,10 +183,12 @@ export class FullEvaluationCommand implements Command {
  */
 export class DigitCycleCommand implements Command {
   readonly digit: number
+  readonly options: EvaluationOptions
   report: DigitCycleReport | null = null
 
-  constructor(digit: number) {
+  constructor(digit: number, options: EvaluationOptions = {}) {
     this.digit = digit
+    this.options = options
   }
 
   get label(): string {
@@ -184,7 +197,7 @@ export class DigitCycleCommand implements Command {
 
   apply(board: SudokuBoard): boolean {
     const before = board.snapshot()
-    this.report = runDigitCycle(board, this.digit)
+    this.report = runDigitCycle(board, this.digit, this.options)
     return !sameSnapshot(board.snapshot(), before)
   }
 }

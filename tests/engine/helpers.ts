@@ -84,3 +84,21 @@ export function toCommand(spec: CommandSpec): Command {
 
 /** Fichier de `data/` copié dans les fixtures. */
 export const savedFile = (name: string): string => readFileSync(join(FIXTURES_DIR, 'saves', `${name}.json`), 'utf8')
+
+/**
+ * Grille Maestro102-82, signalée par Gaël : après la Touche magique, le 2 n'a plus que deux places dans la ligne 6, L6C4 et
+ * L6C6, toutes deux dans le bloc central.
+ */
+export const MAESTRO_102_82 = [
+  '8.7.9.4.1',
+  '....5....',
+  '.1.....7.',
+  '...3.5...',
+  '....1....',
+  '16..4..35',
+  '..24.76..',
+  '9.......7',
+  '....8....',
+].join('')
+
+export const maestro102 = (): SudokuBoard => givensBoard([...MAESTRO_102_82].map((c) => (c === '.' ? null : Number(c))))

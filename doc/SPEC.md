@@ -1,7 +1,7 @@
 # Spécification — Assistant Sudoku (version web)
 
 ## Métadonnées
-- Version : 0.9.0
+- Version : 0.9.1
 - Date    : 2026-12-29
 - Statut  : Brouillon
 - Référence : version Python v2.3. Les exigences REQ-DOM, REQ-SOL, REQ-UI, REQ-STO et REQ-TRV décrivent le
@@ -2619,6 +2619,57 @@ Feature: Évaluer un chiffre en un toucher
       Given le mode Candidat
       When j'appuie sur la touche 7 du clavier, puis sur Annuler
       Then les candidats du 7 apparaissent, puis disparaissent
+
+<!-- ============================================================ -->
+<!-- REQ-WEB-014 : Réduction ligne → bloc (pointage dans l'autre sens) -->
+<!-- Catégorie : Web                                              -->
+<!-- Priorité  : Should                                           -->
+<!-- Statut    : Testé                                            -->
+<!-- Lié à     : REQ-SOL-003, REQ-WEB-008, REQ-WEB-013            -->
+<!-- ============================================================ -->
+
+Feature: Retirer d'un bloc le chiffre qu'une ligne ou une colonne y enferme
+  En tant que joueur, je veux que la Touche magique et le mode Candidat appliquent aussi le pointage dans l'autre sens, afin de ne pas
+  laisser des candidats évidemment faux : si dans une ligne (ou une colonne) un chiffre n'a plus que des places situées dans un même
+  bloc, ce chiffre est dans ce bloc, sur cette ligne, et il est retiré des autres cases du bloc.
+
+  Rule: The engine shall remove a digit from the other cells of a box when all its candidate places in a row or column are in that box, in the full evaluation and in the cycle of a digit
+
+    @nominal
+    Scenario: REQ-WEB-014-S01 : Cas de Maestro102-82 : le 2 de la ligne 6
+      Given Maestro102-82 après la Touche magique, où le 2 n'a que L6C4 et L6C6 dans la ligne 6
+      When l'évaluation s'achève
+      Then le 2 est retiré de L5C4 et L5C6 et ne reste, dans le bloc central, qu'en L6C4 et L6C6
+    @nominal
+    Scenario: REQ-WEB-014-S02 : Lignes et colonnes
+      Given un chiffre enfermé dans un bloc par une ligne, puis par une colonne
+      When je cherche la réduction
+      Then les cases du bloc hors de la ligne, ou hors de la colonne, sont retirées
+    @limite
+    Scenario: REQ-WEB-014-S03 : Rien à retirer
+      Given une ligne dont les places débordent du bloc, une ligne qui n'a qu'une place, un bloc sans autre place
+      When je cherche la réduction
+      Then aucune élimination n'est trouvée
+    @nominal
+    Scenario: REQ-WEB-014-S04 : Cycle d'un chiffre
+      Given Maestro102-82
+      When j'évalue le chiffre 2 avec la réduction, puis sans
+      Then la réduction ne retire jamais moins de candidats que le seul pointage
+    @nominal
+    Scenario: REQ-WEB-014-S05 : Jamais de chiffre solution retiré
+      Given les 9 grilles de data et Maestro102-82
+      When je lance l'évaluation complète
+      Then chaque valeur posée est celle de la solution et chaque case vide garde son chiffre solution parmi ses candidats
+    @limite
+    Scenario: REQ-WEB-014-S06 : Désactivée, le comportement est celui de Python v2.3
+      Given l'option de réduction désactivée
+      When je lance l'évaluation complète sur Maestro102-82
+      Then L5C4 et L5C6 gardent le 2, et les fixtures de parité de la Touche magique, du cycle d'un chiffre et des Naked Singles restent identiques à celles de Python
+    @nominal @ui
+    Scenario: REQ-WEB-014-S07 : La Touche magique retire ces candidats à l'écran
+      Given Maestro102-82 à l'écran
+      When je touche « Touche magique »
+      Then L6C4 et L6C6 gardent le candidat 2 et L5C4 et L5C6 ne l'ont plus
 
 ---
 ## 7. Caméra

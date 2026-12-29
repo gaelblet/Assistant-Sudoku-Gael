@@ -40,11 +40,38 @@ export function findPointing(board: SudokuBoard, digit: number): number[] | null
   return null
 }
 
-/** Pointage du chiffre appliqué jusqu'à épuisement ; retourne le nombre d'éliminations enregistrées. */
-function applyPointing(board: SudokuBoard, digit: number): number {
+/**
+ * Cases d'où retirer `digit` par réduction ligne → bloc (candidats verrouillés dans l'autre sens que le pointage) : si, dans
+ * une ligne ou une colonne, toutes les places du chiffre sont dans un même bloc, ce chiffre est dans ce bloc à cet endroit,
+ * donc retiré du reste du bloc. Propre à la version web : Python ne fait que le pointage bloc → ligne ou colonne.
+ */
+export function findBoxLineReduction(board: SudokuBoard, digit: number): number[] | null {
+  for (const line of HOUSES.filter((h) => h.kind !== 'box')) {
+    const noted = line.cells.filter((cell) => board.hasCandidate(cell, digit))
+    if (noted.length < 2) continue
+    const boxes = new Set(noted.map(boxOf))
+    if (boxes.size !== 1) continue
+    const box = HOUSES.find((h) => h.kind === 'box' && h.index === [...boxes][0])!
+    const eliminations = box.cells.filter((cell) => !line.cells.includes(cell) && board.hasCandidate(cell, digit))
+    if (eliminations.length > 0) return eliminations
+  }
+  return null
+}
+
+/** Réglages de l'évaluation. */
+export interface EvaluationOptions {
+  /**
+   * Applique aussi la réduction ligne → bloc (vrai par défaut). Faux pour retrouver exactement le comportement de Python
+   * v2.3, ce que les tests de parité exigent.
+   */
+  boxLineReduction?: boolean
+}
+
+/** Pointage du chiffre (bloc → ligne, puis ligne → bloc) appliqué jusqu'à épuisement ; retourne le nombre d'éliminations. */
+function applyPointing(board: SudokuBoard, digit: number, options: EvaluationOptions): number {
   let total = 0
   for (;;) {
-    const cells = findPointing(board, digit)
+    const cells = findPointing(board, digit) ?? (options.boxLineReduction === false ? null : findBoxLineReduction(board, digit))
     if (cells === null) return total
     let applied = 0
     for (const cell of cells) if (board.removeCandidate(cell, digit, { recordExclusion: true })) applied++
@@ -54,9 +81,9 @@ function applyPointing(board: SudokuBoard, digit: number): number {
 }
 
 /** Ajoute les candidats d'un chiffre, applique ses pointages et pose ses hidden singles, jusqu'à stabilisation. */
-export function runDigitCycle(board: SudokuBoard, digit: number): DigitCycleReport {
+export function runDigitCycle(board: SudokuBoard, digit: number, options: EvaluationOptions = {}): DigitCycleReport {
   const report: DigitCycleReport = { digit, added: board.populateCandidatesForDigit(digit), pointing: 0, hidden: 0, placed: [] }
-  report.pointing += applyPointing(board, digit)
+  report.pointing += applyPointing(board, digit, options)
   for (;;) {
     const single = findHiddenSingle(board, digit)
     if (single === null) break
@@ -64,7 +91,7 @@ export function runDigitCycle(board: SudokuBoard, digit: number): DigitCycleRepo
     report.hidden++
     report.placed.push(single.cell)
     report.added += board.populateCandidatesForDigit(digit)
-    report.pointing += applyPointing(board, digit)
+    report.pointing += applyPointing(board, digit, options)
   }
   return report
 }
@@ -74,13 +101,13 @@ export function runDigitCycle(board: SudokuBoard, digit: number): DigitCycleRepo
  * qu'une passe ne change plus rien (REQ-SOL-014). Remplit les candidats permis et non exclus, applique les pointages et
  * pose les hidden singles.
  */
-export function runFullEvaluation(board: SudokuBoard): FullEvaluationReport {
+export function runFullEvaluation(board: SudokuBoard, options: EvaluationOptions = {}): FullEvaluationReport {
   const report: FullEvaluationReport = { passes: 0, added: 0, pointing: 0, hidden: 0, digits: [] }
   for (;;) {
     report.passes++
     let changed = false
     for (let digit = 1; digit <= 9; digit++) {
-      const cycle = runDigitCycle(board, digit)
+      const cycle = runDigitCycle(board, digit, options)
       report.digits.push(cycle)
       report.added += cycle.added
       report.pointing += cycle.pointing
