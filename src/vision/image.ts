@@ -126,3 +126,63 @@ export function otsu(histogram: ArrayLike<number>): number {
   }
   return best
 }
+
+/** Tourne une image de `quarterTurns` quarts de tour dans le sens des aiguilles d'une montre (0 à 3). */
+export function rotateGray(image: GrayImage, quarterTurns: number): GrayImage {
+  const turns = ((quarterTurns % 4) + 4) % 4
+  if (turns === 0) return image
+  const { width: w, height: h } = image
+  const width = turns === 2 ? w : h
+  const height = turns === 2 ? h : w
+  const out = new Uint8Array(width * height)
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const nx = turns === 1 ? h - 1 - y : turns === 2 ? w - 1 - x : y
+      const ny = turns === 1 ? x : turns === 2 ? h - 1 - y : w - 1 - x
+      out[ny * width + nx] = image.data[y * w + x]!
+    }
+  }
+  return { width, height, data: out }
+}
+
+/** Somme d'un masque 0/1 sur chaque carré de côté 2·radius+1 (bords tronqués), par image intégrale. */
+function windowCount(mask: Uint8Array, width: number, height: number, radius: number): Int32Array {
+  const stride = width + 1
+  const integral = new Int32Array(stride * (height + 1))
+  for (let y = 0; y < height; y++) {
+    let row = 0
+    for (let x = 0; x < width; x++) {
+      row += mask[y * width + x]!
+      integral[(y + 1) * stride + x + 1] = integral[y * stride + x + 1]! + row
+    }
+  }
+  const out = new Int32Array(width * height)
+  for (let y = 0; y < height; y++) {
+    const y0 = Math.max(0, y - radius)
+    const y1 = Math.min(height, y + radius + 1)
+    for (let x = 0; x < width; x++) {
+      const x0 = Math.max(0, x - radius)
+      const x1 = Math.min(width, x + radius + 1)
+      out[y * width + x] =
+        integral[y1 * stride + x1]! - integral[y0 * stride + x1]! - integral[y1 * stride + x0]! + integral[y0 * stride + x0]!
+    }
+  }
+  return out
+}
+
+/**
+ * Retire d'un masque les masses épaisses (ombres, fond de table, reliure) et ne garde que les structures fines
+ * (traits, chiffres) : un pixel est dans une masse si un carré de côté 2·radius+1 est entièrement plein autour de lui,
+ * et on efface cette masse élargie de `margin` pixels.
+ */
+export function removeThickBlobs(mask: Uint8Array, width: number, height: number, radius: number, margin: number): Uint8Array {
+  const full = (2 * radius + 1) ** 2
+  const counts = windowCount(mask, width, height, radius)
+  const core = new Uint8Array(mask.length)
+  for (let i = 0; i < core.length; i++) core[i] = counts[i] === full ? 1 : 0
+  // Un coin de masse tronqué par le bord de l'image n'atteint jamais la pleine surface : on traite les bords à part.
+  const grown = windowCount(core, width, height, radius + margin)
+  const out = new Uint8Array(mask.length)
+  for (let i = 0; i < out.length; i++) out[i] = mask[i] && grown[i] === 0 ? 1 : 0
+  return out
+}

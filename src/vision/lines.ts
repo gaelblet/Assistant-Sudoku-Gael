@@ -109,3 +109,25 @@ export function gridLinePositions(square: GrayImage): { xs: number[]; ys: number
     ys: linePositions(profile(square, 'y'), size),
   }
 }
+
+/**
+ * Qualité d'une grille redressée : force moyenne des 20 traits (10 par axe) par rapport au profil moyen. Une vraie
+ * grille donne des valeurs nettement au-dessus de 1 ; un morceau de table ou de page donne des valeurs proches de 1.
+ */
+export function gridLineScore(square: GrayImage): number {
+  const size = square.width
+  const cell = size / 9
+  let total = 0
+  for (const axis of ['x', 'y'] as const) {
+    const values = profile(square, axis)
+    const mean = values.reduce((a, b) => a + b, 0) / values.length || 1
+    const reach = Math.round(cell * 0.4)
+    for (let k = 0; k <= 9; k++) {
+      const expected = Math.min(size - 1, Math.round(k * cell))
+      let best = 0
+      for (let x = Math.max(0, expected - reach); x <= Math.min(size - 1, expected + reach); x++) best = Math.max(best, values[x]!)
+      total += Math.min(3, best / mean)
+    }
+  }
+  return total / 20
+}

@@ -50,7 +50,7 @@ describe('REQ-CAM-003 : reconnaissance', () => {
   })
 
   // Scenario REQ-CAM-003-S02 : précision sur les fixtures
-  it('lit les 4 fixtures : captures exactes, au plus une case fausse sur 324 au total', () => {
+  it('lit les 5 fixtures : captures exactes, au plus une case fausse sur 405 au total', () => {
     let wrong = 0
     for (const { file, kind, givens } of expected) {
       const got = text(readings.get(file)!)
