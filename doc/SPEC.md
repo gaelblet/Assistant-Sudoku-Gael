@@ -3354,6 +3354,137 @@ Feature: Une zone d'aides plus compacte
       When je choisis une autre technique dans la liste, puis je touche « Chercher »
       Then c'est l'autre technique qui est cherchée
 
+<!-- ============================================================ -->
+<!-- REQ-WEB-026 : ALS-XZ, AIC, AIC groupée (moteur)              -->
+<!-- Catégorie : Web                                              -->
+<!-- Priorité  : Must                                             -->
+<!-- Statut    : Spécifié                                         -->
+<!-- Lié à     : REQ-SOL-017, REQ-SOL-022, REQ-SOL-023, REQ-SOL-015, REQ-WEB-003, REQ-WEB-022 -->
+<!-- ============================================================ -->
+Feature: Trouver un indice d'ALS-XZ, d'AIC ou d'AIC groupée
+  En tant que joueur, je veux que le moteur web trouve les mêmes indices ALS-XZ, AIC et AIC groupée que la version Python v2.5, afin de
+  les retrouver à l'identique : titre, explication, cases mises en avant, candidats à éliminer et liens de la chaîne. Les fixtures de
+  parité sont désormais exportées depuis le tag v2.5 de la version Python.
+
+  Rule: The parity fixtures shall be exported from Python v2.5 and cover the 19 techniques of its engine, group links included
+
+    @nominal
+    Scenario: REQ-WEB-026-S01 : Fixtures v2.5
+      Given l'exporteur lancé sur le dépôt Python au tag v2.5
+      When je lis le manifeste et les positions
+      Then le tag est v2.5, les 19 techniques sont dans l'ordre du moteur, chacune a au moins une position productive, et les liens d'une AIC groupée gardent les cases de leurs groupes
+
+    @limite
+    Scenario: REQ-WEB-026-S02 : Les techniques déjà portées restent identiques
+      Given les nouvelles fixtures
+      When je relance les tests de parité des techniques déjà portées
+      Then ils passent sans modification de la logique
+
+  Rule: The engine shall find the same ALS-XZ, AIC and grouped AIC hint as Python v2.5, with the same title, explanation, focus cells, eliminations and links
+
+    @nominal
+    Scenario: REQ-WEB-026-S03 : Parité de l'ALS-XZ
+      Given les positions de la fixture de parité
+      When je cherche un ALS-XZ dans chacune
+      Then l'indice est identique à celui de Python : même paire d'ensembles (le moins de cases, puis le plus d'éliminations), mêmes éliminations, pas de lien
+
+    @nominal
+    Scenario: REQ-WEB-026-S04 : Parité de l'AIC
+      Given les positions de la fixture de parité
+      When je cherche une AIC dans chacune
+      Then l'indice est identique à celui de Python : même chaîne (la plus courte, puis celle qui élimine le plus), mêmes liens forts et faibles, y compris entre deux chiffres d'une même case
+
+    @nominal
+    Scenario: REQ-WEB-026-S05 : Parité de l'AIC groupée
+      Given les positions de la fixture de parité
+      When je cherche une AIC groupée dans chacune
+      Then l'indice est identique à celui de Python : même chaîne contenant au moins un groupe, mêmes liens avec leurs groupes de cases, mêmes éliminations
+
+    @nominal
+    Scenario: REQ-WEB-026-S06 : Le chiffre imposé est ignoré
+      Given une position et un chiffre imposé
+      When je cherche chacune des trois techniques
+      Then l'indice est celui de la recherche sans chiffre, comme en Python
+
+    @nominal
+    Scenario: REQ-WEB-026-S07 : ALS-XZ construit
+      Given deux cases {1,3} d'une même colonne et une troisième case {1,5} de cette colonne
+      When je cherche un ALS-XZ
+      Then le 1 est éliminé de la troisième case, et l'explication nomme les deux ensembles, le chiffre restreint et la case
+
+    @limite
+    Scenario: REQ-WEB-026-S08 : Forme d'une AIC
+      Given une position de la fixture avec une AIC
+      When je lis l'indice
+      Then les liens alternent fort, faible, fort…, leur nombre est impair, au moins 3 et au plus 10, la chaîne ne repasse pas par un candidat, et l'explication écrit « chiffre@case » avec « = » pour un lien fort et « - » pour un lien faible
+
+    @limite
+    Scenario: REQ-WEB-026-S09 : Forme d'une AIC groupée
+      Given une position de la fixture avec une AIC groupée
+      When je lis l'indice
+      Then un des nœuds au moins est un groupe de deux ou trois cases alignées d'un bloc, et les nœuds de la chaîne ne se recouvrent pas
+
+    @limite
+    Scenario: REQ-WEB-026-S10 : Aucun indice
+      Given une grille sans candidats, puis une grille vide dont tous les candidats sont présents
+      When je cherche chacune des trois techniques
+      Then aucun indice n'est trouvé
+
+    @nominal
+    Scenario: REQ-WEB-026-S11 : Aucune élimination fausse
+      Given les neuf grilles de data et Maestro102-82 résolues pas à pas par la Touche magique puis par ces techniques
+      When j'applique chaque indice trouvé
+      Then aucun chiffre de la solution n'est éliminé
+
+<!-- ============================================================ -->
+<!-- REQ-WEB-027 : ALS-XZ, AIC et AIC groupée dans l'écran de jeu -->
+<!-- Catégorie : Web                                              -->
+<!-- Priorité  : Must                                             -->
+<!-- Statut    : Spécifié                                         -->
+<!-- Lié à     : REQ-WEB-016, REQ-WEB-024, REQ-WEB-025, REQ-WEB-026 -->
+<!-- ============================================================ -->
+Feature: Chercher et valider une chaîne ou un ensemble presque verrouillé
+  En tant que joueur, je veux retrouver ALS-XZ, AIC et AIC groupée dans la liste des techniques et voir leur chaîne tracée sur la grille,
+  y compris les liens entre deux chiffres d'une même case et les nœuds de plusieurs cases.
+
+  Rule: The game screen shall offer ALS-XZ, AIC and grouped AIC after BUG+1, in the engine order, and apply them as one undoable move
+
+    @nominal @ui
+    Scenario: REQ-WEB-027-S01 : Ordre de la liste
+      Given l'écran de jeu
+      When j'ouvre la liste des techniques
+      Then ALS-XZ, AIC et AIC groupée sont les trois dernières entrées, après BUG+1, dans cet ordre
+
+    @nominal @ui
+    Scenario: REQ-WEB-027-S02 : ALS-XZ à l'écran
+      Given une grille avec deux ensembles presque verrouillés
+      When je choisis ALS-XZ, je cherche, puis je valide le coup
+      Then les cases des deux ensembles sont en jaune, les cases touchées en vert, les candidats éliminés cerclés de rouge, puis ils sont retirés en un coup annulable
+
+    @nominal @ui
+    Scenario: REQ-WEB-027-S03 : AIC à l'écran
+      Given une position de la fixture avec une AIC
+      When je choisis AIC et je cherche
+      Then les liens de la chaîne sont tracés, ceux qui relient deux chiffres d'une même case l'étant à l'intérieur de la case, et l'explication écrit la chaîne
+
+    @nominal @ui
+    Scenario: REQ-WEB-027-S04 : AIC groupée à l'écran
+      Given une position de la fixture avec une AIC groupée
+      When je choisis AIC groupée et je cherche
+      Then chaque nœud de groupe est matérialisé par un anneau sur chacune de ses cases, reliées entre elles par un trait fin, et le lien part du milieu du groupe
+
+    @limite @ui
+    Scenario: REQ-WEB-027-S05 : Pas de chiffre unique mis en évidence
+      Given une AIC qui change de chiffre en cours de route
+      When je regarde les cases de la chaîne
+      Then aucun chiffre n'est mis en évidence à part les extrémités des liens, cerclées
+
+    @nominal @ui
+    Scenario: REQ-WEB-027-S06 : La Touche magique peut suggérer ces techniques
+      Given une grille évaluée où seule l'une de ces techniques permet d'avancer
+      When je touche « Touche magique »
+      Then la liste se place sur cette technique et le message la nomme
+
 ---
 ## 7. Caméra
 <!-- ============================================================ -->
