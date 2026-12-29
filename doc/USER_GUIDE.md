@@ -1,4 +1,4 @@
-# Guide utilisateur — Assistant Sudoku (version web) v1.2.0
+# Guide utilisateur — Assistant Sudoku (version web) v1.3.0
 
 ## Table des matières
 
@@ -155,8 +155,9 @@ Deux petits boutons fléchés, à gauche de la barre d'outils :
 
 ## 4. Les aides : Touche magique, singles et techniques
 
-Trois boutons sous le pavé, dans le groupe « Aides à la résolution ». Chacun agit en **un seul coup annulable**, et une
-ligne sous les boutons annonce ce qui a été fait.
+Trois boutons sous le pavé, dans le groupe « Aides à la résolution » : **Touche magique** (qui agit en un seul coup annulable),
+**Naked Single** et **Hidden Single** (qui montrent la solution et attendent votre validation). Une ligne sous les boutons annonce
+ce qui a été fait ou trouvé.
 
 ### ✨ Touche magique
 
@@ -179,31 +180,31 @@ Relancée sur une grille déjà évaluée, elle annonce qu'il n'y a plus rien à
 d'avancer (Hidden Single, Naked Single, Naked Pair, Hidden Pair, Naked Triple, Hidden Triple, X-Wing, Swordfish, Sashimi X-Wing,
 Unique Rectangle, Hidden Rectangle, BUG+1). Elle la nomme dans le message (« Technique suggérée : X-Wing. ») et affiche un bouton
 **Chercher X-Wing** : il choisit la technique et affiche son indice, que vous validez ou non. Pour un single, le bouton est
-**Lancer Naked Single** (ou Hidden Single) et pose les chiffres. La suggestion ne modifie pas la grille et disparaît au geste
+**Chercher Naked Single** (ou Hidden Single) : le single est illustré, vous le validez. La suggestion ne modifie pas la grille et disparaît au geste
 suivant. Si aucune technique ne convient, le message le dit.
 
-### Naked Single
+### Naked Single et Hidden Single
 
-Pose en cascade toutes les cases qui n'ont plus qu'**un seul candidat**. La pose d'un chiffre retire ce chiffre des
-voisines, ce qui peut créer d'autres Naked Singles, posés dans la même boucle. La dernière case posée est sélectionnée.
+Comme toutes les techniques, ils **illustrent la solution et attendent « Valider le coup »** : rien n'est posé tant que vous ne
+validez pas, et chaque validation pose **un seul chiffre**, en un coup annulable.
 
-### Hidden Single
+- **Naked Single** : une case qui n'a plus qu'**un seul candidat**. La case est surlignée en vert et son chiffre mis en évidence.
+- **Hidden Single** : un chiffre qui n'a plus qu'**une seule place** dans une ligne, une colonne ou un bloc, d'après les candidats
+  présents. La maison est en jaune, la case où poser le chiffre en vert, avec le chiffre mis en évidence. Il n'ajoute aucun
+  candidat : annotez d'abord (à la main ou avec la Touche magique).
 
-Pose en cascade tous les chiffres qui n'ont plus qu'**une seule place** dans une ligne, une colonne ou un bloc, d'après
-les candidats présents. Il n'ajoute aucun candidat : annotez d'abord (à la main ou avec la Touche magique).
-
-> Sans aucun candidat dans la grille, Naked Single et Hidden Single l'indiquent et vous invitent à lancer la Touche magique
-> ou à annoter.
+Après la validation, la case posée est sélectionnée ; pour enchaîner, touchez de nouveau le bouton. Sans aucun candidat dans la
+grille, le message vous invite à lancer la Touche magique ou à annoter.
 
 ### Techniques : paires, triplets, poissons, rectangles et BUG+1
-Sous les aides, une ligne propose une liste de techniques, **Chercher** et **Valider le coup**. Les indices sont les mêmes que
+Sous les aides, une ligne propose une liste de techniques (les deux singles comprises), **Chercher** et **Valider le coup**. Les indices sont les mêmes que
 dans la version Python.
 
 1. Choisissez une technique dans la liste, puis touchez **Chercher**. L'explication s'affiche sous les boutons, par exemple
    « Naked Pair ({1, 3}) en L2C1 et L5C1 (colonne 1) : éliminer 1 et 3 en L3C1, L7C1, L8C1. ».
 2. Sur la grille, les cases qui forment la paire ou le triplet sont **en jaune**, les cases où des candidats vont disparaître
    **en vert**, et ces candidats sont **cerclés de rouge**.
-3. **Valider le coup** retire ces candidats (ou, pour BUG+1, pose le chiffre et sélectionne la case), en un seul coup. Annuler les remet. Tout autre geste (poser un chiffre, annoter,
+3. **Valider le coup** retire ces candidats (ou, pour les singles et BUG+1, pose le chiffre et sélectionne la case), en un seul coup. Annuler les remet. Tout autre geste (poser un chiffre, annoter,
    changer de technique, une autre aide) fait disparaître l'indice sans rien changer.
 
 Une paire ou un triplet n'est proposé que s'il retire au moins un candidat. Il faut des candidats dans la grille : sans eux,

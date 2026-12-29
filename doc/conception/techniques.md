@@ -1,6 +1,6 @@
 # Indices des techniques (REQ-WEB-015, REQ-WEB-016)
 
-Techniques portées depuis Python v2.3 : Naked Pair, Hidden Pair, Naked Triple, Hidden Triple (v1.0), puis Unique Rectangle, Hidden Rectangle et BUG+1 (v1.1), X-Wing, Swordfish et Sashimi X-Wing (v1.2).
+Techniques portées depuis Python v2.3 : Naked Pair, Hidden Pair, Naked Triple, Hidden Triple (v1.0), puis Unique Rectangle, Hidden Rectangle et BUG+1 (v1.1), X-Wing, Swordfish et Sashimi X-Wing (v1.2), puis les deux singles comme indices (v1.3).
 
 ## Moteur : `src/engine/techniques.ts`
 
@@ -55,3 +55,12 @@ nomme l'étape et propose un bouton : « Chercher <technique> » (choisit la tec
 les singles en boucle). La grille n'est jamais modifiée par la recherche. La suggestion est un état d'écran, effacé au geste suivant.
 Le pointage n'y figure pas : la Touche magique l'applique déjà. Les techniques pas encore portées (XY-Wing, X-Chain, AIC…) ne sont pas
 suggérées ; quand elles le seront, elles s'insèrent dans `TECHNIQUES` à leur rang de complexité.
+
+## Singles comme indices (REQ-WEB-021)
+
+Depuis v1.3, les boutons Naked Single et Hidden Single ne posent plus en boucle : ils appellent la même recherche que les autres
+techniques (`findHiddenSingleHint`, `findNakedSingleHint`, en parité avec Python) et attendent « Valider le coup », qui pose un seul
+chiffre. Les deux singles sont les deux premières entrées de `TECHNIQUES` (ordre de Python), donc aussi les premières étapes
+de `findNextStep`. Dans `Grid`, la case d'une pose est verte même si elle est dans la maison surlignée, et le chiffre à poser est
+cerclé en vert plein (`hint-place`). Les boucles `applyNakedSinglesUntilExhausted` et `applyHiddenSinglesUntilExhausted` et leurs
+commandes restent dans le moteur (parité avec Python, compatibilité des libellés d'historique) mais l'écran ne les appelle plus.

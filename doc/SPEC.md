@@ -3049,7 +3049,7 @@ Feature: Quand la Touche magique ne trouve plus rien, suggérer la technique qui
 <!-- REQ-WEB-021 : Naked Single et Hidden Single comme indices à valider -->
 <!-- Catégorie : Web                                              -->
 <!-- Priorité  : Must                                             -->
-<!-- Statut    : Spécifié                                         -->
+<!-- Statut    : Testé                                            -->
 <!-- Lié à     : REQ-SOL-001, REQ-SOL-002, REQ-WEB-009, REQ-WEB-016, REQ-WEB-020 -->
 <!-- ============================================================ -->
 Feature: Illustrer un single avant de le poser
