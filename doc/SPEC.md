@@ -3485,6 +3485,127 @@ Feature: Chercher et valider une chaîne ou un ensemble presque verrouillé
       When je touche « Touche magique »
       Then la liste se place sur cette technique et le message la nomme
 
+<!-- ============================================================ -->
+<!-- REQ-WEB-028 : ALS-XY-Wing et Sue de Coq (moteur)             -->
+<!-- Catégorie : Web                                              -->
+<!-- Priorité  : Should                                           -->
+<!-- Statut    : Spécifié                                         -->
+<!-- Lié à     : REQ-SOL-023, REQ-WEB-026                         -->
+<!-- ============================================================ -->
+Feature: Trouver un indice d'ALS-XY-Wing ou de Sue de Coq
+  En tant que joueur, je veux que l'assistant trouve aussi les ALS-XY-Wing et les Sue de Coq. Ces deux techniques n'existent pas dans
+  la version Python v2.5 : il n'y a donc pas de fixture de parité. Leur justesse est établie par des cas construits, par la vérification
+  qu'aucune solution n'est jamais éliminée sur les positions des fixtures et sur des résolutions pas à pas, et par une recherche
+  indépendante du chiffre imposé.
+
+  Rule: The engine shall find an ALS-XY-Wing from three disjoint almost locked sets A, B and C where A and B share a restricted common digit X, B and C share a restricted common digit Y different from X, and A and C share a digit Z different from X and Y
+
+    @nominal
+    Scenario: REQ-WEB-028-S01 : ALS-XY-Wing construit
+      Given trois cases bivaluées A {1,2}, B {2,3}, C {3,4} dont A voit B et B voit C, un chiffre Z commun à A et C, et une case qui voit A et C avec ce chiffre
+      When je cherche un ALS-XY-Wing
+      Then le chiffre Z est éliminé de cette case, et l'explication nomme les trois ensembles, les deux chiffres restreints et le chiffre éliminé
+
+    @limite
+    Scenario: REQ-WEB-028-S02 : Chiffres imposés distincts
+      Given une configuration où le chiffre commun à A et C est aussi le chiffre restreint de A et B
+      When je cherche un ALS-XY-Wing
+      Then aucun indice n'est trouvé : les chiffres X, Y et Z doivent être trois chiffres distincts
+
+    @limite
+    Scenario: REQ-WEB-028-S03 : Ensembles qui se recouvrent
+      Given des ensembles A et C qui ont une case commune
+      When je cherche un ALS-XY-Wing
+      Then ils ne sont pas retenus ensemble
+
+    @limite
+    Scenario: REQ-WEB-028-S04 : Choix du meilleur indice
+      Given deux ALS-XY-Wing possibles
+      When je cherche un ALS-XY-Wing
+      Then celui qui compte le moins de cases est retenu, puis celui qui élimine le plus de candidats
+
+  Rule: The engine shall find a Sue de Coq from the empty cells I at the crossing of a box and a line, an almost locked set A in the rest of the line and an almost locked set B in the rest of the box, when the digits of I are exactly as many as the cells of I, A and B together
+
+    @nominal
+    Scenario: REQ-WEB-028-S05 : Sue de Coq construit
+      Given deux cases d'un croisement bloc-ligne portant {1,2,3,4}, une case {1,2} dans le reste de la ligne et une case {3,4} dans le reste du bloc
+      When je cherche un Sue de Coq
+      Then 1 et 2 sont éliminés des autres cases de la ligne, 3 et 4 des autres cases du bloc, et l'explication nomme le croisement et les deux ensembles
+
+    @nominal
+    Scenario: REQ-WEB-028-S06 : Chiffre en trop dans le croisement
+      Given un croisement de trois cases dont les candidats comptent un chiffre de plus que ceux des deux ensembles
+      When je cherche un Sue de Coq
+      Then ce chiffre en trop est éliminé du reste de la ligne et du reste du bloc
+
+    @limite
+    Scenario: REQ-WEB-028-S07 : Ensembles aux chiffres communs
+      Given des ensembles de la ligne et du bloc qui ont un chiffre en commun
+      When je cherche un Sue de Coq
+      Then ils ne sont pas retenus
+
+    @limite
+    Scenario: REQ-WEB-028-S08 : Nombre de chiffres du croisement
+      Given un croisement dont le nombre de chiffres ne vaut pas le nombre de ses cases plus celles des deux ensembles
+      When je cherche un Sue de Coq
+      Then aucun indice n'est trouvé
+
+  Rule: The engine shall never eliminate a digit of the solution with these two techniques, shall ignore the digit asked for, and shall find nothing on a grid without candidates
+
+    @nominal
+    Scenario: REQ-WEB-028-S09 : Aucune solution éliminée
+      Given les positions des fixtures de parité et les étapes de la résolution de neuf grilles
+      When j'applique les indices ALS-XY-Wing et Sue de Coq trouvés
+      Then aucun chiffre de la solution n'est éliminé
+
+    @limite
+    Scenario: REQ-WEB-028-S10 : Grille sans candidats ou pleine de candidats
+      Given une grille sans candidats, puis une grille vide dont tous les candidats sont présents
+      When je cherche chacune des deux techniques
+      Then aucun indice n'est trouvé
+
+    @limite
+    Scenario: REQ-WEB-028-S11 : Chiffre imposé ignoré
+      Given une position avec un indice et un chiffre imposé
+      When je cherche la technique en imposant ce chiffre
+      Then l'indice est celui de la recherche sans chiffre
+
+<!-- ============================================================ -->
+<!-- REQ-WEB-029 : ALS-XY-Wing et Sue de Coq dans l'écran de jeu  -->
+<!-- Catégorie : Web                                              -->
+<!-- Priorité  : Should                                           -->
+<!-- Statut    : Spécifié                                         -->
+<!-- Lié à     : REQ-WEB-016, REQ-WEB-025, REQ-WEB-028            -->
+<!-- ============================================================ -->
+Feature: Chercher et valider un ALS-XY-Wing ou un Sue de Coq
+  En tant que joueur, je veux retrouver ces deux techniques dans la liste, voir les ensembles concernés et valider l'indice comme les autres.
+
+  Rule: The game screen shall offer Sue de Coq before ALS-XZ and ALS-XY-Wing right after it, and apply them as one undoable move
+
+    @nominal @ui
+    Scenario: REQ-WEB-029-S01 : Ordre de la liste
+      Given l'écran de jeu
+      When j'ouvre la liste des techniques
+      Then Sue de Coq est juste avant ALS-XZ et ALS-XY-Wing juste après, par ordre de complexité croissante
+
+    @nominal @ui
+    Scenario: REQ-WEB-029-S02 : Sue de Coq à l'écran
+      Given une grille avec un Sue de Coq
+      When je choisis Sue de Coq, je cherche, puis je valide le coup
+      Then les cases du croisement et des deux ensembles sont en jaune, les cases touchées en vert, les candidats éliminés cerclés de rouge, puis retirés en un coup annulable
+
+    @nominal @ui
+    Scenario: REQ-WEB-029-S03 : ALS-XY-Wing à l'écran
+      Given une grille avec un ALS-XY-Wing
+      When je choisis ALS-XY-Wing, je cherche, puis je valide le coup
+      Then les cases des trois ensembles sont en jaune, la case touchée en vert, le candidat éliminé cerclé de rouge, puis retiré en un coup annulable
+
+    @nominal @ui
+    Scenario: REQ-WEB-029-S04 : La Touche magique peut les suggérer
+      Given une grille évaluée où l'une de ces techniques est la plus simple qui avance
+      When je touche « Touche magique »
+      Then la liste se place sur cette technique
+
 ---
 ## 7. Caméra
 <!-- ============================================================ -->
