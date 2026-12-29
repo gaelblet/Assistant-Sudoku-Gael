@@ -59,7 +59,13 @@ exportées depuis la version Python v2.3 (fait, voir ci-dessous), puis portage d
 Exporteur de fixtures terminé (REQ-WEB-003, Testé) : `tools/export_fixtures.py` + `tools/parity/`, sortie dans
 `tests/fixtures/parity/` (157 positions, 32 résolutions, opérations, stockage), tests Python via `tools/run_tests.sh`,
 tests d'intégrité TypeScript dans `tests/parity/`. Description : `doc/conception/fixtures-parite.md`.
-Prochaine étape : portage du moteur dans `src/engine/` (domaine, graphe, puis techniques) en comparant aux fixtures.
+Moteur de jeu et interface (REQ-WEB-004 à 007, Testé) : `src/engine/` (grille, topologie, solveur à retour arrière, oracle),
+`src/session/` (commandes, historique Undo/Redo, sauvegarde schéma 3 identique à Python, `Game`, reprise automatique),
+`src/ui/` (accueil, saisie d'une grille, partie, annotations, Annuler/Rétablir, export et import JSON). Les parties
+Python se rouvrent et se réécrivent à l'identique. Description : `doc/conception/moteur-et-interface.md`.
+Pas encore portés : les 17 techniques de résolution et les indices. Prochaine étape : capture par photo
+(REQ-CAM-001 à 004, spécifiées, non implémentées). Choix à faire : reconnaissance des chiffres par petit classifieur
+ou Tesseract.js (traitement local, sans envoi d'image).
 ## Points ouverts
 
 - Type de grille à photographier : imprimée (journal, livre), capture d'écran ou manuscrite ? Des photos types sont

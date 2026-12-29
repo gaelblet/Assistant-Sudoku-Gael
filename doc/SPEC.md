@@ -2090,7 +2090,7 @@ Feature: Fichier de partie échangeable avec la version Python
 <!-- REQ-WEB-006 : Interface de jeu avec annotations et Undo/Redo -->
 <!-- Catégorie : Web                                              -->
 <!-- Priorité  : Must                                             -->
-<!-- Statut    : Spécifié                                         -->
+<!-- Statut    : Testé                                            -->
 <!-- Lié à     : REQ-UI-001, REQ-UI-002, REQ-UI-003, REQ-UI-004, REQ-UI-005, REQ-WEB-004 -->
 <!-- ============================================================ -->
 
@@ -2190,7 +2190,7 @@ Feature: Jouer une grille au doigt ou au clavier avec annotations et Undo/Redo i
 <!-- REQ-WEB-007 : Export, import et reprise automatique          -->
 <!-- Catégorie : Web                                              -->
 <!-- Priorité  : Must                                             -->
-<!-- Statut    : Spécifié                                         -->
+<!-- Statut    : Testé                                            -->
 <!-- Lié à     : REQ-WEB-005, REQ-WEB-006, REQ-STO-001            -->
 <!-- ============================================================ -->
 

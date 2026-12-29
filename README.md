@@ -5,13 +5,14 @@ Assistant de résolution de Sudoku qui propose des indices pas à pas selon des 
 fonctionne hors ligne sur ordinateur, Android et iOS, et que l'on peut alimenter en photographiant une grille.
 
 Ce projet est le successeur de l'application Python/Tkinter, figée au tag **v2.3** de son dépôt.
-Le moteur y sera porté en TypeScript, l'interface est écrite en React.
+Le moteur y est porté en TypeScript par étapes, l'interface est écrite en React.
 
 ## État
 
-Squelette installable et publiable sur GitHub Pages : une page qui affiche le nom et la version, un manifeste,
-des icônes, un service worker (ouverture hors ligne) et un workflow de déploiement. Le moteur, l'interface de jeu
-et la capture par photo sont à venir.
+Application installable et publiable sur GitHub Pages. On peut saisir une grille, jouer avec chiffres et annotations,
+annuler et rétablir tous ses coups, enregistrer la partie dans un fichier JSON identique à celui de la version Python
+(historique compris), l'ouvrir, et reprendre la partie en cours à la réouverture. Les indices (techniques de résolution)
+et la capture d'une grille par photo sont à venir.
 
 ## Prérequis
 
@@ -22,7 +23,7 @@ Node 24 ou plus récent (voir `.nvmrc`). Vite 8 exige Node 20.19+ ou 22.12+, Vit
 ```bash
 npm install            # dépendances
 npm run dev            # serveur de développement (http://localhost:5173/)
-npm test               # 49 tests (Vitest)
+npm test               # 172 tests (Vitest)
 npm run lint           # oxlint
 npm run build          # vérification des types puis construction dans dist/
 npm run preview        # sert dist/ sous /Assistant-Sudoku-Gael/, comme GitHub Pages
@@ -58,3 +59,4 @@ Le workflow passe le nom réel du dépôt à la construction (`BASE_PATH`) : ren
   et propres au web (section 6).
 - [Fixtures de parité](doc/conception/fixtures-parite.md) : export du comportement de Python v2.3 pour tester le portage.
 - [Conception du squelette](doc/conception/squelette-web.md) : choix d'outils, versions, vérifications.
+- [Moteur, sauvegarde et interface](doc/conception/moteur-et-interface.md) : ce qui est porté de Python, parité, écrans.
