@@ -1,28 +1,210 @@
-.app {
+:root {
+  --case: min(10.4vw, 4.2rem);
+  --ligne-fine: #cbd5e1;
+  --ligne-epaisse: #1e3a8a;
+  --selection: #bfdbfe;
+  --voisine: #eff6ff;
+  --meme: #dbeafe;
+  --conflit: #fecaca;
+  --incertain: #fef08a;
+}
+
+.screen {
   display: flex;
   min-height: 100dvh;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  padding: max(1.5rem, env(safe-area-inset-top)) max(1.5rem, env(safe-area-inset-right))
-    max(1.5rem, env(safe-area-inset-bottom)) max(1.5rem, env(safe-area-inset-left));
-  text-align: center;
+  gap: 0.75rem;
+  padding: max(0.75rem, env(safe-area-inset-top)) max(0.75rem, env(safe-area-inset-right))
+    max(0.75rem, env(safe-area-inset-bottom)) max(0.75rem, env(safe-area-inset-left));
 }
 
-.app h1 {
+.home {
+  justify-content: center;
+  text-align: center;
+}
+.home h1 {
   margin: 0;
   font-size: clamp(1.8rem, 8vw, 2.6rem);
   color: var(--bleu);
 }
-
-.subtitle {
-  margin: 0;
-  font-size: 1.1rem;
-}
-
 .version {
   margin: 0;
   font-size: 0.85rem;
   color: #4b5563;
+}
+.menu {
+  display: flex;
+  width: min(100%, 22rem);
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+button {
+  min-height: 2.75rem;
+  padding: 0.4rem 0.9rem;
+  border: 1px solid #94a3b8;
+  border-radius: 0.5rem;
+  background: #fff;
+  color: var(--texte);
+  font: inherit;
+  cursor: pointer;
+}
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+button[aria-pressed='true'],
+button.primary {
+  border-color: var(--bleu);
+  background: var(--bleu);
+  color: #fff;
+}
+
+.grid {
+  display: grid;
+  width: calc(var(--case) * 9);
+  max-width: 100%;
+  border: 3px solid var(--ligne-epaisse);
+  background: #fff;
+  user-select: none;
+  touch-action: manipulation;
+}
+.grid-row {
+  display: grid;
+  grid-template-columns: repeat(9, 1fr);
+}
+.cell {
+  position: relative;
+  display: flex;
+  min-height: 0;
+  aspect-ratio: 1;
+  padding: 0;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-right: 1px solid var(--ligne-fine);
+  border-bottom: 1px solid var(--ligne-fine);
+  border-radius: 0;
+  background: #fff;
+}
+.cell.box-right {
+  border-right: 2px solid var(--ligne-epaisse);
+}
+.cell.box-bottom {
+  border-bottom: 2px solid var(--ligne-epaisse);
+}
+.cell.peer {
+  background: var(--voisine);
+}
+.cell.same {
+  background: var(--meme);
+}
+.cell.selected {
+  background: var(--selection);
+}
+.cell.conflict {
+  background: var(--conflit);
+}
+.cell.uncertain {
+  box-shadow: inset 0 0 0 3px var(--incertain);
+}
+.value {
+  font-size: calc(var(--case) * 0.62);
+  font-weight: 400;
+  color: #1d4ed8;
+}
+.cell.given .value {
+  font-weight: 700;
+  color: #111827;
+}
+.candidates {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  grid-template: repeat(3, 1fr) / repeat(3, 1fr);
+  place-items: center;
+  font-size: calc(var(--case) * 0.27);
+  line-height: 1;
+  color: #475569;
+}
+
+.board-area {
+  display: flex;
+  justify-content: center;
+}
+.controls {
+  display: flex;
+  width: min(100%, 26rem);
+  flex-direction: column;
+  gap: 0.6rem;
+}
+.history,
+.files,
+.modes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.history button,
+.modes button,
+.files button {
+  flex: 1;
+}
+.counts {
+  flex: 1;
+  text-align: right;
+  font-size: 0.85rem;
+  color: #4b5563;
+}
+.keypad {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.digits {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 0.4rem;
+}
+.digits button {
+  min-height: 3rem;
+  font-size: 1.25rem;
+}
+.digits .erase {
+  grid-column: span 1;
+  font-size: 0.85rem;
+}
+.status {
+  min-height: 1.4rem;
+  margin: 0;
+  font-size: 0.95rem;
+}
+.warning {
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.5rem;
+  background: #fef3c7;
+  color: #78350f;
+}
+.banner {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  text-align: center;
+}
+
+@media (min-width: 820px) and (min-height: 560px) {
+  :root {
+    --case: min(5.2vw, 4.4rem);
+  }
+  .screen.play,
+  .screen.setup {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 2rem;
+  }
 }

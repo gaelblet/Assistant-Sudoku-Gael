@@ -1,0 +1,80 @@
+import type { SudokuBoard } from '../engine/board'
+import { boxOf, cellLabel, colOf, rowOf } from '../engine/topology'
+
+export interface GridProps {
+  board: SudokuBoard
+  selected: number | null
+  onSelect: (cell: number) => void
+  /** Cases en conflit (même chiffre posé deux fois dans une maison). */
+  conflicts?: ReadonlySet<number>
+  /** Cases dont la reconnaissance est incertaine (écran de vérification d'une photo). */
+  uncertain?: ReadonlySet<number>
+}
+
+function describe(board: SudokuBoard, cell: number): string {
+  const value = board.value(cell)
+  if (value !== null) return `${cellLabel(cell)}, ${value}${board.isGiven(cell) ? ', énoncé' : ''}`
+  const candidates = board.candidates(cell)
+  return candidates.length === 0
+    ? `${cellLabel(cell)}, vide`
+    : `${cellLabel(cell)}, vide, candidats ${candidates.join(' ')}`
+}
+
+/** Grille 9×9 : valeurs, énoncés et candidats en 3×3 dans chaque case vide. */
+export function Grid({ board, selected, onSelect, conflicts, uncertain }: GridProps) {
+  const selectedValue = selected === null ? null : board.value(selected)
+  return (
+    <div className="grid" role="grid" aria-label="Grille de Sudoku">
+      {Array.from({ length: 9 }, (_, row) => (
+        <div className="grid-row" role="row" key={row}>
+          {Array.from({ length: 9 }, (_, col) => {
+            const cell = row * 9 + col
+            const value = board.value(cell)
+            const classes = ['cell']
+            if (value !== null) classes.push(board.isGiven(cell) ? 'given' : 'placed')
+            if (cell === selected) classes.push('selected')
+            else if (
+              selected !== null &&
+              (rowOf(selected) === row || colOf(selected) === col || boxOf(selected) === boxOf(cell))
+            ) {
+              classes.push('peer')
+            }
+            if (selectedValue !== null && value === selectedValue && cell !== selected) classes.push('same')
+            if (conflicts?.has(cell)) classes.push('conflict')
+            if (uncertain?.has(cell)) classes.push('uncertain')
+            if (col % 3 === 2 && col !== 8) classes.push('box-right')
+            if (row % 3 === 2 && row !== 8) classes.push('box-bottom')
+            return (
+              <button
+                type="button"
+                role="gridcell"
+                key={cell}
+                className={classes.join(' ')}
+                aria-selected={cell === selected}
+                aria-label={describe(board, cell)}
+                data-cell={cell}
+                data-conflict={conflicts?.has(cell) ? 'true' : undefined}
+                data-uncertain={uncertain?.has(cell) ? 'true' : undefined}
+                onClick={() => onSelect(cell)}
+              >
+                {value !== null ? (
+                  <span className="value" aria-hidden="true">
+                    {value}
+                  </span>
+                ) : (
+                  <span className="candidates" aria-hidden="true">
+                    {Array.from({ length: 9 }, (_, i) => (
+                      <span key={i} data-digit={i + 1}>
+                        {board.hasCandidate(cell, i + 1) ? i + 1 : ''}
+                      </span>
+                    ))}
+                  </span>
+                )}
+              </button>
+            )
+          })}
+        </div>
+      ))}
+    </div>
+  )
+}

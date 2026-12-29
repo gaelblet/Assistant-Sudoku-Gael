@@ -17,9 +17,4 @@ describe('REQ-WEB-001 : page d’accueil', () => {
     render(<App />)
     expect(screen.getByText(`v${pkg.version}`)).toBeInTheDocument()
   })
-
-  it('indique que la version web est en construction', () => {
-    render(<App />)
-    expect(screen.getByText(/en construction/i)).toBeInTheDocument()
-  })
 })

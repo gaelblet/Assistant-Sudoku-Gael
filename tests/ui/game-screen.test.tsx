@@ -1,0 +1,223 @@
+// @vitest-environment jsdom
+import { fireEvent, render, screen, within } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { Game } from '../../src/session/game'
+import { GameScreen } from '../../src/ui/GameScreen'
+
+const cell = (label: string) => screen.getByRole('gridcell', { name: new RegExp(`^${label},`) })
+const click = (label: string) => fireEvent.click(cell(label))
+const key = (k: string, init: KeyboardEventInit = {}) => fireEvent.keyDown(window, { key: k, ...init })
+const keypad = (name: string) => within(screen.getByRole('group', { name: 'Chiffres' })).getByRole('button', { name })
+const history = (name: 'Annuler' | 'Rétablir') => screen.getByRole('button', { name })
+
+/** Énoncé minimal : un 9 en L1C1 et un 5 en L2C2. */
+function newGame(): Game {
+  const givens = Array.from({ length: 81 }, () => null as number | null)
+  givens[0] = 9
+  givens[10] = 5
+  return Game.fromGivens(givens)
+}
+
+function show(game = newGame()) {
+  render(<GameScreen game={game} onNewGrid={() => {}} onOpenText={() => {}} />)
+  return game
+}
+
+afterEach(() => {
+  vi.restoreAllMocks()
+  localStorage.clear()
+})
+
+// Feature: Jouer une grille au doigt ou au clavier (REQ-WEB-006)
+describe('REQ-WEB-006 : affichage', () => {
+  // Scenario REQ-WEB-006-S01 : affichage d'une partie
+  it('montre 81 cases, distingue énoncés et valeurs posées, et place chaque candidat à son chiffre', () => {
+    const game = newGame()
+    game.placeDigit(2, 4)
+    game.toggleCandidate(3, 1)
+    game.toggleCandidate(3, 7)
+    show(game)
+    expect(screen.getAllByRole('gridcell')).toHaveLength(81)
+    expect(cell('L1C1')).toHaveClass('given')
+    expect(cell('L1C3')).toHaveClass('placed')
+    expect(cell('L1C3')).toHaveAccessibleName('L1C3, 4')
+    expect(cell('L1C1')).toHaveAccessibleName('L1C1, 9, énoncé')
+    const candidates = cell('L1C4').querySelectorAll('[data-digit]')
+    expect(candidates).toHaveLength(9)
+    expect([...candidates].map((c) => c.textContent)).toEqual(['1', '', '', '', '', '', '7', '', ''])
+    expect(cell('L1C4')).toHaveAccessibleName('L1C4, vide, candidats 1 7')
+  })
+
+  // Scenario REQ-WEB-006-S02 : sélection d'une case
+  it('sélectionne la case touchée et l’annonce', () => {
+    show()
+    click('L3C4')
+    expect(cell('L3C4')).toHaveAttribute('aria-selected', 'true')
+    expect(cell('L1C1')).toHaveAttribute('aria-selected', 'false')
+  })
+
+  // Scenario REQ-WEB-006-S03 : navigation aux flèches avec rebouclage
+  it('reboucle aux bords avec les flèches', () => {
+    show()
+    click('L1C1')
+    key('ArrowUp')
+    key('ArrowRight')
+    expect(cell('L9C2')).toHaveAttribute('aria-selected', 'true')
+  })
+
+  it('met en évidence les cases en conflit', () => {
+    const game = newGame()
+    game.placeDigit(3, 9) // deuxième 9 dans la ligne 1
+    show(game)
+    expect(cell('L1C1')).toHaveAttribute('data-conflict', 'true')
+    expect(cell('L1C4')).toHaveAttribute('data-conflict', 'true')
+    expect(cell('L1C2')).not.toHaveAttribute('data-conflict')
+  })
+})
+
+describe('REQ-WEB-006 : saisie', () => {
+  // Scenario REQ-WEB-006-S04 : mode chiffre → le chiffre est posé
+  it('pose le chiffre en mode chiffre et compte un coup', () => {
+    const game = show()
+    click('L3C3')
+    fireEvent.click(keypad('4'))
+    expect(game.board.value(20)).toBe(4)
+    expect(game.board.isGiven(20)).toBe(false)
+    expect(game.history.undoCount()).toBe(1)
+    expect(screen.getByText('1 coup')).toBeInTheDocument()
+  })
+
+  // Scenario REQ-WEB-006-S05 : mode annotation → le candidat bascule
+  it('bascule le candidat en mode annotation', () => {
+    const game = show()
+    fireEvent.click(screen.getByRole('button', { name: 'Annotation' }))
+    click('L1C2')
+    fireEvent.click(keypad('7'))
+    expect(game.board.hasCandidate(1, 7)).toBe(true)
+    expect(game.board.value(1)).toBeNull()
+    fireEvent.click(keypad('7'))
+    expect(game.board.hasCandidate(1, 7)).toBe(false)
+    expect(game.history.undoCount()).toBe(2)
+  })
+
+  // Scenario REQ-WEB-006-S06 : un énoncé ne s'écrase pas
+  it('ne modifie pas un énoncé', () => {
+    const game = show()
+    click('L1C1')
+    fireEvent.click(keypad('3'))
+    fireEvent.click(keypad('Effacer'))
+    key('Backspace')
+    expect(game.board.value(0)).toBe(9)
+    expect(game.board.isGiven(0)).toBe(true)
+    expect(game.history.undoCount()).toBe(0)
+  })
+
+  // Scenario REQ-WEB-006-S07 : un chiffre déjà posé dans une maison ne devient pas candidat
+  it('refuse un candidat que les voisines interdisent', () => {
+    const game = show()
+    fireEvent.click(screen.getByRole('button', { name: 'Annotation' }))
+    click('L1C7')
+    fireEvent.click(keypad('9'))
+    expect(game.board.hasCandidate(6, 9)).toBe(false)
+    expect(game.history.undoCount()).toBe(0)
+  })
+
+  // Scenario REQ-WEB-006-S08 : effacer une case
+  it('efface la valeur posée', () => {
+    const game = show()
+    click('L3C3')
+    fireEvent.click(keypad('4'))
+    fireEvent.click(keypad('Effacer'))
+    expect(game.board.value(20)).toBeNull()
+    expect(game.history.undoCount()).toBe(2)
+  })
+
+  // Scenario REQ-WEB-006-S09 : remplir tous les candidats en un coup annulable
+  it('remplit tous les candidats en une seule entrée d’historique', () => {
+    const game = show()
+    fireEvent.click(screen.getByRole('button', { name: 'Tous les candidats' }))
+    expect(game.history.undoCount()).toBe(1)
+    expect(game.board.candidates(2)).not.toContain(9) // 9 en L1C1
+    expect(game.board.candidates(2)).toContain(1)
+    fireEvent.click(history('Annuler'))
+    expect(game.board.candidates(2)).toEqual([])
+  })
+
+  // Scenario REQ-WEB-006-S10 : saisie au clavier
+  it('accepte chiffres, effacement et Espace au clavier', () => {
+    const game = show()
+    click('L3C3')
+    key('4')
+    expect(game.board.value(20)).toBe(4)
+    key('0')
+    expect(game.board.value(20)).toBeNull()
+    key(' ')
+    expect(screen.getByRole('button', { name: 'Annotation' })).toHaveAttribute('aria-pressed', 'true')
+    key('6')
+    expect(game.board.hasCandidate(20, 6)).toBe(true)
+    key('Delete')
+    key(' ')
+    key('7')
+    key('Backspace')
+    expect(game.board.value(20)).toBeNull()
+  })
+
+  it('ne fait rien sans case sélectionnée', () => {
+    const game = show()
+    key('5')
+    fireEvent.click(keypad('5'))
+    expect(game.history.undoCount()).toBe(0)
+  })
+})
+
+describe('REQ-WEB-006 : Annuler et Rétablir', () => {
+  // Scenario REQ-WEB-006-S11 : annuler puis rétablir
+  it('annule trois coups puis en rétablit un', () => {
+    const game = show()
+    for (const [label, digit] of [['L3C3', '4'], ['L3C4', '6'], ['L3C5', '8']] as const) {
+      click(label)
+      fireEvent.click(keypad(digit))
+    }
+    expect(game.history.undoCount()).toBe(3)
+    for (let i = 0; i < 3; i++) fireEvent.click(history('Annuler'))
+    expect([20, 21, 22].map((c) => game.board.value(c))).toEqual([null, null, null])
+    fireEvent.click(history('Rétablir'))
+    expect([20, 21, 22].map((c) => game.board.value(c))).toEqual([4, null, null])
+  })
+
+  // Scenario REQ-WEB-006-S12 : boutons désactivés
+  it('désactive Annuler et Rétablir tant qu’il n’y a rien à faire', () => {
+    show()
+    expect(history('Annuler')).toBeDisabled()
+    expect(history('Rétablir')).toBeDisabled()
+    click('L3C3')
+    key('4')
+    expect(history('Annuler')).toBeEnabled()
+    expect(history('Rétablir')).toBeDisabled()
+  })
+
+  // Scenario REQ-WEB-006-S13 : raccourcis clavier
+  it('annule avec Ctrl+Z et rétablit avec Ctrl+Y ou Ctrl+Maj+Z', () => {
+    const game = show()
+    click('L3C3')
+    key('4')
+    key('z', { ctrlKey: true })
+    expect(game.board.value(20)).toBeNull()
+    key('y', { ctrlKey: true })
+    expect(game.board.value(20)).toBe(4)
+    key('z', { ctrlKey: true })
+    key('Z', { ctrlKey: true, shiftKey: true })
+    expect(game.board.value(20)).toBe(4)
+  })
+
+  // Scenario REQ-WEB-006-S14 : un nouveau coup après une annulation vide Rétablir
+  it('désactive Rétablir après un nouveau coup', () => {
+    show()
+    click('L3C3')
+    key('4')
+    fireEvent.click(history('Annuler'))
+    expect(history('Rétablir')).toBeEnabled()
+    key('5')
+    expect(history('Rétablir')).toBeDisabled()
+  })
+})
