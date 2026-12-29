@@ -1,6 +1,6 @@
 # Indices des techniques (REQ-WEB-015, REQ-WEB-016)
 
-Techniques portées depuis Python v2.3 : Naked Pair, Hidden Pair, Naked Triple, Hidden Triple (v1.0), puis Unique Rectangle, Hidden Rectangle et BUG+1 (v1.1), X-Wing, Swordfish et Sashimi X-Wing (v1.2), puis les deux singles comme indices (v1.3), XY-Wing, XYZ-Wing et X-Chain (v1.4), puis ALS-XZ, AIC et AIC groupée (v1.7).
+Techniques portées depuis Python v2.3 : Naked Pair, Hidden Pair, Naked Triple, Hidden Triple (v1.0), puis Unique Rectangle, Hidden Rectangle et BUG+1 (v1.1), X-Wing, Swordfish et Sashimi X-Wing (v1.2), puis les deux singles comme indices (v1.3), XY-Wing, XYZ-Wing et X-Chain (v1.4), puis ALS-XZ, AIC et AIC groupée (v1.7), ALS-XY-Wing et Sue de Coq (v1.8).
 
 ## Moteur : `src/engine/techniques.ts`
 
@@ -125,3 +125,24 @@ Rétablir. Comme cela ne se défait pas, l'écran demande confirmation (`window.
   solution n'est éliminé.
 - `Grid` trace les liens entre chiffres d'une même case (à l'intérieur de la case) et les groupes (anneau par case, trait fin entre elles,
   lien depuis le milieu).
+
+## ALS-XY-Wing et Sue de Coq (REQ-WEB-028, v1.8)
+
+Deux techniques **sans équivalent Python** : pas de fixture, donc pas de parité. Leur justesse repose sur la démonstration ci-dessous, sur des
+cas construits et sur des tests qui vérifient qu'aucun chiffre de la solution n'est jamais éliminé (positions cohérentes des fixtures et
+chaque étape de la résolution de neuf grilles). Les positions « perturbées » des fixtures, où un candidat de la solution manque déjà, sont
+exclues de ce contrôle : tout raisonnement est faux sur une grille déjà fausse.
+
+- **ALS-XY-Wing** (`als.ts`, ensembles de 1 à 3 cases, pour garder le nombre de triplets raisonnable). Trois ensembles presque verrouillés
+  disjoints A, B, C ; X restreint entre A et B ; Y restreint entre B et C ; Z commun à A et C ; X, Y, Z distincts. Si Z était faux dans A et
+  dans C : A a X, donc B n'a pas X et a Y, donc C n'a pas Y ; il lui manque Y et Z, soit deux chiffres de ses N + 1 pour N cases : impossible.
+  Z est dans A ou C : il sort des cases hors des trois ensembles qui voient tous les Z de A et de C. Meilleur indice : le moins de cases, puis
+  le plus d'éliminations (mêmes règles que l'ALS-XZ).
+- **Sue de Coq** (`sue-de-coq.ts`). Croisement I (2 ou 3 cases vides) d'un bloc et d'une ligne ; D l'ensemble de ses chiffres ; A (a cases du
+  reste de la ligne) et B (b cases du reste du bloc) sont des ensembles presque verrouillés dont les candidats sont dans D, sans chiffre commun ;
+  |D| = |I| + a + b. Les cases de I, A, B (A et B ne se voient pas) ont alors des chiffres tous différents (I et A dans la ligne, I et B dans le
+  bloc, A et B sans chiffre commun) et ils couvrent D exactement. Un chiffre de A est donc dans A ou I, donc dans la ligne : il sort du reste de
+  la ligne ; un chiffre de B sort du reste du bloc ; un chiffre de D hors de A et B est dans I et sort des deux. Meilleur indice : le moins de
+  cases, puis le plus d'éliminations.
+- Rang dans la liste : Sue de Coq juste avant ALS-XZ, ALS-XY-Wing juste après (`TECHNIQUES`), donc dans les suggestions de la Touche magique.
+- Suite possible : porter ces deux techniques dans la version Python (v2.6) pour garder les deux versions alignées, avec des fixtures.

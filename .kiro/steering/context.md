@@ -71,14 +71,14 @@ vision (3 photos, 2 captures) sont lues sans erreur en 2 à 5 s dans Chrome. L'o
 par la confiance de lecture (REQ-CAM-005). Sur 29 photos prises à plat au-dessus d'un livre ouvert : 10 lues avec solution unique,
 10 presque complètes, 9 mal localisées (voir `doc/conception/photo.md`). `npm run verify:photo` le vérifie en vrai navigateur.
 Description, mesures et limites : `doc/conception/photo.md`.
-Indices de techniques (v1.0.0 à v1.7.0, REQ-WEB-015 à 027, Testé) : `src/engine/techniques.ts` (Hidden Single et Naked Single, illustrés puis posés par « Valider le coup » comme Python ; Naked Pair, Hidden Pair, Naked Triple,
-Hidden Triple, X-Wing, XY-Wing, XYZ-Wing, X-Chain, Swordfish, Sashimi X-Wing, ALS-XZ (`src/engine/als.ts`), AIC et AIC groupée (`src/engine/aic.ts`), Unique Rectangle types 1 et 2, Hidden Rectangle, BUG+1 ; un indice peut poser un chiffre, en parité exacte avec Python sur les 157 positions et les variantes à chiffre imposé), `ApplyHintCommand` /
+Indices de techniques (v1.0.0 à v1.8.0, REQ-WEB-015 à 029, Testé) : `src/engine/techniques.ts` (Hidden Single et Naked Single, illustrés puis posés par « Valider le coup » comme Python ; Naked Pair, Hidden Pair, Naked Triple,
+Hidden Triple, X-Wing, XY-Wing, XYZ-Wing, X-Chain, Swordfish, Sashimi X-Wing, ALS-XZ (`src/engine/als.ts`), AIC et AIC groupée (`src/engine/aic.ts`), ALS-XY-Wing (`als.ts`) et Sue de Coq (`sue-de-coq.ts`, propres au web, sans fixture : vérifiés par construction et par des tests de justesse), Unique Rectangle types 1 et 2, Hidden Rectangle, BUG+1 ; un indice peut poser un chiffre, en parité exacte avec Python sur les 157 positions et les variantes à chiffre imposé), `ApplyHintCommand` /
 `Game.findHint` / `Game.applyHint`, liste + « Chercher » + « Valider le coup » dans `GameScreen`, surlignage dans `Grid`
 (jaune, vert, candidats cerclés). Description : `doc/conception/techniques.md`.
 Les indices de poissons et de chaînes portent `digit` et `visualLinks` : `Grid` trace les liens (SVG, rouge plein fort, bleu pointillé
 faible) et met le chiffre en évidence (REQ-WEB-024).
 Quand la Touche magique n'a plus rien à ajouter, `findNextStep` choisit dans la liste des techniques la plus simple qui avance (REQ-WEB-025) ; il n'y a plus de boutons Naked/Hidden Single ni de bouton de suggestion.
-Pas encore portés : le pointage comme indice. Demandées mais absentes de Python : ALS-XY-Wing et Sue de Coq.
+Pas encore portés : le pointage comme indice. ALS-XY-Wing et Sue de Coq n'existent pas dans Python : les porter dans Python (v2.6) si on veut garder les deux versions alignées.
 ## Points ouverts
 
 - Type de grille à photographier : imprimée (livre, magazine) ou capture d'écran, seulement. Le manuscrit n'est pas pris en

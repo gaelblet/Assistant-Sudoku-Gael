@@ -1,4 +1,4 @@
-# Guide utilisateur — Assistant Sudoku (version web) v1.7.0
+# Guide utilisateur — Assistant Sudoku (version web) v1.8.0
 
 ## Table des matières
 
@@ -178,7 +178,7 @@ Relancée sur une grille déjà évaluée, elle annonce qu'il n'y a plus rien à
 
 **Quand elle ne trouve plus rien**, la Touche magique cherche, de la technique la plus simple à la plus complexe, celle qui permet
 d'avancer (Hidden Single, Naked Single, Naked Pair, Hidden Pair, Naked Triple, Hidden Triple, X-Wing, XY-Wing, XYZ-Wing, X-Chain,
-Swordfish, Sashimi X-Wing, Unique Rectangle, Hidden Rectangle, BUG+1, ALS-XZ, AIC, AIC groupée). Elle **choisit cette technique dans la liste** et la nomme
+Swordfish, Sashimi X-Wing, Unique Rectangle, Hidden Rectangle, BUG+1, Sue de Coq, ALS-XZ, ALS-XY-Wing, AIC, AIC groupée). Elle **choisit cette technique dans la liste** et la nomme
 dans le message (« Technique suggérée : X-Wing (choisie dans la liste : touchez Chercher). ») : il ne reste qu'à toucher
 **Chercher**, puis **Valider le coup** si l'indice vous convient. Vous pouvez aussi choisir une autre technique dans la liste. La
 suggestion ne modifie pas la grille. Si aucune technique ne convient, le message le dit et la liste garde votre choix.
@@ -198,7 +198,7 @@ Choisissez-les dans la liste des techniques (ce sont les deux premières entrée
 Après la validation, la case posée est sélectionnée ; pour enchaîner, touchez de nouveau **Chercher**. Sans aucun candidat dans la
 grille, le message vous invite à lancer la Touche magique ou à annoter.
 
-### Techniques : paires, triplets, poissons, ailes, chaînes, rectangles, BUG+1, ensembles presque verrouillés et AIC
+### Techniques : paires, triplets, poissons, ailes, chaînes, rectangles, BUG+1, Sue de Coq, ensembles presque verrouillés et AIC
 La liste des techniques (les deux singles comprises) est à côté de la Touche magique ; **Chercher** et **Valider le coup** sont juste en dessous.
 Les indices sont les mêmes que dans la version Python.
 
@@ -243,10 +243,15 @@ le message vous invite à lancer la Touche magique ou à annoter. La recherche n
 | Sashimi X-Wing | un X-Wing dont un coin manque, complété par des « ailerons » dans le bloc du coin manquant : le chiffre sort des cases de ce bloc qui voient les ailerons |
 | Unique Rectangle | quatre cases en rectangle sur deux blocs qui partagent une paire {a, b} : si trois n'ont que cette paire (type 1), a et b sortent de la quatrième ; si deux cases en ont un même chiffre en plus (type 2), ce chiffre sort des cases qui voient les deux |
 | Hidden Rectangle | rectangle sur deux blocs où des liens forts sur ses lignes et colonnes forcent l'élimination d'un chiffre dans l'un des coins |
+| Sue de Coq | au croisement d'un bloc et d'une ligne (ou colonne), 2 ou 3 cases vides portent ensemble autant de chiffres que ces cases plus celles de deux « ensembles presque verrouillés » : un dans le reste de la ligne, un dans le reste du bloc, sans chiffre commun. Les chiffres de l'ensemble de la ligne sortent du reste de la ligne, ceux de l'ensemble du bloc sortent du reste du bloc, et un chiffre du croisement qui n'est dans aucun des deux ensembles sort des deux |
 | ALS-XZ | deux « ensembles presque verrouillés » (N cases qui portent N+1 chiffres) liés par un chiffre restreint : un autre chiffre commun est dans l'un des deux, donc sort des cases qui voient tous ses emplacements dans les deux ensembles |
+| ALS-XY-Wing | trois ensembles presque verrouillés A, B et C : A et B partagent un chiffre restreint X, B et C un chiffre restreint Y, et A et C un chiffre Z différent de X et de Y. Z est dans A ou dans C, donc sort des cases qui voient tous les Z de A et de C |
 | AIC | « chaîne d'inférences alternées » sur des candidats : liens forts et faibles en alternance, du premier au dernier lien fort, avec des changements de chiffre possibles dans une case ; tout candidat qui voit les deux extrémités sort |
 | AIC groupée | une AIC dont certains nœuds sont des groupes de deux ou trois cases alignées dans un bloc (« le chiffre est dans l'une de ces cases ») |
 | BUG+1 | toutes les cases vides ont deux candidats sauf une qui en a trois : le chiffre qui évite un « BUG » est posé dans cette case |
+
+Sue de Coq et ALS-XY-Wing n'existent pas dans la version Python : ils sont propres à la version web. Leurs éliminations ont été vérifiées
+sur les grilles de test sans jamais retirer un chiffre de la solution.
 
 Unique Rectangle, Hidden Rectangle et BUG+1 **supposent que la grille a une solution unique** : c'est le cas d'une grille bien
 construite, mais l'assistant ne le vérifie pas à ce moment-là.
@@ -368,7 +373,7 @@ La version web reprend le jeu, les annotations, l'historique complet, la Touche 
 
 | Dans la version Python | Version web |
 |------------------------|-------------|
-| Indices de Pointing, ALS-XY, Sue de Coq… | Pas encore (déjà : singles, paires, triplets, poissons, ailes, X-Chain, rectangles, BUG+1, ALS-XZ, AIC, AIC groupée) |
+| Indice de Pointing | Pas encore (déjà : singles, paires, triplets, poissons, ailes, X-Chain, rectangles, BUG+1, ALS-XZ, AIC, AIC groupée ; en plus, Sue de Coq et ALS-XY-Wing) |
 | Tableau de suivi des chiffres | Pas encore |
 | Affichage des liens forts | Pas encore |
 | Lecture d'une grille par photo | **Seulement dans la version web** |

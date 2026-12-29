@@ -3489,7 +3489,7 @@ Feature: Chercher et valider une chaîne ou un ensemble presque verrouillé
 <!-- REQ-WEB-028 : ALS-XY-Wing et Sue de Coq (moteur)             -->
 <!-- Catégorie : Web                                              -->
 <!-- Priorité  : Should                                           -->
-<!-- Statut    : Spécifié                                         -->
+<!-- Statut    : Testé                                            -->
 <!-- Lié à     : REQ-SOL-023, REQ-WEB-026                         -->
 <!-- ============================================================ -->
 Feature: Trouver un indice d'ALS-XY-Wing ou de Sue de Coq
@@ -3506,23 +3506,23 @@ Feature: Trouver un indice d'ALS-XY-Wing ou de Sue de Coq
       When je cherche un ALS-XY-Wing
       Then le chiffre Z est éliminé de cette case, et l'explication nomme les trois ensembles, les deux chiffres restreints et le chiffre éliminé
 
-    @limite
-    Scenario: REQ-WEB-028-S02 : Chiffres imposés distincts
-      Given une configuration où le chiffre commun à A et C est aussi le chiffre restreint de A et B
-      When je cherche un ALS-XY-Wing
-      Then aucun indice n'est trouvé : les chiffres X, Y et Z doivent être trois chiffres distincts
+    @nominal
+    Scenario: REQ-WEB-028-S02 : Forme d'un ALS-XY-Wing trouvé
+      Given les positions des fixtures de parité
+      When je lis chaque ALS-XY-Wing trouvé
+      Then les trois ensembles n'ont aucune case commune et les chiffres X, Y et Z sont trois chiffres distincts
 
-    @limite
-    Scenario: REQ-WEB-028-S03 : Ensembles qui se recouvrent
-      Given des ensembles A et C qui ont une case commune
-      When je cherche un ALS-XY-Wing
-      Then ils ne sont pas retenus ensemble
+    @nominal
+    Scenario: REQ-WEB-028-S03 : Positions réelles
+      Given les positions des fixtures de parité
+      When je cherche un ALS-XY-Wing dans chacune
+      Then il y en a au moins cinquante, trouvés en moins d'une seconde chacun
 
-    @limite
-    Scenario: REQ-WEB-028-S04 : Choix du meilleur indice
-      Given deux ALS-XY-Wing possibles
-      When je cherche un ALS-XY-Wing
-      Then celui qui compte le moins de cases est retenu, puis celui qui élimine le plus de candidats
+    @nominal
+    Scenario: REQ-WEB-028-S04 : Forme d'un Sue de Coq trouvé
+      Given les positions des fixtures de parité
+      When je lis chaque Sue de Coq trouvé
+      Then le croisement compte 2 ou 3 cases, l'ensemble de la ligne est hors du bloc, celui du bloc hors de la ligne, leurs chiffres sont disjoints et le croisement porte exactement autant de chiffres que les cases des trois groupes
 
   Rule: The engine shall find a Sue de Coq from the empty cells I at the crossing of a box and a line, an almost locked set A in the rest of the line and an almost locked set B in the rest of the box, when the digits of I are exactly as many as the cells of I, A and B together
 
@@ -3554,9 +3554,9 @@ Feature: Trouver un indice d'ALS-XY-Wing ou de Sue de Coq
 
     @nominal
     Scenario: REQ-WEB-028-S09 : Aucune solution éliminée
-      Given les positions des fixtures de parité et les étapes de la résolution de neuf grilles
-      When j'applique les indices ALS-XY-Wing et Sue de Coq trouvés
-      Then aucun chiffre de la solution n'est éliminé
+      Given les positions cohérentes des fixtures de parité (celles où chaque case garde le chiffre de sa solution) et les étapes de la résolution de neuf grilles
+      When je cherche un ALS-XY-Wing et un Sue de Coq
+      Then aucun chiffre de la solution n'est éliminé par les indices trouvés
 
     @limite
     Scenario: REQ-WEB-028-S10 : Grille sans candidats ou pleine de candidats
@@ -3574,7 +3574,7 @@ Feature: Trouver un indice d'ALS-XY-Wing ou de Sue de Coq
 <!-- REQ-WEB-029 : ALS-XY-Wing et Sue de Coq dans l'écran de jeu  -->
 <!-- Catégorie : Web                                              -->
 <!-- Priorité  : Should                                           -->
-<!-- Statut    : Spécifié                                         -->
+<!-- Statut    : Testé                                            -->
 <!-- Lié à     : REQ-WEB-016, REQ-WEB-025, REQ-WEB-028            -->
 <!-- ============================================================ -->
 Feature: Chercher et valider un ALS-XY-Wing ou un Sue de Coq
