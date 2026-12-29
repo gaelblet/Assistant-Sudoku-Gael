@@ -1,7 +1,7 @@
 {
   "name": "assistant-sudoku-gael",
   "private": true,
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Assistant de résolution de Sudoku : version web (PWA) portée depuis la version Python v2.3",
   "type": "module",
   "engines": {

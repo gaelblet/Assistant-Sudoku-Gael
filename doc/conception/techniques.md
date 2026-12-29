@@ -1,6 +1,6 @@
 # Indices des techniques (REQ-WEB-015, REQ-WEB-016)
 
-Techniques portées depuis Python v2.3 : Naked Pair, Hidden Pair, Naked Triple, Hidden Triple (v1.0), puis Unique Rectangle, Hidden Rectangle et BUG+1 (v1.1).
+Techniques portées depuis Python v2.3 : Naked Pair, Hidden Pair, Naked Triple, Hidden Triple (v1.0), puis Unique Rectangle, Hidden Rectangle et BUG+1 (v1.1), X-Wing, Swordfish et Sashimi X-Wing (v1.2).
 
 ## Moteur : `src/engine/techniques.ts`
 
@@ -39,3 +39,19 @@ invite à lancer la Touche magique ou à annoter.
   retirer, avec nettoyage des voisines comme `apply_hint` de Python, et l'écran sélectionne la case posée.
 - Ces trois techniques supposent une solution unique, comme en Python ; ni l'une ni l'autre version ne le vérifie à la recherche.
 - Parité : positions de la fixture (14, 8 et 4 indices) et variantes à chiffre imposé retrouvées exactement.
+
+## Poissons (REQ-WEB-019)
+
+`findFish` couvre X-Wing (taille 2) et Swordfish (taille 3) comme `_FishStrategy` de Python : pour chaque chiffre, d'abord les lignes de
+base, puis les colonnes ; les lignes qui portent le chiffre en 2 à `size` places, combinées par `size` ; l'union des traverses doit valoir
+`size`. `fishGeometry` donne `cell(ligne, traverse)` dans les deux orientations. Sashimi X-Wing garde sa propre recherche (ailerons dans
+le bloc du coin manquant). Parité : positions de la fixture et variantes à chiffre imposé retrouvées exactement.
+
+## Suggestion de la Touche magique (REQ-WEB-020)
+
+Ajout propre à la version web. Quand la Touche magique ne change rien, `findNextStep` parcourt dans l'ordre du moteur Python (Hidden
+Single, Naked Single, puis `TECHNIQUES` du plus simple au plus complexe) et retourne la première étape qui trouve un indice. L'écran
+nomme l'étape et propose un bouton : « Chercher <technique> » (choisit la technique et affiche l'indice) ou « Lancer <single> » (pose
+les singles en boucle). La grille n'est jamais modifiée par la recherche. La suggestion est un état d'écran, effacé au geste suivant.
+Le pointage n'y figure pas : la Touche magique l'applique déjà. Les techniques pas encore portées (XY-Wing, X-Chain, AIC…) ne sont pas
+suggérées ; quand elles le seront, elles s'insèrent dans `TECHNIQUES` à leur rang de complexité.

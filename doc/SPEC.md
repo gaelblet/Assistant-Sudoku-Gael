@@ -2913,7 +2913,7 @@ Feature: Chercher et valider un rectangle ou un BUG+1
 <!-- REQ-WEB-019 : X-Wing, Swordfish, Sashimi X-Wing (moteur)     -->
 <!-- Catégorie : Web                                              -->
 <!-- Priorité  : Must                                             -->
-<!-- Statut    : Spécifié                                         -->
+<!-- Statut    : Testé                                            -->
 <!-- Lié à     : REQ-SOL-010, REQ-SOL-018, REQ-SOL-020, REQ-WEB-015 -->
 <!-- ============================================================ -->
 Feature: Trouver un indice de poisson
@@ -2974,7 +2974,7 @@ Feature: Trouver un indice de poisson
 <!-- REQ-WEB-020 : Suggestion de la Touche magique et poissons à l'écran -->
 <!-- Catégorie : Web                                              -->
 <!-- Priorité  : Must                                             -->
-<!-- Statut    : Spécifié                                         -->
+<!-- Statut    : Testé                                            -->
 <!-- Lié à     : REQ-WEB-008, REQ-WEB-016, REQ-WEB-019            -->
 <!-- ============================================================ -->
 Feature: Quand la Touche magique ne trouve plus rien, suggérer la technique qui permet d'avancer

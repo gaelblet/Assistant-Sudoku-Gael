@@ -71,11 +71,12 @@ vision (3 photos, 2 captures) sont lues sans erreur en 2 à 5 s dans Chrome. L'o
 par la confiance de lecture (REQ-CAM-005). Sur 29 photos prises à plat au-dessus d'un livre ouvert : 10 lues avec solution unique,
 10 presque complètes, 9 mal localisées (voir `doc/conception/photo.md`). `npm run verify:photo` le vérifie en vrai navigateur.
 Description, mesures et limites : `doc/conception/photo.md`.
-Indices de techniques (v1.0.0 puis v1.1.0, REQ-WEB-015 à 018, Testé) : `src/engine/techniques.ts` (Naked Pair, Hidden Pair, Naked Triple,
-Hidden Triple, Unique Rectangle types 1 et 2, Hidden Rectangle, BUG+1 ; un indice peut poser un chiffre, en parité exacte avec Python sur les 157 positions et les variantes à chiffre imposé), `ApplyHintCommand` /
+Indices de techniques (v1.0.0 à v1.2.0, REQ-WEB-015 à 020, Testé) : `src/engine/techniques.ts` (Naked Pair, Hidden Pair, Naked Triple,
+Hidden Triple, X-Wing, Swordfish, Sashimi X-Wing, Unique Rectangle types 1 et 2, Hidden Rectangle, BUG+1 ; un indice peut poser un chiffre, en parité exacte avec Python sur les 157 positions et les variantes à chiffre imposé), `ApplyHintCommand` /
 `Game.findHint` / `Game.applyHint`, liste + « Chercher » + « Valider le coup » dans `GameScreen`, surlignage dans `Grid`
 (jaune, vert, candidats cerclés). Description : `doc/conception/techniques.md`.
-Pas encore portés : les autres techniques (pointing comme indice, X-Wing, XY-Wing, XYZ-Wing, X-Chain, Swordfish, Sashimi,
+Quand la Touche magique n'a plus rien à ajouter, `findNextStep` suggère la technique la plus simple qui avance (bouton Chercher/Lancer).
+Pas encore portés : les autres techniques (pointing comme indice, XY-Wing, XYZ-Wing, X-Chain,
 AIC, puis v2.4 et v2.5 de Python), comparées aux fixtures `positions.json`.
 ## Points ouverts
 
