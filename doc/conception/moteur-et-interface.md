@@ -71,6 +71,33 @@ Trois écrans (`App.tsx`) : accueil, saisie d'une grille, partie.
 - Écrans tactiles : cases carrées de `min(10,4 vw, 4,2 rem)`, boutons d'au moins 2,75 rem, pavé de saisie sous la
   grille. À partir de 820 px de large, grille et commandes se placent côte à côte.
 
+## Barre d'outils et menu (REQ-WEB-010)
+L'écran de jeu était chargé : Annuler, Rétablir, deux boutons de mode, trois aides, trois actions de fichier et un compteur
+de coups. Ce qui reste visible en permanence :
+- **Annuler** et **Rétablir** en deux boutons fléchés (↶ ↷) de 2,75 rem, avec le nombre de coups en pastille. Les noms
+  accessibles restent « Annuler » et « Rétablir » (le texte visible est caché aux lecteurs d'écran), un `title` donne le
+  raccourci.
+- **Mode : Chiffre / Annotation** : un seul bouton à bascule, comme dans la version Python, qui affiche le mode courant. Le
+  mode annotation passe en jaune. Espace bascule aussi.
+- Un bouton **☰** ouvre un menu (Enregistrer, Ouvrir, Nouvelle grille). Fermé au départ, il se ferme après un choix, avec
+  Échap ou par un appui ailleurs. Le sélecteur de fichier caché reste dans le DOM, hors du menu, pour que « Ouvrir »
+  fonctionne même après la fermeture du menu.
+La barre est sous la grille (près du pouce) et non au-dessus comme en Python.
+
+## Validation par l'oracle (REQ-WEB-011)
+`src/session/validation.ts` porte le contrôle des erreurs de Python :
+- `wrongCells` : les chiffres posés par le joueur (jamais les énoncés ni les candidats) qui diffèrent de la solution.
+- `findFirstError` : l'historique, dans l'ordre des coups, est relu avec le même `diffEntry` que l'annotation `error` des
+  fichiers (exporté de `storage.ts`). Un chiffre faux encore en place est sélectionné ; un candidat solution retiré donne un
+  message sans sélection ; à défaut, la première case fausse par ordre de grille ; sinon « Aucune erreur détectée ».
+  Les messages sont ceux de Python.
+- L'oracle vient de `Game.oracle`, calculé sur l'énoncé seul. Inactif (grille sans solution unique), les deux boutons sont
+  grisés et le mode vaut « OFF ».
+Le mode (DIFFÉRÉ au départ, ou IMMÉDIAT) est un état de l'écran de jeu, comme en Python : il n'est pas enregistré dans la
+partie. En IMMÉDIAT, la grille reçoit l'ensemble des cases fausses (`data-wrong`, classe `wrong`, « , erreur » dans le nom
+accessible). Les conflits (deux mêmes chiffres dans une maison) gardent leur teinte rouge clair, indépendante du mode.
+La recherche n'écrit ni dans la grille ni dans l'historique.
+
 ## Reprise automatique
 Texte compact (sans indentation ni annotation d'erreurs) sous la clé `assistant-sudoku:partie` du stockage local.
 Chaque entrée d'historique porte deux instantanés de 81 cases, soit une dizaine de Ko : une partie de plusieurs

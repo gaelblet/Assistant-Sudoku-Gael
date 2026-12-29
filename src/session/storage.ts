@@ -100,7 +100,7 @@ function firstPythonOrder(mask: number, tableOfEight: boolean): number {
   return [...digits].sort((a, b) => slot(a) - slot(b) || a - b)[0]!
 }
 
-interface Diff {
+export interface Diff {
   kind: 'placement' | 'elimination'
   cell: number
   played: number
@@ -110,7 +110,7 @@ interface Diff {
  * Action principale d'une entrée d'historique, en comparant avant et après : la première pose d'un chiffre, sinon la
  * première exclusion apparue dans une case vide. Les effacements et les réinitialisations n'ont pas d'action.
  */
-function diffEntry(entry: HistoryEntry): Diff | null {
+export function diffEntry(entry: HistoryEntry): Diff | null {
   let placement: Diff | null = null
   let elimination: Diff | null = null
   for (let cell = 0; cell < CELLS; cell++) {

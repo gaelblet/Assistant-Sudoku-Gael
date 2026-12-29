@@ -47,6 +47,7 @@ describe('REQ-WEB-007 : fichier de partie', () => {
     vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
       clicked.push(this)
     })
+    fireEvent.click(screen.getByRole('button', { name: 'Menu' }))
     fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }))
 
     expect(clicked).toHaveLength(1)
@@ -156,6 +157,7 @@ describe('REQ-WEB-006 : parcours complet', () => {
   it('revient à l’accueil avec « Nouvelle grille » et propose de reprendre la partie', () => {
     writeAutosave(game())
     render(<App />)
+    fireEvent.click(screen.getByRole('button', { name: 'Menu' }))
     fireEvent.click(screen.getByRole('button', { name: 'Nouvelle grille' }))
     fireEvent.click(screen.getByRole('button', { name: 'Reprendre la partie en cours' }))
     expect(screen.getByRole('grid')).toBeInTheDocument()

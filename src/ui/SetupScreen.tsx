@@ -115,7 +115,7 @@ export function SetupScreen({ initial, uncertain, header, rotatable, onStart, on
         <p className="status" role="status">
           {message ?? conflictMessage ?? status}
         </p>
-        <Keypad mode="digit" onDigit={enter} onErase={erase} />
+        <Keypad onDigit={enter} onErase={erase} />
         <div className="files">
           <button type="button" onClick={start}>
             Commencer la partie

@@ -141,7 +141,6 @@ button.primary {
 }
 .history,
 .files,
-.modes,
 .solving {
   display: flex;
   flex-wrap: wrap;
@@ -149,16 +148,9 @@ button.primary {
   gap: 0.5rem;
 }
 .history button,
-.modes button,
 .files button,
 .solving button {
   flex: 1;
-}
-.counts {
-  flex: 1;
-  text-align: right;
-  font-size: 0.85rem;
-  color: #4b5563;
 }
 .keypad {
   display: flex;
@@ -240,4 +232,88 @@ button.magic {
 }
 .solving {
   align-items: stretch;
+}
+
+/* Barre d'outils compacte : Annuler/Rétablir en flèches, mode, menu */
+.toolbar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.toolbar .history {
+  flex: 0 0 auto;
+  gap: 0.35rem;
+}
+button.icon {
+  position: relative;
+  min-width: 2.75rem;
+  padding: 0.3rem 0.5rem;
+  font-size: 1.35rem;
+  line-height: 1;
+}
+.history button.icon {
+  flex: none;
+}
+.badge {
+  position: absolute;
+  top: 0.1rem;
+  right: 0.25rem;
+  font-size: 0.65rem;
+  font-weight: 600;
+  color: #475569;
+}
+.toggle {
+  flex: 1;
+  font-weight: 600;
+}
+.toggle.mode.digit {
+  background: #fff;
+}
+.toggle.mode.note {
+  border-color: #b45309;
+  background: #fef3c7;
+  color: #78350f;
+}
+.validation {
+  display: flex;
+  gap: 0.5rem;
+}
+.validation > button {
+  flex: 1;
+}
+.toggle.validation-mode.deferred {
+  border-color: #a16207;
+  background: #fef9c3;
+  color: #854d0e;
+}
+.toggle.validation-mode.immediate {
+  border-color: #b91c1c;
+  background: #fee2e2;
+  color: #991b1b;
+}
+.menu-wrap {
+  position: relative;
+}
+.menu-pop {
+  position: absolute;
+  top: calc(100% + 0.3rem);
+  right: 0;
+  z-index: 5;
+  display: flex;
+  min-width: 12rem;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.5rem;
+  border: 1px solid #94a3b8;
+  border-radius: 0.5rem;
+  background: #fff;
+  box-shadow: 0 4px 14px rgb(15 23 42 / 0.2);
+}
+.cell.wrong {
+  background: #fee2e2;
+}
+.cell.wrong .value {
+  color: #991b1b;
+  font-weight: 700;
 }

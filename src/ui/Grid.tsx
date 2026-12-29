@@ -7,13 +7,15 @@ export interface GridProps {
   onSelect: (cell: number) => void
   /** Cases en conflit (même chiffre posé deux fois dans une maison). */
   conflicts?: ReadonlySet<number>
+  /** Chiffres posés faux d'après la solution de référence, signalés en mode de validation immédiate. */
+  wrong?: ReadonlySet<number>
   /** Cases dont la reconnaissance est incertaine (écran de vérification d'une photo). */
   uncertain?: ReadonlySet<number>
 }
 
-function describe(board: SudokuBoard, cell: number): string {
+function describe(board: SudokuBoard, cell: number, isWrong: boolean): string {
   const value = board.value(cell)
-  if (value !== null) return `${cellLabel(cell)}, ${value}${board.isGiven(cell) ? ', énoncé' : ''}`
+  if (value !== null) return `${cellLabel(cell)}, ${value}${board.isGiven(cell) ? ', énoncé' : ''}${isWrong ? ', erreur' : ''}`
   const candidates = board.candidates(cell)
   return candidates.length === 0
     ? `${cellLabel(cell)}, vide`
@@ -21,7 +23,7 @@ function describe(board: SudokuBoard, cell: number): string {
 }
 
 /** Grille 9×9 : valeurs, énoncés et candidats en 3×3 dans chaque case vide. */
-export function Grid({ board, selected, onSelect, conflicts, uncertain }: GridProps) {
+export function Grid({ board, selected, onSelect, conflicts, wrong, uncertain }: GridProps) {
   const selectedValue = selected === null ? null : board.value(selected)
   return (
     <div className="grid" role="grid" aria-label="Grille de Sudoku">
@@ -41,6 +43,7 @@ export function Grid({ board, selected, onSelect, conflicts, uncertain }: GridPr
             }
             if (selectedValue !== null && value === selectedValue && cell !== selected) classes.push('same')
             if (conflicts?.has(cell)) classes.push('conflict')
+            if (wrong?.has(cell)) classes.push('wrong')
             if (uncertain?.has(cell)) classes.push('uncertain')
             if (col % 3 === 2 && col !== 8) classes.push('box-right')
             if (row % 3 === 2 && row !== 8) classes.push('box-bottom')
@@ -51,9 +54,10 @@ export function Grid({ board, selected, onSelect, conflicts, uncertain }: GridPr
                 key={cell}
                 className={classes.join(' ')}
                 aria-selected={cell === selected}
-                aria-label={describe(board, cell)}
+                aria-label={describe(board, cell, wrong?.has(cell) ?? false)}
                 data-cell={cell}
                 data-conflict={conflicts?.has(cell) ? 'true' : undefined}
+                data-wrong={wrong?.has(cell) ? 'true' : undefined}
                 data-uncertain={uncertain?.has(cell) ? 'true' : undefined}
                 onClick={() => onSelect(cell)}
               >

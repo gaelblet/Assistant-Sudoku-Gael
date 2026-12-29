@@ -3,6 +3,7 @@ import { conflictingCells, findConflicts } from '../engine/conflicts'
 import { cellLabel } from '../engine/topology'
 import { writeAutosave } from '../session/autosave'
 import type { Game } from '../session/game'
+import type { ValidationMode } from '../session/validation'
 import { Grid } from './Grid'
 import { downloadText, timestampedName } from './download'
 import { keyAction, moveSelection } from './keys'
@@ -14,14 +15,18 @@ export interface GameScreenProps {
   onOpenText: (text: string) => void
 }
 
-/** Écran de jeu : grille, saisie, annotations, Annuler/Rétablir, export et import. */
+/** Écran de jeu : grille, saisie, annotations, Annuler/Rétablir, aides, validation, export et import. */
 export function GameScreen({ game, onNewGrid, onOpenText }: GameScreenProps) {
   const [, refresh] = useReducer((n: number) => n + 1, 0)
   const [selected, setSelected] = useState<number | null>(null)
   const [mode, setMode] = useState<Mode>('digit')
+  // Comme en Python : validation différée au départ, désactivée si la grille n'a pas une solution unique.
+  const [validation, setValidation] = useState<ValidationMode>(game.oracle.isActive() ? 'deferred' : 'off')
+  const [menuOpen, setMenuOpen] = useState(false)
   const [warning, setWarning] = useState<string | null>(null)
   const [summary, setSummary] = useState<string | null>(null)
   const fileInput = useRef<HTMLInputElement>(null)
+  const menu = useRef<HTMLDivElement>(null)
 
   /** Après tout coup : réaffiche et enregistre la partie dans le navigateur. */
   const changed = () => {
@@ -32,7 +37,7 @@ export function GameScreen({ game, onNewGrid, onOpenText }: GameScreenProps) {
     refresh()
   }
 
-  /** Message de la dernière touche magique ; il disparaît au coup suivant. */
+  /** Efface le dernier message : il ne vaut que jusqu'à l'action suivante. */
   const quiet = () => setSummary(null)
 
   const magic = () => {
@@ -65,6 +70,15 @@ export function GameScreen({ game, onNewGrid, onOpenText }: GameScreenProps) {
     changed()
   }
 
+  const toggleValidation = () => setValidation((v) => (v === 'immediate' ? 'deferred' : v === 'deferred' ? 'immediate' : v))
+
+  /** « Où est mon erreur ? » : sélectionne la première erreur sans toucher à la grille ni à l'historique. */
+  const whereIsMyError = () => {
+    const report = game.findFirstError()
+    if (report.cell !== null) setSelected(report.cell)
+    setSummary(report.message)
+  }
+
   const enter = (digit: number) => {
     quiet()
     if (selected === null) return
@@ -72,17 +86,20 @@ export function GameScreen({ game, onNewGrid, onOpenText }: GameScreenProps) {
     else game.toggleCandidate(selected, digit)
     changed()
   }
+
   const erase = () => {
     quiet()
     if (selected === null) return
     game.erase(selected)
     changed()
   }
+
   const undo = () => {
     quiet()
     game.undo()
     changed()
   }
+
   const redo = () => {
     quiet()
     game.redo()
@@ -91,6 +108,10 @@ export function GameScreen({ game, onNewGrid, onOpenText }: GameScreenProps) {
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && menuOpen) {
+        setMenuOpen(false)
+        return
+      }
       const action = keyAction(event)
       if (action === null) return
       event.preventDefault()
@@ -119,26 +140,137 @@ export function GameScreen({ game, onNewGrid, onOpenText }: GameScreenProps) {
     return () => window.removeEventListener('keydown', onKeyDown)
   })
 
+  // Un appui en dehors du menu le referme.
+  useEffect(() => {
+    if (!menuOpen) return
+    const onPointerDown = (event: PointerEvent) => {
+      if (!menu.current?.contains(event.target as Node)) setMenuOpen(false)
+    }
+    window.addEventListener('pointerdown', onPointerDown)
+    return () => window.removeEventListener('pointerdown', onPointerDown)
+  }, [menuOpen])
+
   const conflicts = conflictingCells(findConflicts(game.board))
+  const wrong = validation === 'immediate' ? game.wrongCells() : undefined
+  const undoCount = game.history.undoCount()
+  const redoCount = game.history.redoCount()
+  const validationLabel = { off: 'OFF', deferred: 'DIFFÉRÉ', immediate: 'IMMÉDIAT' }[validation]
 
   return (
     <main className="screen play">
       <div className="board-area">
-        <Grid board={game.board} selected={selected} onSelect={setSelected} conflicts={conflicts} />
+        <Grid board={game.board} selected={selected} onSelect={setSelected} conflicts={conflicts} wrong={wrong} />
       </div>
       <div className="controls">
-        <div className="history" role="group" aria-label="Historique">
-          <button type="button" onClick={undo} disabled={!game.history.canUndo}>
-            Annuler
+        <div className="toolbar">
+          <div className="history" role="group" aria-label="Historique">
+            <button
+              type="button"
+              className="icon"
+              aria-label="Annuler"
+              title="Annuler (Ctrl+Z)"
+              onClick={undo}
+              disabled={!game.history.canUndo}
+            >
+              <span aria-hidden="true">↶</span>
+              <span className="badge" aria-hidden="true">
+                {undoCount}
+              </span>
+            </button>
+            <button
+              type="button"
+              className="icon"
+              aria-label="Rétablir"
+              title="Rétablir (Ctrl+Y)"
+              onClick={redo}
+              disabled={!game.history.canRedo}
+            >
+              <span aria-hidden="true">↷</span>
+              <span className="badge" aria-hidden="true">
+                {redoCount}
+              </span>
+            </button>
+          </div>
+          <button
+            type="button"
+            className={`toggle mode ${mode}`}
+            title="Changer de mode (Espace)"
+            onClick={() => setMode((m) => (m === 'digit' ? 'note' : 'digit'))}
+          >
+            Mode : {mode === 'digit' ? 'Chiffre' : 'Annotation'}
           </button>
-          <button type="button" onClick={redo} disabled={!game.history.canRedo}>
-            Rétablir
-          </button>
-          <span className="counts" aria-live="polite">
-            {game.history.undoCount()} coup{game.history.undoCount() > 1 ? 's' : ''}
-          </span>
+          <div className="menu-wrap" ref={menu}>
+            <button
+              type="button"
+              className="icon"
+              aria-label="Menu"
+              aria-haspopup="true"
+              aria-expanded={menuOpen}
+              aria-controls="game-menu"
+              onClick={() => setMenuOpen((open) => !open)}
+            >
+              <span aria-hidden="true">☰</span>
+            </button>
+            {menuOpen && (
+              <div id="game-menu" className="menu-pop" role="group" aria-label="Fichiers et parties">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMenuOpen(false)
+                    downloadText(timestampedName(), game.exportText())
+                  }}
+                >
+                  Enregistrer
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMenuOpen(false)
+                    fileInput.current?.click()
+                  }}
+                >
+                  Ouvrir
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMenuOpen(false)
+                    onNewGrid()
+                  }}
+                >
+                  Nouvelle grille
+                </button>
+              </div>
+            )}
+          </div>
+          <input
+            ref={fileInput}
+            type="file"
+            accept=".json,application/json"
+            hidden
+            aria-label="Fichier de partie"
+            onChange={async (event) => {
+              const file = event.target.files?.[0]
+              event.target.value = ''
+              if (file) onOpenText(await file.text())
+            }}
+          />
         </div>
-        <Keypad mode={mode} onMode={setMode} onDigit={enter} onErase={erase} />
+        <div className="validation" role="group" aria-label="Validation">
+          <button
+            type="button"
+            className={`toggle validation-mode ${validation}`}
+            disabled={validation === 'off'}
+            title="Valider en direct ou à la demande"
+            onClick={toggleValidation}
+          >
+            Validation : {validationLabel}
+          </button>
+          <button type="button" disabled={validation === 'off'} onClick={whereIsMyError}>
+            Où est mon erreur ?
+          </button>
+        </div>
+        <Keypad onDigit={enter} onErase={erase} />
         <div className="solving" role="group" aria-label="Aides à la résolution">
           <button type="button" className="magic" onClick={magic}>
             <span aria-hidden="true">✨ </span>Touche magique
@@ -155,29 +287,6 @@ export function GameScreen({ game, onNewGrid, onOpenText }: GameScreenProps) {
             {summary}
           </p>
         )}
-        <div className="files" role="group" aria-label="Fichiers">
-          <button type="button" onClick={() => downloadText(timestampedName(), game.exportText())}>
-            Enregistrer
-          </button>
-          <button type="button" onClick={() => fileInput.current?.click()}>
-            Ouvrir
-          </button>
-          <button type="button" onClick={onNewGrid}>
-            Nouvelle grille
-          </button>
-          <input
-            ref={fileInput}
-            type="file"
-            accept=".json,application/json"
-            hidden
-            aria-label="Fichier de partie"
-            onChange={async (event) => {
-              const file = event.target.files?.[0]
-              event.target.value = ''
-              if (file) onOpenText(await file.text())
-            }}
-          />
-        </div>
         {warning !== null && (
           <p className="warning" role="alert">
             {warning}

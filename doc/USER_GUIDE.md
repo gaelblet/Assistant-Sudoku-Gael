@@ -1,4 +1,4 @@
-# Guide utilisateur — Assistant Sudoku (version web) v0.6
+# Guide utilisateur — Assistant Sudoku (version web) v0.7
 
 ## Table des matières
 
@@ -6,10 +6,11 @@
 2. [Charger une grille](#2-charger-une-grille)
 3. [Jouer et annoter](#3-jouer-et-annoter)
 4. [Les aides : Touche magique, Naked Single, Hidden Single](#4-les-aides--touche-magique-naked-single-hidden-single)
-5. [Garder ses parties](#5-garder-ses-parties)
-6. [Raccourcis clavier](#6-raccourcis-clavier)
-7. [Ce que la version web ne fait pas encore](#7-ce-que-la-version-web-ne-fait-pas-encore)
-8. [En cas de problème](#8-en-cas-de-problème)
+5. [Vérifier ses erreurs](#5-vérifier-ses-erreurs)
+6. [Garder ses parties](#6-garder-ses-parties)
+7. [Raccourcis clavier](#7-raccourcis-clavier)
+8. [Ce que la version web ne fait pas encore](#8-ce-que-la-version-web-ne-fait-pas-encore)
+9. [En cas de problème](#9-en-cas-de-problème)
 
 ---
 
@@ -38,7 +39,7 @@ après une mise à jour, fermez complètement l'application et rouvrez-la **deux
 ### Confidentialité
 
 Rien ne quitte votre appareil. Une photo est analysée dans le navigateur et n'est envoyée nulle part. Les parties sont
-enregistrées dans le stockage du navigateur (voir [section 5](#5-garder-ses-parties)).
+enregistrées dans le stockage du navigateur (voir [section 6](#6-garder-ses-parties)).
 
 ---
 
@@ -52,7 +53,7 @@ L'écran d'accueil propose plusieurs façons de commencer, plus la reprise d'une
 | **Photographier une grille** | Ouvre l'appareil photo (sur ordinateur : un sélecteur de fichiers) |
 | **Choisir une image** | Ouvre la galerie ou les fichiers : photo déjà prise, capture d'écran |
 | **Saisir une grille** | Saisie à la main |
-| **Ouvrir une sauvegarde** | Charge un fichier `.json` (voir [section 5](#5-garder-ses-parties)) |
+| **Ouvrir une sauvegarde** | Charge un fichier `.json` (voir [section 6](#6-garder-ses-parties)) |
 
 ### Photographier une grille
 
@@ -106,7 +107,8 @@ en **rouge**.
 
 ### Deux modes de saisie
 
-Les boutons **Chiffre** et **Annotation** au-dessus du pavé choisissent l'effet d'un chiffre touché :
+Un **seul bouton** sous la grille, « **Mode : Chiffre** » ou « **Mode : Annotation** », indique le mode courant. Touchez-le
+(ou appuyez sur **Espace**) pour changer. En mode annotation, le bouton passe en jaune.
 
 | Mode | Effet d'un chiffre 1 à 9 |
 |------|--------------------------|
@@ -122,7 +124,10 @@ Les boutons **Chiffre** et **Annotation** au-dessus du pavé choisissent l'effet
 
 ### Annuler et rétablir
 
-- **Annuler** défait le dernier coup, **Rétablir** le refait. Le nombre de coups joués s'affiche à droite.
+Deux petits boutons fléchés, à gauche de la barre d'outils :
+
+- **↶ Annuler** défait le dernier coup, **↷ Rétablir** le refait. Le petit nombre en haut à droite de chaque bouton est le
+  nombre de coups que l'on peut annuler, ou rétablir.
 - L'historique est **complet** : depuis le début de la partie, sans limite.
 - Un coup joué après une annulation vide la pile Rétablir.
 - Chaque bouton est grisé quand il n'y a rien à annuler ou à rétablir.
@@ -161,12 +166,47 @@ les candidats présents. Il n'ajoute aucun candidat : annotez d'abord (à la mai
 
 ---
 
-## 5. Garder ses parties
+## 5. Vérifier ses erreurs
+
+Dès que la grille a **une seule solution**, l'assistant la calcule sans l'afficher et s'en sert pour contrôler les chiffres
+que vous posez. C'est le cas pour une grille bien lue ou bien saisie, et pour une partie ouverte depuis un fichier. Si la
+grille n'a aucune solution ou plusieurs, les deux boutons ci-dessous sont grisés (« Validation : OFF »).
+
+### Validation : DIFFÉRÉ / IMMÉDIAT
+
+Le bouton « **Validation : …** » alterne entre deux modes, à tout moment. Il démarre en **DIFFÉRÉ**.
+
+| Mode | Comportement |
+|------|--------------|
+| **DIFFÉRÉ** | Rien n'est signalé. Vous demandez où est l'erreur quand vous êtes bloqué |
+| **IMMÉDIAT** | Chaque chiffre faux s'affiche en rouge foncé sur fond rose dès qu'il est posé |
+
+En passant en **IMMÉDIAT**, les erreurs déjà présentes sont signalées tout de suite. Corriger ou effacer la case fait
+disparaître le rouge. Seuls les chiffres que **vous** avez posés sont contrôlés : l'énoncé et les candidats ne sont jamais
+coloriés. Les lecteurs d'écran annoncent « erreur » pour une case signalée.
+
+> Ne confondez pas avec le fond rouge clair des **conflits** (deux mêmes chiffres dans une ligne, une colonne ou un bloc) :
+> les conflits sont toujours signalés, quel que soit le mode, même si aucun des deux chiffres n'est faux.
+
+### Où est mon erreur ?
+
+Disponible dans les deux modes. Le bouton sélectionne la **première erreur** et indique le chiffre posé et le chiffre
+attendu, par exemple « Première erreur : 5 en L1C1 (attendu : 9). » Il cherche d'abord dans l'historique, dans l'ordre des
+coups, puis dans le reste de la grille.
+
+- Si un candidat que vous avez retiré est en réalité la solution de sa case, un message l'indique, sans sélectionner de case.
+- Si rien n'est faux : « Aucune erreur détectée dans la partie en cours. »
+
+> Le bouton ne modifie ni la grille ni l'historique. Corrigez l'erreur vous-même, ou utilisez **↶ Annuler**.
+
+---
+
+## 6. Garder ses parties
 
 ### Reprise automatique
 
 Après chaque coup, la partie est enregistrée dans le navigateur, avec son historique. En rouvrant l'application, vous
-retrouvez la partie en cours. **Nouvelle grille** ramène à l'accueil sans effacer cette partie : **Reprendre la partie
+retrouvez la partie en cours. **Nouvelle grille** (dans le menu ☰) ramène à l'accueil sans effacer cette partie : **Reprendre la partie
 en cours** la rouvre. Elle est remplacée quand vous commencez une autre partie.
 
 Limites :
@@ -176,14 +216,19 @@ Limites :
 - L'historique complet pèse une dizaine de Ko par coup ; une partie de plusieurs centaines de coups peut atteindre la
   limite du navigateur (environ 5 Mo). Un avertissement apparaît alors, la partie continue de se jouer normalement.
 
+### Le menu ☰
+
+Les actions rares sont rangées dans un menu qui se déplie : **Enregistrer**, **Ouvrir** et **Nouvelle grille**. Il se referme
+après un choix, avec **Échap**, ou en touchant ailleurs.
+
 ### Enregistrer dans un fichier
 
-**Enregistrer** télécharge un fichier `sudoku-AAAA-MM-JJ-HHMM.json` qui contient la grille, les candidats, les exclusions
+Ouvrez le menu **☰** (en haut à droite des commandes), puis touchez **Enregistrer** : l'application télécharge un fichier `sudoku-AAAA-MM-JJ-HHMM.json` qui contient la grille, les candidats, les exclusions
 et **tout l'historique** (Annuler et Rétablir). Sur téléphone, le fichier arrive dans le dossier des téléchargements.
 
 ### Ouvrir un fichier
 
-**Ouvrir** (en jeu) ou **Ouvrir une sauvegarde** (à l'accueil) charge un fichier `.json` : la partie est restaurée à l'état
+**Ouvrir** (dans le menu ☰ en jeu) ou **Ouvrir une sauvegarde** (à l'accueil) charge un fichier `.json` : la partie est restaurée à l'état
 exact de la sauvegarde, historique compris. Si le fichier n'est pas une sauvegarde valide, un message l'explique et la
 partie en cours reste intacte.
 
@@ -204,7 +249,7 @@ seulement les fichiers enregistrés.
 
 ---
 
-## 6. Raccourcis clavier
+## 7. Raccourcis clavier
 
 Sur ordinateur (ou avec un clavier branché) :
 
@@ -213,6 +258,7 @@ Sur ordinateur (ou avec un clavier branché) :
 | **1–9** | Pose un chiffre (mode Chiffre) ou bascule un candidat (mode Annotation) |
 | **0**, **Suppr**, **Retour arrière** | Efface la valeur de la case sélectionnée |
 | **Espace** | Passe du mode Chiffre au mode Annotation, et inversement |
+| **Échap** | Ferme le menu ☰ |
 | **↑ ↓ ← →** | Déplacent la sélection (rebouclage aux bords) |
 | **Ctrl+Z** | Annuler |
 | **Ctrl+Y** ou **Ctrl+Maj+Z** | Rétablir |
@@ -221,23 +267,22 @@ Sur Mac, **⌘** remplace **Ctrl**.
 
 ---
 
-## 7. Ce que la version web ne fait pas encore
+## 8. Ce que la version web ne fait pas encore
 
-La version web reprend le jeu, les annotations, l'historique complet, la Touche magique et les deux singles de la version
-Python. Il lui manque encore :
+La version web reprend le jeu, les annotations, l'historique complet, la Touche magique, les deux singles et la validation
+(DIFFÉRÉ / IMMÉDIAT, « Où est mon erreur ? ») de la version Python. Il lui manque encore :
 
 | Dans la version Python | Version web |
 |------------------------|-------------|
 | Indices des techniques avancées (X-Wing, XY-Wing, Swordfish, AIC, ALS-XZ…) | Pas encore |
 | Tableau de suivi des chiffres | Pas encore |
 | Affichage des liens forts | Pas encore |
-| Validation DIFFÉRÉ / IMMÉDIAT et « Où est mon erreur ? » | Pas encore (les erreurs sont annotées dans le fichier enregistré) |
 | Bouton Réinitialiser à l'énoncé | Pas encore (Annuler permet de revenir en arrière) |
 | Lecture d'une grille par photo | **Seulement dans la version web** |
 
 ---
 
-## 8. En cas de problème
+## 9. En cas de problème
 
 | Constat | Que faire |
 |---------|-----------|
@@ -247,6 +292,7 @@ Python. Il lui manque encore :
 | **L'appareil photo ne s'ouvre pas** | Autorisez l'appareil photo pour ce site dans les réglages du navigateur, ou utilisez **Choisir une image** |
 | **La lecture échoue sur un vieux téléphone** | La lecture des photos demande WebAssembly SIMD (Chrome récent, Safari 16.4 ou plus). Saisissez la grille à la main, ou ouvrez une capture d'écran sur un appareil plus récent |
 | **« Ce fichier n'est pas une sauvegarde valide »** | Le fichier n'est pas une partie enregistrée par l'assistant (ou il est abîmé). La partie en cours n'est pas touchée |
+| **Une case est en rouge** | Rouge foncé sur fond rose : chiffre faux (mode IMMÉDIAT). Fond rouge clair : conflit entre deux mêmes chiffres. « Où est mon erreur ? » indique le chiffre attendu |
 | **La partie en cours a disparu** | Le navigateur a effacé son stockage. Rouvrez le dernier fichier enregistré. Pensez à enregistrer régulièrement |
 | **L'ancienne version reste affichée** | Fermez complètement l'application et rouvrez-la deux fois. Sinon, effacez les données du site dans les réglages du navigateur (cela supprime la partie enregistrée dans le navigateur : enregistrez-la d'abord dans un fichier) |
 | **« La reprise automatique est indisponible »** | Le navigateur refuse l'écriture (stockage plein ou navigation privée). La partie continue ; enregistrez-la dans un fichier |

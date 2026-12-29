@@ -24,7 +24,7 @@ Node 24 ou plus récent (voir `.nvmrc`). Vite 8 exige Node 20.19+ ou 22.12+, Vit
 ```bash
 npm install            # dépendances
 npm run dev            # serveur de développement (http://localhost:5173/)
-npm test               # 248 tests (Vitest)
+npm test               # 273 tests (Vitest)
 npm run lint           # oxlint
 npm run build          # vérification des types puis construction dans dist/
 npm run preview        # sert dist/ sous /Assistant-Sudoku-Gael/, comme GitHub Pages
@@ -57,7 +57,7 @@ Le workflow passe le nom réel du dépôt à la construction (`BASE_PATH`) : ren
 
 ## Documentation
 
-- [Guide utilisateur](doc/USER_GUIDE.md) : ouvrir, charger une grille, jouer, aides, sauvegarde, dépannage.
+- [Guide utilisateur](doc/USER_GUIDE.md) : ouvrir, charger une grille, jouer, aides, validation, sauvegarde, dépannage.
 - [Spécification](doc/SPEC.md) : exigences en Gherkin, héritées de la version Python v2.3 (sections 1 à 5)
   et propres au web (section 6).
 - [Fixtures de parité](doc/conception/fixtures-parite.md) : export du comportement de Python v2.3 pour tester le portage.

@@ -9,6 +9,10 @@ const click = (label: string) => fireEvent.click(cell(label))
 const key = (k: string, init: KeyboardEventInit = {}) => fireEvent.keyDown(window, { key: k, ...init })
 const keypad = (name: string) => within(screen.getByRole('group', { name: 'Chiffres' })).getByRole('button', { name })
 const history = (name: 'Annuler' | 'Rétablir') => screen.getByRole('button', { name })
+const modeButton = () => screen.getByRole('button', { name: /^Mode :/ })
+const toNoteMode = () => {
+  if (modeButton().textContent !== 'Mode : Annotation') fireEvent.click(modeButton())
+}
 
 /** Énoncé minimal : un 9 en L1C1 et un 5 en L2C2. */
 function newGame(): Game {
@@ -84,13 +88,13 @@ describe('REQ-WEB-006 : saisie', () => {
     expect(game.board.value(20)).toBe(4)
     expect(game.board.isGiven(20)).toBe(false)
     expect(game.history.undoCount()).toBe(1)
-    expect(screen.getByText('1 coup')).toBeInTheDocument()
+    expect(history('Annuler')).toHaveTextContent('1')
   })
 
   // Scenario REQ-WEB-006-S05 : mode annotation → le candidat bascule
   it('bascule le candidat en mode annotation', () => {
     const game = show()
-    fireEvent.click(screen.getByRole('button', { name: 'Annotation' }))
+    toNoteMode()
     click('L1C2')
     fireEvent.click(keypad('7'))
     expect(game.board.hasCandidate(1, 7)).toBe(true)
@@ -115,7 +119,7 @@ describe('REQ-WEB-006 : saisie', () => {
   // Scenario REQ-WEB-006-S07 : un chiffre déjà posé dans une maison ne devient pas candidat
   it('refuse un candidat que les voisines interdisent', () => {
     const game = show()
-    fireEvent.click(screen.getByRole('button', { name: 'Annotation' }))
+    toNoteMode()
     click('L1C7')
     fireEvent.click(keypad('9'))
     expect(game.board.hasCandidate(6, 9)).toBe(false)
@@ -161,7 +165,7 @@ describe('REQ-WEB-006 : saisie', () => {
     key('0')
     expect(game.board.value(20)).toBeNull()
     key(' ')
-    expect(screen.getByRole('button', { name: 'Annotation' })).toHaveAttribute('aria-pressed', 'true')
+    expect(modeButton()).toHaveTextContent('Mode : Annotation')
     key('6')
     expect(game.board.hasCandidate(20, 6)).toBe(true)
     key('Delete')

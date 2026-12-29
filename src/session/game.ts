@@ -13,6 +13,7 @@ import {
   ToggleCandidateCommand,
 } from './commands'
 import { loadGame, saveGame } from './storage'
+import { type ErrorReport, findFirstError, wrongCells } from './validation'
 
 /** Les chiffres de l'énoncé d'une grille, sous forme de 81 valeurs (null pour une case vide). */
 export function givensOf(board: SudokuBoard): (number | null)[] {
@@ -79,6 +80,16 @@ export class Game {
   hiddenSingles(): Placement[] {
     const command = new HiddenSinglesLoopCommand()
     return this.history.execute(command, this.board) ? command.placed : []
+  }
+
+  /** Cases dont la valeur posée est fausse d'après la solution de référence. */
+  wrongCells(): Set<number> {
+    return wrongCells(this.board, this.oracle)
+  }
+
+  /** Première erreur de la partie, sans modifier la grille ni l'historique. */
+  findFirstError(): ErrorReport {
+    return findFirstError(this.board, this.history, this.oracle)
   }
 
   /** Vrai si au moins une case vide porte un candidat. */

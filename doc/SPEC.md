@@ -1,7 +1,7 @@
 # Spécification — Assistant Sudoku (version web)
 
 ## Métadonnées
-- Version : 0.6.0
+- Version : 0.7.0
 - Date    : 2026-12-29
 - Statut  : Brouillon
 - Référence : version Python v2.3. Les exigences REQ-DOM, REQ-SOL, REQ-UI, REQ-STO et REQ-TRV décrivent le
@@ -2231,13 +2231,13 @@ Feature: Garder ses parties : fichier JSON et reprise automatique
     @nominal @ui
     Scenario: REQ-WEB-007-S01 : Exporter la partie
       Given une partie avec des coups annulables
-      When je touche « Enregistrer »
+      When j'ouvre le menu puis je touche « Enregistrer »
       Then un fichier JSON de schéma 3 est proposé au téléchargement, avec la grille et les deux piles
 
     @nominal @ui
     Scenario: REQ-WEB-007-S02 : Importer un fichier de la version Python
       Given un fichier enregistré par la version Python
-      When je le choisis avec « Ouvrir »
+      When j'ouvre le menu et je le choisis avec « Ouvrir »
       Then la partie s'affiche avec son historique, et Annuler fonctionne
 
     @robustesse @ui
@@ -2383,6 +2383,149 @@ Feature: Poser d'un clic les singles évidents
       Given une grille sans candidat, puis après la Touche magique
       When je touche « Naked Single »
       Then le message invite à remplir les candidats la première fois, et annonce « Aucun Naked Single détecté. » la seconde
+
+<!-- ============================================================ -->
+<!-- REQ-WEB-010 : Barre d'outils compacte et menu                -->
+<!-- Catégorie : Web                                              -->
+<!-- Priorité  : Should                                           -->
+<!-- Statut    : Testé                                            -->
+<!-- Lié à     : REQ-WEB-006, REQ-WEB-007                         -->
+<!-- ============================================================ -->
+
+Feature: Un écran de jeu moins chargé
+  En tant que joueur, je veux des commandes compactes et les actions rares rangées dans un menu afin de garder la grille
+  et les outils de jeu à portée du pouce.
+
+  Rule: The UI shall show undo and redo as two small arrow buttons that carry the number of moves available
+
+    @nominal @ui
+    Scenario: REQ-WEB-010-S01 : Deux boutons fléchés avec le nombre de coups
+      Given une partie en cours
+      When je regarde la barre d'outils
+      Then Annuler (↶) et Rétablir (↷) sont deux petits boutons portant le nombre de coups annulables et rétablissables, grisés quand il n'y a rien à faire
+
+  Rule: The UI shall switch between digit mode and annotation mode with a single toggle button that shows the current mode
+
+    @nominal @ui
+    Scenario: REQ-WEB-010-S02 : Un seul bouton de mode
+      Given le mode chiffre
+      When je touche le bouton de mode deux fois
+      Then il affiche « Mode : Annotation » puis « Mode : Chiffre », et les chiffres touchés sont d'abord des candidats, puis des valeurs
+    @nominal @ui
+    Scenario: REQ-WEB-010-S03 : La touche Espace bascule aussi le mode
+      Given le mode chiffre
+      When j'appuie deux fois sur Espace
+      Then l'étiquette du bouton suit : Annotation puis Chiffre
+
+  Rule: The UI shall keep Save, Open and New grid in a collapsible menu that is closed by default
+
+    @nominal @ui
+    Scenario: REQ-WEB-010-S04 : Menu fermé au départ
+      Given une partie en cours
+      When l'écran s'affiche
+      Then Enregistrer, Ouvrir et Nouvelle grille ne sont pas visibles et le bouton de menu indique qu'il est fermé
+    @nominal @ui
+    Scenario: REQ-WEB-010-S05 : Ouvrir, choisir, refermer
+      Given le menu fermé
+      When je touche le bouton de menu, puis Nouvelle grille ; puis je rouvre le menu et j'appuie sur Échap ; puis je le rouvre et je touche ailleurs
+      Then le menu s'ouvre et affiche les trois actions, Nouvelle grille est exécutée et le referme, Échap le referme, un appui en dehors le referme
+
+<!-- ============================================================ -->
+<!-- REQ-WEB-011 : Validation par l'oracle et « Où est mon erreur ? » -->
+<!-- Catégorie : Web                                              -->
+<!-- Priorité  : Should                                           -->
+<!-- Statut    : Testé                                            -->
+<!-- Lié à     : REQ-UI-011, REQ-SOL-016, REQ-STO-003, REQ-WEB-004, REQ-WEB-006 -->
+<!-- ============================================================ -->
+
+Feature: Voir ses erreurs en direct ou les demander quand on est bloqué
+  En tant que joueur, je veux choisir mon niveau d'aide : voir mes chiffres faux dès que je les pose, ou demander où est
+  l'erreur seulement quand je suis bloqué, comme dans la version Python.
+
+  Rule: The UI shall enable the validation controls only when the grid has a unique solution, starting in deferred mode
+
+    @nominal @ui
+    Scenario: REQ-WEB-011-S01 : Grille à solution unique → contrôles actifs en mode DIFFÉRÉ
+      Given une grille à solution unique
+      When la partie s'affiche
+      Then le bouton de validation affiche « Validation : DIFFÉRÉ » et « Où est mon erreur ? » est actif
+    @limite @ui
+    Scenario: REQ-WEB-011-S02 : Grille sans solution unique → contrôles désactivés
+      Given une grille à plusieurs solutions
+      When la partie s'affiche
+      Then le bouton de validation affiche « Validation : OFF » et les deux boutons sont désactivés
+
+  Rule: The UI shall let the player switch between immediate and deferred mode at any time
+
+    @nominal @ui
+    Scenario: REQ-WEB-011-S03 : Le bouton alterne DIFFÉRÉ et IMMÉDIAT
+      Given le mode DIFFÉRÉ
+      When je touche deux fois le bouton de validation
+      Then le mode passe à IMMÉDIAT puis revient à DIFFÉRÉ
+
+  Rule: The UI shall display every wrong placed digit in dark red on a light red background in immediate mode, including errors already present when switching, and never flag givens or candidates
+
+    @nominal @ui
+    Scenario: REQ-WEB-011-S04 : Chiffre faux posé en mode IMMÉDIAT → case rouge
+      Given le mode IMMÉDIAT
+      When je pose un chiffre différent de la solution
+      Then la case est signalée en rouge et annoncée « erreur » aux lecteurs d'écran, alors qu'un chiffre juste ne l'est pas
+    @nominal @ui
+    Scenario: REQ-WEB-011-S05 : Bascule vers IMMÉDIAT avec une erreur en place → signalée
+      Given le mode DIFFÉRÉ et un chiffre faux en place
+      When je passe en mode IMMÉDIAT
+      Then la case erronée est signalée
+    @nominal @ui
+    Scenario: REQ-WEB-011-S06 : Retour en DIFFÉRÉ → plus de rouge
+      Given le mode IMMÉDIAT et une case erronée
+      When je repasse en mode DIFFÉRÉ
+      Then aucune case n'est signalée
+    @limite @ui
+    Scenario: REQ-WEB-011-S07 : Énoncés et candidats jamais signalés
+      Given le mode IMMÉDIAT, des candidats remplis et un chiffre faux joué
+      When la grille s'affiche
+      Then seule la case du chiffre faux joué est signalée
+
+  Rule: The UI shall locate the first error on request in either mode, without changing the grid or the history
+
+    @nominal @ui
+    Scenario: REQ-WEB-011-S08 : « Où est mon erreur ? » sélectionne la première erreur
+      Given deux chiffres posés, dont un faux
+      When je touche « Où est mon erreur ? »
+      Then la case erronée est sélectionnée, le message donne le chiffre posé et le chiffre attendu, et l'historique n'a pas changé
+    @limite @ui
+    Scenario: REQ-WEB-011-S09 : Erreur absente de l'historique → trouvée quand même
+      Given une partie ouverte sans historique qui contient deux chiffres faux
+      When je touche « Où est mon erreur ? »
+      Then la première case erronée par ordre de grille est sélectionnée
+    @limite @ui
+    Scenario: REQ-WEB-011-S10 : Aucune erreur → message dédié
+      Given aucun chiffre faux
+      When je touche « Où est mon erreur ? »
+      Then le message indique qu'aucune erreur n'est détectée
+    @limite @ui
+    Scenario: REQ-WEB-011-S11 : Élimination fautive → message sans changer la sélection
+      Given un candidat solution retiré d'une case par le joueur
+      When je touche « Où est mon erreur ? »
+      Then le message nomme le candidat et la case, et la sélection ne change pas
+
+  Rule: The engine shall find the first error as the Python version does: in the order of the moves, then in grid order, skipping errors already corrected
+
+    @nominal
+    Scenario: REQ-WEB-011-S12 : Première erreur dans l'ordre des coups
+      Given un chiffre faux posé en dernière case, puis un autre en première case
+      When je cherche la première erreur
+      Then c'est le chiffre posé le premier qui est signalé, avec le chiffre attendu
+    @limite
+    Scenario: REQ-WEB-011-S13 : Erreur déjà corrigée
+      Given un chiffre faux remplacé par le bon chiffre
+      When je cherche la première erreur
+      Then aucune erreur n'est détectée
+    @robustesse
+    Scenario: REQ-WEB-011-S14 : La recherche ne modifie rien
+      Given une partie avec un chiffre faux
+      When je cherche la première erreur et les cases fausses
+      Then le contenu enregistré de la partie est identique avant et après
 
 ---
 ## 7. Caméra
