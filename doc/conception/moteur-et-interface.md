@@ -100,6 +100,16 @@ partie. En IMMÉDIAT, la grille reçoit l'ensemble des cases fausses (`data-wron
 accessible). Les conflits (deux mêmes chiffres dans une maison) gardent leur teinte rouge clair, indépendante du mode.
 La recherche n'écrit ni dans la grille ni dans l'historique.
 
+## Mode Candidat (REQ-WEB-013)
+Troisième valeur du bouton de mode (Chiffre → Annotation → Candidat). Il reprend le clic sur un chiffre du tableau de suivi de la
+version Python, `run_digit_cycle` : `runDigitCycle` (déjà utilisé par la Touche magique) remplit les candidats du chiffre,
+applique ses pointages et pose ses hidden singles. `DigitCycleCommand` en fait un coup annulable, au libellé de Python
+(« Cycle candidats & singles (d) »). Les rapports chiffre par chiffre de la première passe sont identiques à ceux des fixtures
+`engine-runs.json` pour les 8 grilles. Le rapport liste aussi les cases où un single est posé, pour sélectionner la dernière et
+annoncer les cases comme en Python.
+Pas de tableau de suivi (compte et état par chiffre) : le pavé met en évidence le dernier chiffre évalué, et ses candidats
+sont en violet dans la grille. Aucune case n'est requise dans ce mode : le chiffre agit sur toute la grille.
+
 ## Reprise automatique
 Texte compact (sans indentation ni annotation d'erreurs) sous la clé `assistant-sudoku:partie` du stockage local.
 Chaque entrée d'historique porte deux instantanés de 81 cases, soit une dizaine de Ko : une partie de plusieurs

@@ -1,5 +1,5 @@
 import { type BoardSnapshot, sameSnapshot, type SudokuBoard } from '../engine/board'
-import { type FullEvaluationReport, runFullEvaluation } from '../engine/evaluation'
+import { type DigitCycleReport, type FullEvaluationReport, runDigitCycle, runFullEvaluation } from '../engine/evaluation'
 import { applyHiddenSinglesUntilExhausted, applyNakedSinglesUntilExhausted, type Placement } from '../engine/singles'
 import { cellLabel } from '../engine/topology'
 
@@ -162,6 +162,29 @@ export class FullEvaluationCommand implements Command {
   apply(board: SudokuBoard): boolean {
     const before = board.snapshot()
     this.report = runFullEvaluation(board)
+    return !sameSnapshot(board.snapshot(), before)
+  }
+}
+
+/**
+ * Cycle d'un chiffre (tableau de suivi de la version Python) : candidats du chiffre, pointages et hidden singles de ce
+ * chiffre, en un seul coup annulable, au libellé de Python.
+ */
+export class DigitCycleCommand implements Command {
+  readonly digit: number
+  report: DigitCycleReport | null = null
+
+  constructor(digit: number) {
+    this.digit = digit
+  }
+
+  get label(): string {
+    return `Cycle candidats & singles (${this.digit})`
+  }
+
+  apply(board: SudokuBoard): boolean {
+    const before = board.snapshot()
+    this.report = runDigitCycle(board, this.digit)
     return !sameSnapshot(board.snapshot(), before)
   }
 }

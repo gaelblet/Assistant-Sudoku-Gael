@@ -7,7 +7,8 @@ import type { ValidationMode } from '../session/validation'
 import { Grid } from './Grid'
 import { downloadText, timestampedName } from './download'
 import { keyAction, moveSelection } from './keys'
-import { Keypad, type Mode } from './Keypad'
+import { Keypad } from './Keypad'
+import { type Mode, nextMode } from './mode'
 
 export interface GameScreenProps {
   game: Game
@@ -20,6 +21,7 @@ export function GameScreen({ game, onNewGrid, onOpenText }: GameScreenProps) {
   const [, refresh] = useReducer((n: number) => n + 1, 0)
   const [selected, setSelected] = useState<number | null>(null)
   const [mode, setMode] = useState<Mode>('digit')
+  const [activeDigit, setActiveDigit] = useState<number | null>(null)
   // Comme en Python : validation différée au départ, désactivée si la grille n'a pas une solution unique.
   const [validation, setValidation] = useState<ValidationMode>(game.oracle.isActive() ? 'deferred' : 'off')
   const [menuOpen, setMenuOpen] = useState(false)
@@ -87,8 +89,30 @@ export function GameScreen({ game, onNewGrid, onOpenText }: GameScreenProps) {
     changed()
   }
 
+  /** Passe au mode suivant ; le chiffre évalué n'est mis en évidence que dans le mode Candidat. */
+  const cycleMode = () => {
+    setMode(nextMode)
+    setActiveDigit(null)
+  }
+
+  /** Mode Candidat : évalue un chiffre sur toute la grille, comme un clic sur le tableau de suivi de la version Python. */
+  const evaluateDigit = (digit: number) => {
+    const { report, changed: didChange } = game.digitCycle(digit)
+    setActiveDigit(digit)
+    if (report.placed.length > 0) setSelected(report.placed[report.placed.length - 1]!)
+    const placed = report.placed.length > 0 ? report.placed.map(cellLabel).join(', ') : 'aucun'
+    setSummary(
+      `Chiffre ${digit} : +${report.added} candidat${report.added > 1 ? 's' : ''}, ${report.pointing} pointage${report.pointing > 1 ? 's' : ''}, ${report.hidden} single${report.hidden > 1 ? 's' : ''} posé${report.hidden > 1 ? 's' : ''} (${placed})${didChange ? '' : ' (aucun changement, historique inchangé)'}.`,
+    )
+    changed()
+  }
+
   const enter = (digit: number) => {
     quiet()
+    if (mode === 'candidate') {
+      evaluateDigit(digit)
+      return
+    }
     if (selected === null) return
     if (mode === 'digit') game.placeDigit(selected, digit)
     else game.toggleCandidate(selected, digit)
@@ -131,7 +155,7 @@ export function GameScreen({ game, onNewGrid, onOpenText }: GameScreenProps) {
           erase()
           break
         case 'toggle-mode':
-          setMode((m) => (m === 'digit' ? 'note' : 'digit'))
+          cycleMode()
           break
         case 'undo':
           undo()
@@ -167,7 +191,14 @@ export function GameScreen({ game, onNewGrid, onOpenText }: GameScreenProps) {
   return (
     <main className="screen play">
       <div className="board-area">
-        <Grid board={game.board} selected={selected} onSelect={setSelected} conflicts={conflicts} wrong={wrong} />
+        <Grid
+          board={game.board}
+          selected={selected}
+          onSelect={setSelected}
+          conflicts={conflicts}
+          wrong={wrong}
+          activeDigit={mode === 'candidate' ? activeDigit : null}
+        />
       </div>
       <div className="controls">
         <div className="toolbar">
@@ -202,10 +233,10 @@ export function GameScreen({ game, onNewGrid, onOpenText }: GameScreenProps) {
           <button
             type="button"
             className={`toggle mode ${mode}`}
-            title="Changer de mode (Espace)"
-            onClick={() => setMode((m) => (m === 'digit' ? 'note' : 'digit'))}
+            title="Changer de mode : Chiffre, Annotation, Candidat (Espace)"
+            onClick={cycleMode}
           >
-            Mode : {mode === 'digit' ? 'Chiffre' : 'Annotation'}
+            Mode : {{ digit: 'Chiffre', note: 'Annotation', candidate: 'Candidat' }[mode]}
           </button>
           <div className="menu-wrap" ref={menu}>
             <button
@@ -281,7 +312,7 @@ export function GameScreen({ game, onNewGrid, onOpenText }: GameScreenProps) {
             Où est mon erreur ?
           </button>
         </div>
-        <Keypad onDigit={enter} onErase={erase} />
+        <Keypad onDigit={enter} onErase={erase} activeDigit={mode === 'candidate' ? activeDigit : undefined} />
         <div className="solving" role="group" aria-label="Aides à la résolution">
           <button type="button" className="magic" onClick={magic}>
             <span aria-hidden="true">✨ </span>Touche magique

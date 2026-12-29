@@ -1,11 +1,12 @@
 import { solveUnique } from '../engine/backtracking'
 import { SudokuBoard } from '../engine/board'
-import type { FullEvaluationReport } from '../engine/evaluation'
+import type { DigitCycleReport, FullEvaluationReport } from '../engine/evaluation'
 import type { Placement } from '../engine/singles'
 import { ValidationOracle } from '../engine/oracle'
 import { CELLS } from '../engine/topology'
 import {
   HistoryStack,
+  DigitCycleCommand,
   FullEvaluationCommand,
   ResetToGivensCommand,
   HiddenSinglesLoopCommand,
@@ -69,6 +70,16 @@ export class Game {
   magic(): FullEvaluationReport | null {
     const command = new FullEvaluationCommand()
     return this.history.execute(command, this.board) ? command.report : null
+  }
+
+  /**
+   * Cycle d'un chiffre : candidats, pointages et hidden singles de ce chiffre, en un coup annulable. Retourne le rapport
+   * et dit si la grille a changé (sinon l'historique n'a pas d'entrée de plus).
+   */
+  digitCycle(digit: number): { report: DigitCycleReport; changed: boolean } {
+    const command = new DigitCycleCommand(digit)
+    const changed = this.history.execute(command, this.board)
+    return { report: command.report!, changed }
   }
 
   /** Pose en boucle les Naked Singles ; retourne les poses (liste vide si aucune). */

@@ -8,6 +8,8 @@ export interface DigitCycleReport {
   added: number
   pointing: number
   hidden: number
+  /** Cases où un hidden single a été posé, dans l'ordre. */
+  placed: number[]
 }
 
 /** Rapport d'une évaluation complète (Touche magique), avec le détail de chaque cycle. */
@@ -53,13 +55,14 @@ function applyPointing(board: SudokuBoard, digit: number): number {
 
 /** Ajoute les candidats d'un chiffre, applique ses pointages et pose ses hidden singles, jusqu'à stabilisation. */
 export function runDigitCycle(board: SudokuBoard, digit: number): DigitCycleReport {
-  const report: DigitCycleReport = { digit, added: board.populateCandidatesForDigit(digit), pointing: 0, hidden: 0 }
+  const report: DigitCycleReport = { digit, added: board.populateCandidatesForDigit(digit), pointing: 0, hidden: 0, placed: [] }
   report.pointing += applyPointing(board, digit)
   for (;;) {
     const single = findHiddenSingle(board, digit)
     if (single === null) break
     if (!board.setValue(single.cell, digit, { given: false, cleanupPeers: true })) break
     report.hidden++
+    report.placed.push(single.cell)
     report.added += board.populateCandidatesForDigit(digit)
     report.pointing += applyPointing(board, digit)
   }

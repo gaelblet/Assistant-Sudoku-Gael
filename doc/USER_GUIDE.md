@@ -1,4 +1,4 @@
-# Guide utilisateur — Assistant Sudoku (version web) v0.8
+# Guide utilisateur — Assistant Sudoku (version web) v0.9
 
 ## Table des matières
 
@@ -105,15 +105,17 @@ Touchez une case pour la sélectionner (fond bleu). Les cases de sa ligne, de sa
 et les cases qui portent le même chiffre sont surlignées. Deux chiffres identiques dans une même maison apparaissent
 en **rouge**.
 
-### Deux modes de saisie
+### Trois modes de saisie
 
-Un **seul bouton** sous la grille, « **Mode : Chiffre** » ou « **Mode : Annotation** », indique le mode courant. Touchez-le
-(ou appuyez sur **Espace**) pour changer. En mode annotation, le bouton passe en jaune.
+Un **seul bouton** sous la grille, « **Mode : Chiffre** », « **Mode : Annotation** » ou « **Mode : Candidat** », indique le mode
+courant. Chaque toucher (ou appui sur **Espace**) passe au suivant, dans cet ordre : Chiffre, Annotation, Candidat, puis de nouveau
+Chiffre. En mode annotation le bouton est jaune, en mode candidat il est violet.
 
 | Mode | Effet d'un chiffre 1 à 9 |
 |------|--------------------------|
 | **Chiffre** | Pose le chiffre comme valeur dans la case |
 | **Annotation** | Ajoute le chiffre comme **candidat** (petit chiffre dans la case) ; le toucher de nouveau le retire |
+| **Candidat** | **Évalue le chiffre** sur toute la grille, sans case à sélectionner (voir ci-dessous) |
 
 - Les candidats s'affichent en petit, à la place de leur chiffre dans une grille 3 × 3 à l'intérieur de la case.
 - Un chiffre **donné** (énoncé) ne peut jamais être écrasé, ni effacé.
@@ -121,6 +123,23 @@ Un **seul bouton** sous la grille, « **Mode : Chiffre** » ou « **Mode : Annot
 - Un candidat que vous avez retiré n'est pas remis par la Touche magique : vous seul pouvez le remettre.
 - **Effacer** vide la valeur posée dans la case sélectionnée. Pour retirer un candidat, retouchez-le en mode annotation.
 - Les valeurs posées s'affichent en bleu, les chiffres donnés en noir gras.
+
+### Le mode Candidat
+
+C'est le tableau de suivi de la version Python : toucher un chiffre déclenche son **cycle d'évaluation**, qui, pour ce seul
+chiffre :
+
+1. remplit ses **candidats** autorisés, hors ceux que vous avez retirés ;
+2. applique ses **pointages** (paires ou triplets alignés dans un bloc : le chiffre est retiré du reste de la ligne ou de la
+   colonne) ;
+3. pose ses **Hidden Singles** évidents, puis recommence tant que quelque chose change.
+
+Un message donne le bilan, par exemple « Chiffre 5 : +12 candidats, 2 pointages, 1 single posé (L3C4). » La dernière case posée
+est sélectionnée. Si rien ne change, le message le dit et l'historique n'a pas d'entrée de plus. Le chiffre évalué reste
+enfoncé sur le pavé et ses candidats sont en violet dans la grille, jusqu'au changement de mode.
+
+C'est un bon point de départ pour chaque chiffre : évaluer les neuf, un par un, donne à peu près le même résultat que la
+**Touche magique**, avec la main sur l'ordre. Chaque cycle est **un coup annulable**.
 
 ### Annuler et rétablir
 
@@ -261,9 +280,9 @@ Sur ordinateur (ou avec un clavier branché) :
 
 | Touche | Action |
 |--------|--------|
-| **1–9** | Pose un chiffre (mode Chiffre) ou bascule un candidat (mode Annotation) |
+| **1–9** | Pose un chiffre (mode Chiffre), bascule un candidat (mode Annotation) ou évalue le chiffre (mode Candidat) |
 | **0**, **Suppr**, **Retour arrière** | Efface la valeur de la case sélectionnée |
-| **Espace** | Passe du mode Chiffre au mode Annotation, et inversement |
+| **Espace** | Passe au mode suivant : Chiffre, Annotation, Candidat |
 | **Échap** | Ferme le menu ☰ |
 | **↑ ↓ ← →** | Déplacent la sélection (rebouclage aux bords) |
 | **Ctrl+Z** | Annuler |

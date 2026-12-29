@@ -1,7 +1,7 @@
 # Spécification — Assistant Sudoku (version web)
 
 ## Métadonnées
-- Version : 0.8.0
+- Version : 0.9.0
 - Date    : 2026-12-29
 - Statut  : Brouillon
 - Référence : version Python v2.3. Les exigences REQ-DOM, REQ-SOL, REQ-UI, REQ-STO et REQ-TRV décrivent le
@@ -2409,13 +2409,13 @@ Feature: Un écran de jeu moins chargé
     @nominal @ui
     Scenario: REQ-WEB-010-S02 : Un seul bouton de mode
       Given le mode chiffre
-      When je touche le bouton de mode deux fois
-      Then il affiche « Mode : Annotation » puis « Mode : Chiffre », et les chiffres touchés sont d'abord des candidats, puis des valeurs
+      When je touche le bouton de mode trois fois
+      Then il affiche « Mode : Annotation », « Mode : Candidat » puis « Mode : Chiffre », et les chiffres touchés sont des candidats en annotation, puis des valeurs en mode chiffre
     @nominal @ui
-    Scenario: REQ-WEB-010-S03 : La touche Espace bascule aussi le mode
+    Scenario: REQ-WEB-010-S03 : La touche Espace change aussi de mode
       Given le mode chiffre
-      When j'appuie deux fois sur Espace
-      Then l'étiquette du bouton suit : Annotation puis Chiffre
+      When j'appuie trois fois sur Espace
+      Then l'étiquette du bouton suit : Annotation, Candidat puis Chiffre
 
   Rule: The UI shall keep Save, Open, Reset and New grid in a collapsible menu that is closed by default
 
@@ -2561,6 +2561,64 @@ Feature: Repartir de l'énoncé sans le ressaisir
       Given un candidat retiré à la main puis la grille réinitialisée
       When je lance la Touche magique
       Then ce candidat est de nouveau présent
+
+<!-- ============================================================ -->
+<!-- REQ-WEB-013 : Mode Candidat (cycle d'un chiffre)             -->
+<!-- Catégorie : Web                                              -->
+<!-- Priorité  : Should                                           -->
+<!-- Statut    : Testé                                            -->
+<!-- Lié à     : REQ-UI-007, REQ-SOL-014, REQ-SOL-002, REQ-SOL-003, REQ-WEB-008, REQ-WEB-010 -->
+<!-- ============================================================ -->
+
+Feature: Évaluer un chiffre en un toucher
+  En tant que joueur, je veux, comme avec le tableau de suivi de la version Python, toucher un chiffre pour remplir ses
+  candidats, appliquer ses pointages (paires et triplets alignés) et poser ses hidden singles, sans choisir de case.
+
+  Rule: The engine shall run the cycle of one digit like the Python version: fill its allowed candidates, apply its pointing eliminations and place its hidden singles until nothing changes
+
+    @nominal
+    Scenario: REQ-WEB-013-S01 : Parité avec Python, chiffre par chiffre
+      Given les 8 grilles de la fixture engine-runs
+      When j'évalue les chiffres 1 à 9 l'un après l'autre, comme la première passe de la Touche magique
+      Then les candidats ajoutés, les pointages et les hidden singles de chaque chiffre sont ceux de Python
+    @nominal
+    Scenario: REQ-WEB-013-S02 : Un seul coup annulable au libellé de Python
+      Given une grille d'énoncé
+      When j'évalue le chiffre 5, puis une seconde fois, puis j'annule
+      Then l'historique a une entrée « Cycle candidats & singles (5) », la seconde évaluation sans effet n'en ajoute pas, et Annuler retrouve la grille
+    @limite
+    Scenario: REQ-WEB-013-S03 : Un candidat retiré à la main n'est pas remis
+      Given le chiffre 3 évalué puis un de ses candidats retiré à la main
+      When j'évalue de nouveau le chiffre 3
+      Then ce candidat reste absent
+
+  Rule: The UI shall offer a third mode, Candidat, in which touching a digit evaluates that digit on the whole grid
+
+    @nominal @ui
+    Scenario: REQ-WEB-013-S04 : Toucher un chiffre en mode Candidat
+      Given le mode Candidat, sans case sélectionnée
+      When je touche le chiffre 5
+      Then les candidats du 5 sont remplis, ses pointages appliqués et ses hidden singles posés, les autres chiffres ne sont pas évalués, l'historique gagne une entrée et un message donne le compte
+    @nominal @ui
+    Scenario: REQ-WEB-013-S05 : La dernière case posée est sélectionnée
+      Given le mode Candidat
+      When un chiffre touché pose des hidden singles
+      Then la dernière case posée est sélectionnée et le message nomme les cases
+    @limite @ui
+    Scenario: REQ-WEB-013-S06 : Rien à faire
+      Given un chiffre déjà évalué
+      When je le touche de nouveau
+      Then le message indique « aucun changement, historique inchangé » et l'historique n'a pas d'entrée de plus
+    @nominal @ui
+    Scenario: REQ-WEB-013-S07 : Le chiffre évalué est mis en évidence
+      Given le mode Candidat et le chiffre 5 évalué
+      When je regarde le pavé et la grille
+      Then la touche 5 est enfoncée et les candidats 5 sont mis en évidence ; en quittant le mode Candidat, plus rien ne l'est
+    @nominal @ui
+    Scenario: REQ-WEB-013-S08 : Clavier et Annuler
+      Given le mode Candidat
+      When j'appuie sur la touche 7 du clavier, puis sur Annuler
+      Then les candidats du 7 apparaissent, puis disparaissent
 
 ---
 ## 7. Caméra

@@ -317,3 +317,17 @@ button.icon {
   color: #991b1b;
   font-weight: 700;
 }
+.toggle.mode.candidate {
+  border-color: #6d28d9;
+  background: #ede9fe;
+  color: #4c1d95;
+}
+.candidates .active-digit {
+  color: #6d28d9;
+  font-weight: 700;
+}
+.digits button[aria-pressed='true'] {
+  border-color: #6d28d9;
+  background: #6d28d9;
+  color: #fff;
+}

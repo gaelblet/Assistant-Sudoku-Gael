@@ -7,6 +7,8 @@ export interface GridProps {
   onSelect: (cell: number) => void
   /** Cases en conflit (même chiffre posé deux fois dans une maison). */
   conflicts?: ReadonlySet<number>
+  /** Chiffre dont les candidats sont mis en évidence (dernier chiffre évalué en mode Candidat). */
+  activeDigit?: number | null
   /** Chiffres posés faux d'après la solution de référence, signalés en mode de validation immédiate. */
   wrong?: ReadonlySet<number>
   /** Cases dont la reconnaissance est incertaine (écran de vérification d'une photo). */
@@ -23,7 +25,7 @@ function describe(board: SudokuBoard, cell: number, isWrong: boolean): string {
 }
 
 /** Grille 9×9 : valeurs, énoncés et candidats en 3×3 dans chaque case vide. */
-export function Grid({ board, selected, onSelect, conflicts, wrong, uncertain }: GridProps) {
+export function Grid({ board, selected, onSelect, conflicts, wrong, uncertain, activeDigit }: GridProps) {
   const selectedValue = selected === null ? null : board.value(selected)
   return (
     <div className="grid" role="grid" aria-label="Grille de Sudoku">
@@ -68,7 +70,7 @@ export function Grid({ board, selected, onSelect, conflicts, wrong, uncertain }:
                 ) : (
                   <span className="candidates" aria-hidden="true">
                     {Array.from({ length: 9 }, (_, i) => (
-                      <span key={i} data-digit={i + 1}>
+                      <span key={i} data-digit={i + 1} className={activeDigit === i + 1 && board.hasCandidate(cell, i + 1) ? 'active-digit' : undefined}>
                         {board.hasCandidate(cell, i + 1) ? i + 1 : ''}
                       </span>
                     ))}

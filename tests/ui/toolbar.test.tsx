@@ -55,8 +55,8 @@ describe('REQ-WEB-010 : Annuler et Rétablir en flèches', () => {
 })
 
 describe('REQ-WEB-010 : mode de saisie', () => {
-  // Scenario REQ-WEB-010-S02 : un seul bouton à bascule
-  it('bascule entre chiffre et annotation avec un seul bouton qui affiche le mode courant', () => {
+  // Scenario REQ-WEB-010-S02 : un seul bouton, trois modes
+  it('passe de chiffre à annotation, candidat, puis chiffre avec un seul bouton qui affiche le mode courant', () => {
     const game = show(Game.fromGivens(MAESTRO))
     const target = emptyCells(game)[0]!
     expect(screen.getAllByRole('button', { name: /^Mode :/ })).toHaveLength(1)
@@ -69,6 +69,8 @@ describe('REQ-WEB-010 : mode de saisie', () => {
     // En mode annotation, le chiffre devient candidat (si ses voisines le permettent) au lieu d'être posé.
     expect(game.board.hasCandidate(target, 4)).toBe(game.board.allowedDigits(target).includes(4))
     fireEvent.click(modeButton())
+    expect(modeButton()).toHaveTextContent('Mode : Candidat')
+    fireEvent.click(modeButton())
     expect(modeButton()).toHaveTextContent('Mode : Chiffre')
     fireEvent.click(pad('4'))
     expect(game.board.value(target)).toBe(4)
@@ -79,6 +81,8 @@ describe('REQ-WEB-010 : mode de saisie', () => {
     show(Game.fromGivens(MAESTRO))
     fireEvent.keyDown(window, { key: ' ' })
     expect(modeButton()).toHaveTextContent('Mode : Annotation')
+    fireEvent.keyDown(window, { key: ' ' })
+    expect(modeButton()).toHaveTextContent('Mode : Candidat')
     fireEvent.keyDown(window, { key: ' ' })
     expect(modeButton()).toHaveTextContent('Mode : Chiffre')
   })

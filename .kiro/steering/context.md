@@ -59,7 +59,7 @@ exportées depuis la version Python v2.3 (fait, voir ci-dessous), puis portage d
 Exporteur de fixtures terminé (REQ-WEB-003, Testé) : `tools/export_fixtures.py` + `tools/parity/`, sortie dans
 `tests/fixtures/parity/` (157 positions, 32 résolutions, opérations, stockage), tests Python via `tools/run_tests.sh`,
 tests d'intégrité TypeScript dans `tests/parity/`. Description : `doc/conception/fixtures-parite.md`.
-Moteur de jeu et interface (REQ-WEB-004 à 012, Testé) : `src/engine/` (grille, topologie, solveur à retour arrière, oracle),
+Moteur de jeu et interface (REQ-WEB-004 à 013, Testé) : `src/engine/` (grille, topologie, solveur à retour arrière, oracle),
 `src/session/validation.ts` (oracle : cases fausses, « Où est mon erreur ? », modes DIFFÉRÉ/IMMÉDIAT), `src/engine/singles.ts` (Naked Single et Hidden Single en boucle, en parité avec Python), `src/engine/evaluation.ts` (Touche magique, en parité avec `run_full_evaluation` de Python : candidats, pointages, hidden singles),
 `src/session/` (commandes, historique Undo/Redo, sauvegarde schéma 3 identique à Python, `Game`, reprise automatique),
 `src/ui/` (accueil, saisie d'une grille, partie, annotations, Annuler/Rétablir, export et import JSON). Les parties
