@@ -84,7 +84,7 @@ de coups. Ce qui reste visible en permanence :
   fonctionne même après la fermeture du menu.
 La barre est sous la grille (près du pouce) et non au-dessus comme en Python.
 **Réinitialiser** (REQ-WEB-012) est dans le menu : `ResetToGivensCommand`, déjà en parité avec Python (fixtures `history-ops`),
-passe par l'historique, donc un seul coup annulable ; mêmes messages que Python. Pas de confirmation : l'action s'annule.
+jusqu'à la v1.3 un seul coup annulable. Depuis la v1.4 (voir `techniques.md`) il efface aussi l'historique, avec confirmation.
 
 ## Validation par l'oracle (REQ-WEB-011)
 `src/session/validation.ts` porte le contrôle des erreurs de Python :

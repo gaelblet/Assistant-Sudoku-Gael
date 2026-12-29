@@ -3114,7 +3114,7 @@ Feature: Illustrer un single avant de le poser
 <!-- REQ-WEB-022 : XY-Wing, XYZ-Wing, X-Chain (moteur)            -->
 <!-- Catégorie : Web                                              -->
 <!-- Priorité  : Must                                             -->
-<!-- Statut    : Spécifié                                         -->
+<!-- Statut    : Testé                                            -->
 <!-- Lié à     : REQ-SOL-008, REQ-SOL-009, REQ-SOL-019, REQ-SOL-015, REQ-WEB-015 -->
 <!-- ============================================================ -->
 Feature: Trouver un indice d'aile ou de chaîne
@@ -3175,7 +3175,7 @@ Feature: Trouver un indice d'aile ou de chaîne
 <!-- REQ-WEB-023 : Ailes et chaînes dans l'écran de jeu           -->
 <!-- Catégorie : Web                                              -->
 <!-- Priorité  : Must                                             -->
-<!-- Statut    : Spécifié                                         -->
+<!-- Statut    : Testé                                            -->
 <!-- Lié à     : REQ-WEB-016, REQ-WEB-020, REQ-WEB-022            -->
 <!-- ============================================================ -->
 Feature: Chercher et valider une aile ou une chaîne

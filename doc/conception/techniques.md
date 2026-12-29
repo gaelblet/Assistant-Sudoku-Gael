@@ -1,6 +1,6 @@
 # Indices des techniques (REQ-WEB-015, REQ-WEB-016)
 
-Techniques portées depuis Python v2.3 : Naked Pair, Hidden Pair, Naked Triple, Hidden Triple (v1.0), puis Unique Rectangle, Hidden Rectangle et BUG+1 (v1.1), X-Wing, Swordfish et Sashimi X-Wing (v1.2), puis les deux singles comme indices (v1.3).
+Techniques portées depuis Python v2.3 : Naked Pair, Hidden Pair, Naked Triple, Hidden Triple (v1.0), puis Unique Rectangle, Hidden Rectangle et BUG+1 (v1.1), X-Wing, Swordfish et Sashimi X-Wing (v1.2), puis les deux singles comme indices (v1.3), XY-Wing, XYZ-Wing et X-Chain (v1.4).
 
 ## Moteur : `src/engine/techniques.ts`
 
@@ -64,3 +64,21 @@ chiffre. Les deux singles sont les deux premières entrées de `TECHNIQUES` (ord
 de `findNextStep`. Dans `Grid`, la case d'une pose est verte même si elle est dans la maison surlignée, et le chiffre à poser est
 cerclé en vert plein (`hint-place`). Les boucles `applyNakedSinglesUntilExhausted` et `applyHiddenSinglesUntilExhausted` et leurs
 commandes restent dans le moteur (parité avec Python, compatibilité des libellés d'historique) mais l'écran ne les appelle plus.
+
+## Ailes et X-Chain (REQ-WEB-022)
+
+- **XY-Wing et XYZ-Wing** : `findWing` suit `_WingStrategy` de Python. Pivots dans l'ordre des cases ; pour un XYZ-Wing, un chiffre Z
+  est essayé à tour de rôle ; les pinces sont les voisines bivaluées du pivot, dans l'ordre des cases. Les cibles voient les deux
+  pinces, et le pivot aussi pour un XYZ-Wing.
+- **X-Chain** : `findXChain` reprend la recherche en largeur de Python, chiffre par chiffre. Les liens forts sont ceux des maisons où
+  le chiffre n'a que deux places (une même paire peut donc compter deux fois, par la ligne et par le bloc, comme en Python). Une chaîne
+  commence et finit par un lien fort (3 liens au moins, 9 au plus) ; la plus courte l'emporte, puis celle qui élimine le plus de
+  candidats. Les liens forts et faibles sont renvoyés dans l'indice (`HintLink`, `house` nul pour un lien faible). L'écran ne dessine
+  pas encore ces liens : il surligne les cases de la chaîne et écrit la chaîne dans l'explication.
+- Parité : positions de la fixture (35, 33 et 96 indices) et variantes à chiffre imposé retrouvées exactement.
+
+## Réinitialiser (REQ-WEB-012, v1.4)
+
+Depuis la v1.4, **Réinitialiser** ne laisse plus d'entrée d'historique : `Game.reset()` efface l'état et vide les piles Annuler et
+Rétablir. Comme cela ne se défait pas, l'écran demande confirmation (`window.confirm`) dès que la partie a quelque chose à perdre
+(`Game.hasProgress()`), et se contente d'un message sinon.

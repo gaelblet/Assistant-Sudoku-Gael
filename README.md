@@ -13,7 +13,7 @@ Application installable et publiable sur GitHub Pages. On peut photographier une
 d'écran), vérifier ce qui a été lu, puis jouer avec chiffres et annotations, annuler et rétablir tous ses coups,
 enregistrer la partie dans un fichier JSON identique à celui de la version Python (historique compris), l'ouvrir, et
 reprendre la partie en cours à la réouverture. La photo est lue dans le navigateur, sans envoi d'image. Indices de
-résolution : paires et triplets, X-Wing, Swordfish, Sashimi X-Wing, Unique Rectangle, Hidden Rectangle et BUG+1 (les autres techniques sont à venir).
+résolution : paires et triplets, X-Wing, XY-Wing, XYZ-Wing, X-Chain, Swordfish, Sashimi X-Wing, Unique Rectangle, Hidden Rectangle et BUG+1 (les autres techniques sont à venir).
 
 ## Prérequis
 
@@ -24,7 +24,7 @@ Node 24 ou plus récent (voir `.nvmrc`). Vite 8 exige Node 20.19+ ou 22.12+, Vit
 ```bash
 npm install            # dépendances
 npm run dev            # serveur de développement (http://localhost:5173/)
-npm test               # 372 tests (Vitest)
+npm test               # 388 tests (Vitest)
 npm run lint           # oxlint
 npm run build          # vérification des types puis construction dans dist/
 npm run preview        # sert dist/ sous /Assistant-Sudoku-Gael/, comme GitHub Pages

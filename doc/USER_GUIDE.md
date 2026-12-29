@@ -1,4 +1,4 @@
-# Guide utilisateur — Assistant Sudoku (version web) v1.3.0
+# Guide utilisateur — Assistant Sudoku (version web) v1.4.0
 
 ## Table des matières
 
@@ -177,8 +177,8 @@ Exemple de message : « Touche magique : 3 passes, 239 candidats ajoutés, 9 poi
 Relancée sur une grille déjà évaluée, elle annonce qu'il n'y a plus rien à ajouter et n'ajoute rien à l'historique.
 
 **Quand elle ne trouve plus rien**, la Touche magique cherche, de la technique la plus simple à la plus complexe, celle qui permet
-d'avancer (Hidden Single, Naked Single, Naked Pair, Hidden Pair, Naked Triple, Hidden Triple, X-Wing, Swordfish, Sashimi X-Wing,
-Unique Rectangle, Hidden Rectangle, BUG+1). Elle la nomme dans le message (« Technique suggérée : X-Wing. ») et affiche un bouton
+d'avancer (Hidden Single, Naked Single, Naked Pair, Hidden Pair, Naked Triple, Hidden Triple, X-Wing, XY-Wing, XYZ-Wing, X-Chain,
+Swordfish, Sashimi X-Wing, Unique Rectangle, Hidden Rectangle, BUG+1). Elle la nomme dans le message (« Technique suggérée : X-Wing. ») et affiche un bouton
 **Chercher X-Wing** : il choisit la technique et affiche son indice, que vous validez ou non. Pour un single, le bouton est
 **Chercher Naked Single** (ou Hidden Single) : le single est illustré, vous le validez. La suggestion ne modifie pas la grille et disparaît au geste
 suivant. Si aucune technique ne convient, le message le dit.
@@ -196,7 +196,7 @@ validez pas, et chaque validation pose **un seul chiffre**, en un coup annulable
 Après la validation, la case posée est sélectionnée ; pour enchaîner, touchez de nouveau le bouton. Sans aucun candidat dans la
 grille, le message vous invite à lancer la Touche magique ou à annoter.
 
-### Techniques : paires, triplets, poissons, rectangles et BUG+1
+### Techniques : paires, triplets, poissons, ailes, chaînes, rectangles et BUG+1
 Sous les aides, une ligne propose une liste de techniques (les deux singles comprises), **Chercher** et **Valider le coup**. Les indices sont les mêmes que
 dans la version Python.
 
@@ -217,6 +217,9 @@ le message vous invite à lancer la Touche magique ou à annoter. La recherche n
 | Naked Triple | trois cases d'une maison dont les candidats réunis sont trois chiffres : ces chiffres sortent des autres cases |
 | Hidden Triple | trois chiffres confinés à trois cases d'une maison : les autres candidats de ces cases sortent |
 | X-Wing | un chiffre qui n'a que deux places sur deux lignes (ou colonnes), dans les deux mêmes colonnes (ou lignes) : il sort des autres cases de ces colonnes (ou lignes) |
+| XY-Wing | un pivot {X, Y} qui voit deux « pinces » {X, Z} et {Y, Z} : Z sort des cases qui voient les deux pinces |
+| XYZ-Wing | un pivot {X, Y, Z} qui voit deux pinces {X, Z} et {Y, Z} : Z sort des cases qui voient le pivot et les deux pinces |
+| X-Chain | sur un seul chiffre, une chaîne de liens forts et faibles qui alterne et commence et finit par un lien fort (écrite « L1C1 = L1C5 - L3C5 = L3C9 », « = » fort, « - » faible) : le chiffre sort des cases qui voient les deux extrémités |
 | Swordfish | le même motif sur trois lignes et trois colonnes |
 | Sashimi X-Wing | un X-Wing dont un coin manque, complété par des « ailerons » dans le bloc du coin manquant : le chiffre sort des cases de ce bloc qui voient les ailerons |
 | Unique Rectangle | quatre cases en rectangle sur deux blocs qui partagent une paire {a, b} : si trois n'ont que cette paire (type 1), a et b sortent de la quatrième ; si deux cases en ont un même chiffre en plus (type 2), ce chiffre sort des cases qui voient les deux |
@@ -338,12 +341,12 @@ Sur Mac, **⌘** remplace **Ctrl**.
 
 ## 8. Ce que la version web ne fait pas encore
 
-La version web reprend le jeu, les annotations, l'historique complet, la Touche magique, les deux singles, les paires, triplets, poissons, rectangles, BUG+1 et la validation
+La version web reprend le jeu, les annotations, l'historique complet, la Touche magique, les deux singles, les paires, triplets, poissons, ailes, X-Chain, rectangles, BUG+1 et la validation
 (DIFFÉRÉ / IMMÉDIAT, « Où est mon erreur ? ») de la version Python. Il lui manque encore :
 
 | Dans la version Python | Version web |
 |------------------------|-------------|
-| Indices de Pointing, XY-Wing, XYZ-Wing, X-Chain, AIC, ALS-XZ… | Pas encore (déjà : paires, triplets, poissons, rectangles, BUG+1) |
+| Indices de Pointing, AIC, ALS-XZ… | Pas encore (déjà : singles, paires, triplets, poissons, ailes, X-Chain, rectangles, BUG+1) |
 | Tableau de suivi des chiffres | Pas encore |
 | Affichage des liens forts | Pas encore |
 | Lecture d'une grille par photo | **Seulement dans la version web** |
