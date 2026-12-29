@@ -71,8 +71,12 @@ vision (3 photos, 2 captures) sont lues sans erreur en 2 à 5 s dans Chrome. L'o
 par la confiance de lecture (REQ-CAM-005). Sur 29 photos prises à plat au-dessus d'un livre ouvert : 10 lues avec solution unique,
 10 presque complètes, 9 mal localisées (voir `doc/conception/photo.md`). `npm run verify:photo` le vérifie en vrai navigateur.
 Description, mesures et limites : `doc/conception/photo.md`.
-Pas encore portés : les 17 techniques de résolution et les indices (prochaine étape : `src/engine/` techniques, comparées
-aux fixtures de parité `positions.json` et `engine-runs.json`).
+Indices de techniques (v1.0.0, REQ-WEB-015 et 016, Testé) : `src/engine/techniques.ts` (Naked Pair, Hidden Pair, Naked Triple,
+Hidden Triple, en parité exacte avec Python sur les 157 positions et les variantes à chiffre imposé), `ApplyHintCommand` /
+`Game.findHint` / `Game.applyHint`, liste + « Chercher » + « Valider le coup » dans `GameScreen`, surlignage dans `Grid`
+(jaune, vert, candidats cerclés). Description : `doc/conception/techniques.md`.
+Pas encore portés : les autres techniques (pointing comme indice, X-Wing, XY-Wing, XYZ-Wing, X-Chain, Swordfish, Sashimi,
+Unique Rectangle, Hidden Rectangle, BUG+1, AIC, puis v2.4 et v2.5 de Python), comparées aux fixtures `positions.json`.
 ## Points ouverts
 
 - Type de grille à photographier : imprimée (livre, magazine) ou capture d'écran, seulement. Le manuscrit n'est pas pris en

@@ -25,7 +25,7 @@
 <!-- REQ-DOM-001 : Topologie fixe d'une grille 9×9               -->
 <!-- Catégorie : Domaine                                          -->
 <!-- Priorité  : Must                                             -->
-<!-- Statut    : Testé                                            -->
+<!-- Statut    : Testé                                           -->
 <!-- ============================================================ -->
 
 Feature: Topologie fixe d'une grille Sudoku 9×9
@@ -62,7 +62,7 @@ Feature: Topologie fixe d'une grille Sudoku 9×9
 <!-- REQ-DOM-002 : État mutable d'une case                        -->
 <!-- Catégorie : Domaine                                          -->
 <!-- Priorité  : Must                                             -->
-<!-- Statut    : Testé                                            -->
+<!-- Statut    : Testé                                           -->
 <!-- ============================================================ -->
 
 Feature: État mutable d'une case (valeur, candidats, exclusions)
@@ -104,7 +104,7 @@ Feature: État mutable d'une case (valeur, candidats, exclusions)
 <!-- REQ-DOM-003 : Snapshot et restauration de la grille          -->
 <!-- Catégorie : Domaine                                          -->
 <!-- Priorité  : Must                                             -->
-<!-- Statut    : Testé                                            -->
+<!-- Statut    : Testé                                           -->
 <!-- ============================================================ -->
 
 Feature: Capture et restauration immuable de l'état de la grille
@@ -134,7 +134,7 @@ Feature: Capture et restauration immuable de l'état de la grille
 <!-- REQ-SOL-001 : Naked Single                                   -->
 <!-- Catégorie : Solver                                           -->
 <!-- Priorité  : Must                                             -->
-<!-- Statut    : Testé                                            -->
+<!-- Statut    : Testé                                           -->
 <!-- ============================================================ -->
 
 Feature: Détection et pose d'un Naked Single
@@ -159,7 +159,7 @@ Feature: Détection et pose d'un Naked Single
 <!-- REQ-SOL-002 : Hidden Single                                  -->
 <!-- Catégorie : Solver                                           -->
 <!-- Priorité  : Must                                             -->
-<!-- Statut    : Testé                                            -->
+<!-- Statut    : Testé                                           -->
 <!-- ============================================================ -->
 
 Feature: Détection et pose d'un Hidden Single
@@ -178,7 +178,7 @@ Feature: Détection et pose d'un Hidden Single
 <!-- REQ-SOL-003 : Pointing Elimination                           -->
 <!-- Catégorie : Solver                                           -->
 <!-- Priorité  : Must                                             -->
-<!-- Statut    : Testé                                            -->
+<!-- Statut    : Testé                                           -->
 <!-- ============================================================ -->
 
 Feature: Élimination par alignement (Pointing)
@@ -205,7 +205,7 @@ Feature: Élimination par alignement (Pointing)
 <!-- REQ-SOL-004 : Naked Pair                                     -->
 <!-- Catégorie : Solver                                           -->
 <!-- Priorité  : Must                                             -->
-<!-- Statut    : Testé                                            -->
+<!-- Statut    : Testé                                           -->
 <!-- ============================================================ -->
 
 Feature: Détection et application d'un Naked Pair
@@ -225,7 +225,7 @@ Feature: Détection et application d'un Naked Pair
 <!-- REQ-SOL-005 : Hidden Pair                                    -->
 <!-- Catégorie : Solver                                           -->
 <!-- Priorité  : Must                                             -->
-<!-- Statut    : Testé                                            -->
+<!-- Statut    : Testé                                           -->
 <!-- ============================================================ -->
 
 Feature: Détection et application d'un Hidden Pair
@@ -245,7 +245,7 @@ Feature: Détection et application d'un Hidden Pair
 <!-- REQ-SOL-006 : Naked Triple                                   -->
 <!-- Catégorie : Solver                                           -->
 <!-- Priorité  : Must                                             -->
-<!-- Statut    : Testé                                            -->
+<!-- Statut    : Testé                                           -->
 <!-- ============================================================ -->
 
 Feature: Détection et application d'un Naked Triple
@@ -265,7 +265,7 @@ Feature: Détection et application d'un Naked Triple
 <!-- REQ-SOL-007 : Hidden Triple                                  -->
 <!-- Catégorie : Solver                                           -->
 <!-- Priorité  : Must                                             -->
-<!-- Statut    : Testé                                            -->
+<!-- Statut    : Testé                                           -->
 <!-- ============================================================ -->
 
 Feature: Détection et application d'un Hidden Triple
@@ -285,7 +285,7 @@ Feature: Détection et application d'un Hidden Triple
 <!-- REQ-SOL-008 : XY-Wing                                        -->
 <!-- Catégorie : Solver                                           -->
 <!-- Priorité  : Must                                             -->
-<!-- Statut    : Testé                                            -->
+<!-- Statut    : Testé                                           -->
 <!-- Lié à     : REQ-SOL-019                                      -->
 <!-- ============================================================ -->
 
@@ -312,7 +312,7 @@ Feature: Détection et application d'un XY-Wing
 <!-- REQ-SOL-009 : X-Chain                                        -->
 <!-- Catégorie : Solver                                           -->
 <!-- Priorité  : Must                                             -->
-<!-- Statut    : Testé                                            -->
+<!-- Statut    : Testé                                           -->
 <!-- ============================================================ -->
 
 Feature: Détection et application d'une X-Chain
@@ -334,7 +334,7 @@ Feature: Détection et application d'une X-Chain
 <!-- REQ-SOL-010 : Swordfish                                      -->
 <!-- Catégorie : Solver                                           -->
 <!-- Priorité  : Must                                             -->
-<!-- Statut    : Testé                                            -->
+<!-- Statut    : Testé                                           -->
 <!-- Lié à     : REQ-SOL-018                                      -->
 <!-- ============================================================ -->
 
@@ -367,7 +367,7 @@ Feature: Détection et application d'un Swordfish
 <!-- REQ-SOL-011 : Unique Rectangle Type 1                        -->
 <!-- Catégorie : Solver                                           -->
 <!-- Priorité  : Must                                             -->
-<!-- Statut    : Testé                                            -->
+<!-- Statut    : Testé                                           -->
 <!-- ============================================================ -->
 
 Feature: Détection et application d'un Unique Rectangle Type 1
@@ -387,7 +387,7 @@ Feature: Détection et application d'un Unique Rectangle Type 1
 <!-- REQ-SOL-012 : Unique Rectangle Type 2                        -->
 <!-- Catégorie : Solver                                           -->
 <!-- Priorité  : Must                                             -->
-<!-- Statut    : Testé                                            -->
+<!-- Statut    : Testé                                           -->
 <!-- ============================================================ -->
 
 Feature: Détection et application d'un Unique Rectangle Type 2
@@ -407,7 +407,7 @@ Feature: Détection et application d'un Unique Rectangle Type 2
 <!-- REQ-SOL-013 : Hidden Rectangle                               -->
 <!-- Catégorie : Solver                                           -->
 <!-- Priorité  : Must                                             -->
-<!-- Statut    : Testé                                            -->
+<!-- Statut    : Testé                                           -->
 <!-- ============================================================ -->
 
 Feature: Détection et application d'un Hidden Rectangle
@@ -426,7 +426,7 @@ Feature: Détection et application d'un Hidden Rectangle
 <!-- REQ-SOL-014 : Évaluation complète (Touche magique)           -->
 <!-- Catégorie : Solver                                           -->
 <!-- Priorité  : Must                                             -->
-<!-- Statut    : Testé                                            -->
+<!-- Statut    : Testé                                           -->
 <!-- ============================================================ -->
 
 Feature: Évaluation complète de tous les chiffres jusqu'à convergence
@@ -454,7 +454,7 @@ Feature: Évaluation complète de tous les chiffres jusqu'à convergence
 <!-- REQ-SOL-015 : Graphe de liens forts et faibles               -->
 <!-- Catégorie : Solver                                           -->
 <!-- Priorité  : Must                                             -->
-<!-- Statut    : Testé                                            -->
+<!-- Statut    : Testé                                           -->
 <!-- ============================================================ -->
 
 Feature: Graphe de liens forts et faibles entre candidats
@@ -493,7 +493,7 @@ Feature: Graphe de liens forts et faibles entre candidats
 <!-- REQ-SOL-016 : Oracle de validation par solution de référence -->
 <!-- Catégorie : Solver                                           -->
 <!-- Priorité  : Must                                             -->
-<!-- Statut    : Testé                                            -->
+<!-- Statut    : Testé                                           -->
 <!-- Lié à     : REQ-UI-011, REQ-STO-003                          -->
 <!-- ============================================================ -->
 
@@ -559,7 +559,7 @@ Feature: Solution de référence et validation des actions
 <!-- REQ-SOL-017 : AIC (chaîne d'inférences alternées)            -->
 <!-- Catégorie : Solver                                           -->
 <!-- Priorité  : Should                                           -->
-<!-- Statut    : Testé                                            -->
+<!-- Statut    : Testé                                           -->
 <!-- Lié à     : REQ-SOL-008, REQ-SOL-009, REQ-SOL-015, REQ-SOL-016, REQ-UI-010 -->
 <!-- ============================================================ -->
 
@@ -653,7 +653,7 @@ Feature: Chaîne alternée de candidats avec changement de chiffre
 <!-- REQ-SOL-018 : X-Wing                                         -->
 <!-- Catégorie : Solver                                           -->
 <!-- Priorité  : Must                                             -->
-<!-- Statut    : Testé                                            -->
+<!-- Statut    : Testé                                           -->
 <!-- Lié à     : REQ-SOL-010, REQ-SOL-009, REQ-SOL-020            -->
 <!-- ============================================================ -->
 
@@ -734,7 +734,7 @@ Feature: Détection et application d'un X-Wing
 <!-- REQ-SOL-019 : XYZ-Wing                                       -->
 <!-- Catégorie : Solver                                           -->
 <!-- Priorité  : Must                                             -->
-<!-- Statut    : Testé                                            -->
+<!-- Statut    : Testé                                           -->
 <!-- Lié à     : REQ-SOL-008, REQ-UI-010                          -->
 <!-- ============================================================ -->
 
@@ -829,7 +829,7 @@ Feature: Détection et application d'un XYZ-Wing
 <!-- REQ-SOL-020 : Sashimi X-Wing                                 -->
 <!-- Catégorie : Solver                                           -->
 <!-- Priorité  : Should                                           -->
-<!-- Statut    : Testé                                            -->
+<!-- Statut    : Testé                                           -->
 <!-- Lié à     : REQ-SOL-018, REQ-SOL-010                         -->
 <!-- ============================================================ -->
 
@@ -934,7 +934,7 @@ Feature: Détection et application d'un Sashimi X-Wing
 <!-- REQ-SOL-021 : BUG+1 (danse des espions)                      -->
 <!-- Catégorie : Solver                                           -->
 <!-- Priorité  : Should                                           -->
-<!-- Statut    : Testé                                            -->
+<!-- Statut    : Testé                                           -->
 <!-- Lié à     : REQ-SOL-011, REQ-SOL-013, REQ-SOL-016            -->
 <!-- ============================================================ -->
 
@@ -1050,7 +1050,7 @@ Feature: Détection et application d'un BUG+1
 <!-- REQ-UI-001 : Saisie d'une nouvelle grille                    -->
 <!-- Catégorie : UI                                               -->
 <!-- Priorité  : Must                                             -->
-<!-- Statut    : Testé                                            -->
+<!-- Statut    : Testé                                           -->
 <!-- ============================================================ -->
 
 Feature: Saisie et validation d'une nouvelle grille (mode setup)
@@ -1075,7 +1075,7 @@ Feature: Saisie et validation d'une nouvelle grille (mode setup)
 <!-- REQ-UI-002 : Navigation clavier                              -->
 <!-- Catégorie : UI                                               -->
 <!-- Priorité  : Must                                             -->
-<!-- Statut    : Testé                                            -->
+<!-- Statut    : Testé                                           -->
 <!-- ============================================================ -->
 
 Feature: Navigation au clavier dans la grille
@@ -1094,7 +1094,7 @@ Feature: Navigation au clavier dans la grille
 <!-- REQ-UI-003 : Mode annotation et mode chiffre                 -->
 <!-- Catégorie : UI                                               -->
 <!-- Priorité  : Must                                             -->
-<!-- Statut    : Testé                                            -->
+<!-- Statut    : Testé                                           -->
 <!-- ============================================================ -->
 
 Feature: Basculement entre mode annotation (crayon) et mode chiffre
@@ -1151,7 +1151,7 @@ Feature: Basculement entre mode annotation (crayon) et mode chiffre
 <!-- REQ-UI-004 : Clic souris                                     -->
 <!-- Catégorie : UI                                               -->
 <!-- Priorité  : Must                                             -->
-<!-- Statut    : Testé                                            -->
+<!-- Statut    : Testé                                           -->
 <!-- ============================================================ -->
 
 Feature: Sélection d'une case par clic souris
@@ -1170,7 +1170,7 @@ Feature: Sélection d'une case par clic souris
 <!-- REQ-UI-005 : Undo et Redo                                    -->
 <!-- Catégorie : UI                                               -->
 <!-- Priorité  : Must                                             -->
-<!-- Statut    : Testé                                            -->
+<!-- Statut    : Testé                                           -->
 <!-- Lié à     : REQ-DOM-003                                      -->
 <!-- ============================================================ -->
 
@@ -1198,7 +1198,7 @@ Feature: Annulation et rétablissement des actions (Undo/Redo)
 <!-- REQ-UI-006 : Réinitialisation à l'énoncé                     -->
 <!-- Catégorie : UI                                               -->
 <!-- Priorité  : Must                                             -->
-<!-- Statut    : Testé                                            -->
+<!-- Statut    : Testé                                           -->
 <!-- ============================================================ -->
 
 Feature: Réinitialisation de la grille à l'énoncé initial
@@ -1217,7 +1217,7 @@ Feature: Réinitialisation de la grille à l'énoncé initial
 <!-- REQ-UI-007 : Tableau de suivi des chiffres                   -->
 <!-- Catégorie : UI                                               -->
 <!-- Priorité  : Should                                           -->
-<!-- Statut    : Testé                                            -->
+<!-- Statut    : Testé                                           -->
 <!-- ============================================================ -->
 
 Feature: Tableau de suivi de l'avancement par chiffre
@@ -1236,7 +1236,7 @@ Feature: Tableau de suivi de l'avancement par chiffre
 <!-- REQ-UI-008 : Visualisation des liens forts                   -->
 <!-- Catégorie : UI                                               -->
 <!-- Priorité  : Should                                           -->
-<!-- Statut    : Testé                                            -->
+<!-- Statut    : Testé                                           -->
 <!-- ============================================================ -->
 
 Feature: Visualisation des liens forts sur la grille
@@ -1263,7 +1263,7 @@ Feature: Visualisation des liens forts sur la grille
 <!-- REQ-UI-009 : Touche magique                                  -->
 <!-- Catégorie : UI                                               -->
 <!-- Priorité  : Must                                             -->
-<!-- Statut    : Testé                                            -->
+<!-- Statut    : Testé                                           -->
 <!-- Lié à     : REQ-SOL-014                                      -->
 <!-- ============================================================ -->
 
@@ -1289,7 +1289,7 @@ Feature: Touche magique — évaluation complète et déblocage des techniques a
 <!-- REQ-UI-010 : Visualisation des indices de stratégie          -->
 <!-- Catégorie : UI                                               -->
 <!-- Priorité  : Must                                             -->
-<!-- Statut    : Testé                                            -->
+<!-- Statut    : Testé                                           -->
 <!-- ============================================================ -->
 
 Feature: Affichage et application d'un indice de stratégie
@@ -1404,7 +1404,7 @@ Feature: Signalement des erreurs du joueur
 <!-- REQ-STO-001 : Sauvegarde et chargement d'une partie          -->
 <!-- Catégorie : Storage                                           -->
 <!-- Priorité  : Must                                             -->
-<!-- Statut    : Testé                                            -->
+<!-- Statut    : Testé                                           -->
 <!-- ============================================================ -->
 
 Feature: Sauvegarde et restauration complète d'une partie en JSON
@@ -1435,7 +1435,7 @@ Feature: Sauvegarde et restauration complète d'une partie en JSON
 <!-- REQ-STO-002 : Validation du format de fichier                -->
 <!-- Catégorie : Storage                                           -->
 <!-- Priorité  : Must                                             -->
-<!-- Statut    : Testé                                            -->
+<!-- Statut    : Testé                                           -->
 <!-- ============================================================ -->
 
 Feature: Validation et rejet des fichiers de sauvegarde invalides
@@ -1538,7 +1538,7 @@ Feature: Journal des erreurs dans le fichier de sauvegarde
 <!-- REQ-TRV-001 : Historique Undo/Redo sans doublon à vide       -->
 <!-- Catégorie : Transverse                                        -->
 <!-- Priorité  : Must                                             -->
-<!-- Statut    : Testé                                            -->
+<!-- Statut    : Testé                                           -->
 <!-- ============================================================ -->
 
 Feature: Historique Undo/Redo basé sur des snapshots immuables
@@ -1592,7 +1592,7 @@ Feature: Détection des erreurs de jeu
 <!-- REQ-TRV-003 : Installation d'un binaire autoporteur          -->
 <!-- Catégorie : Transverse                                       -->
 <!-- Priorité  : Should                                           -->
-<!-- Statut    : Testé                                            -->
+<!-- Statut    : Testé                                           -->
 <!-- Lié à     : REQ-UI-001                                       -->
 <!-- ============================================================ -->
 
@@ -1720,7 +1720,7 @@ Feature: Installation de l'application en un exécutable autoporteur avec lanceu
 <!-- REQ-WEB-001 : Publication statique sur GitHub Pages          -->
 <!-- Catégorie : Web                                              -->
 <!-- Priorité  : Must                                             -->
-<!-- Statut    : Testé                                            -->
+<!-- Statut    : Testé                                           -->
 <!-- Lié à     : REQ-WEB-002                                      -->
 <!-- ============================================================ -->
 
@@ -1786,7 +1786,7 @@ Feature: Application web statique publiée sur GitHub Pages
 <!-- REQ-WEB-002 : Application installable et utilisable hors ligne -->
 <!-- Catégorie : Web                                              -->
 <!-- Priorité  : Must                                             -->
-<!-- Statut    : Testé                                            -->
+<!-- Statut    : Testé                                           -->
 <!-- Lié à     : REQ-WEB-001                                      -->
 <!-- ============================================================ -->
 
@@ -1840,7 +1840,7 @@ Feature: Application web progressive (PWA)
 <!-- REQ-WEB-003 : Fixtures de parité exportées depuis Python v2.3 -->
 <!-- Catégorie : Web                                              -->
 <!-- Priorité  : Must                                             -->
-<!-- Statut    : Testé                                            -->
+<!-- Statut    : Testé                                           -->
 <!-- Lié à     : REQ-SOL-001, REQ-STO-001                         -->
 <!-- ============================================================ -->
 
@@ -1966,7 +1966,7 @@ Feature: Fixtures de parité exportées depuis Python v2.3
 <!-- REQ-WEB-004 : Moteur de grille et historique en TypeScript   -->
 <!-- Catégorie : Web                                              -->
 <!-- Priorité  : Must                                             -->
-<!-- Statut    : Testé                                            -->
+<!-- Statut    : Testé                                           -->
 <!-- Lié à     : REQ-DOM-001, REQ-DOM-002, REQ-DOM-003, REQ-TRV-001, REQ-SOL-016, REQ-WEB-003 -->
 <!-- ============================================================ -->
 
@@ -2050,7 +2050,7 @@ Feature: Grille, historique Undo/Redo et solution de référence identiques à l
 <!-- REQ-WEB-005 : Sauvegarde et chargement JSON (schéma 3)       -->
 <!-- Catégorie : Web                                              -->
 <!-- Priorité  : Must                                             -->
-<!-- Statut    : Testé                                            -->
+<!-- Statut    : Testé                                           -->
 <!-- Lié à     : REQ-STO-001, REQ-STO-002, REQ-STO-003, REQ-WEB-004 -->
 <!-- ============================================================ -->
 
@@ -2108,7 +2108,7 @@ Feature: Fichier de partie échangeable avec la version Python
 <!-- REQ-WEB-006 : Interface de jeu avec annotations et Undo/Redo -->
 <!-- Catégorie : Web                                              -->
 <!-- Priorité  : Must                                             -->
-<!-- Statut    : Testé                                            -->
+<!-- Statut    : Testé                                           -->
 <!-- Lié à     : REQ-UI-001, REQ-UI-002, REQ-UI-003, REQ-UI-004, REQ-UI-005, REQ-WEB-004 -->
 <!-- ============================================================ -->
 
@@ -2218,7 +2218,7 @@ Feature: Jouer une grille au doigt ou au clavier avec annotations et Undo/Redo i
 <!-- REQ-WEB-007 : Export, import et reprise automatique          -->
 <!-- Catégorie : Web                                              -->
 <!-- Priorité  : Must                                             -->
-<!-- Statut    : Testé                                            -->
+<!-- Statut    : Testé                                           -->
 <!-- Lié à     : REQ-WEB-005, REQ-WEB-006, REQ-STO-001            -->
 <!-- ============================================================ -->
 
@@ -2270,7 +2270,7 @@ Feature: Garder ses parties : fichier JSON et reprise automatique
 <!-- REQ-WEB-008 : Touche magique (évaluation complète)           -->
 <!-- Catégorie : Web                                              -->
 <!-- Priorité  : Must                                             -->
-<!-- Statut    : Testé                                            -->
+<!-- Statut    : Testé                                           -->
 <!-- Lié à     : REQ-SOL-014, REQ-SOL-002, REQ-SOL-003, REQ-UI-009, REQ-WEB-004, REQ-WEB-006 -->
 <!-- ============================================================ -->
 
@@ -2316,7 +2316,7 @@ Feature: Remplir les candidats et poser les singles évidents en un clic
 <!-- REQ-WEB-009 : Boutons Naked Single et Hidden Single          -->
 <!-- Catégorie : Web                                              -->
 <!-- Priorité  : Should                                           -->
-<!-- Statut    : Testé                                            -->
+<!-- Statut    : Testé                                           -->
 <!-- Lié à     : REQ-SOL-001, REQ-SOL-002, REQ-WEB-008, REQ-WEB-006 -->
 <!-- ============================================================ -->
 
@@ -2388,7 +2388,7 @@ Feature: Poser d'un clic les singles évidents
 <!-- REQ-WEB-010 : Barre d'outils compacte et menu                -->
 <!-- Catégorie : Web                                              -->
 <!-- Priorité  : Should                                           -->
-<!-- Statut    : Testé                                            -->
+<!-- Statut    : Testé                                           -->
 <!-- Lié à     : REQ-WEB-006, REQ-WEB-007                         -->
 <!-- ============================================================ -->
 
@@ -2434,7 +2434,7 @@ Feature: Un écran de jeu moins chargé
 <!-- REQ-WEB-011 : Validation par l'oracle et « Où est mon erreur ? » -->
 <!-- Catégorie : Web                                              -->
 <!-- Priorité  : Should                                           -->
-<!-- Statut    : Testé                                            -->
+<!-- Statut    : Testé                                           -->
 <!-- Lié à     : REQ-UI-011, REQ-SOL-016, REQ-STO-003, REQ-WEB-004, REQ-WEB-006 -->
 <!-- ============================================================ -->
 
@@ -2531,7 +2531,7 @@ Feature: Voir ses erreurs en direct ou les demander quand on est bloqué
 <!-- REQ-WEB-012 : Réinitialiser la grille à l'énoncé             -->
 <!-- Catégorie : Web                                              -->
 <!-- Priorité  : Should                                           -->
-<!-- Statut    : Testé                                            -->
+<!-- Statut    : Testé                                           -->
 <!-- Lié à     : REQ-UI-006, REQ-DOM-003, REQ-TRV-001, REQ-WEB-010 -->
 <!-- ============================================================ -->
 
@@ -2566,7 +2566,7 @@ Feature: Repartir de l'énoncé sans le ressaisir
 <!-- REQ-WEB-013 : Mode Candidat (cycle d'un chiffre)             -->
 <!-- Catégorie : Web                                              -->
 <!-- Priorité  : Should                                           -->
-<!-- Statut    : Testé                                            -->
+<!-- Statut    : Testé                                           -->
 <!-- Lié à     : REQ-UI-007, REQ-SOL-014, REQ-SOL-002, REQ-SOL-003, REQ-WEB-008, REQ-WEB-010 -->
 <!-- ============================================================ -->
 
@@ -2624,7 +2624,7 @@ Feature: Évaluer un chiffre en un toucher
 <!-- REQ-WEB-014 : Réduction ligne → bloc (pointage dans l'autre sens) -->
 <!-- Catégorie : Web                                              -->
 <!-- Priorité  : Should                                           -->
-<!-- Statut    : Testé                                            -->
+<!-- Statut    : Testé                                           -->
 <!-- Lié à     : REQ-SOL-003, REQ-WEB-008, REQ-WEB-013            -->
 <!-- ============================================================ -->
 
@@ -2675,7 +2675,7 @@ Feature: Retirer d'un bloc le chiffre qu'une ligne ou une colonne y enferme
 <!-- REQ-WEB-015 : Naked Pair, Hidden Pair, Naked Triple, Hidden Triple (moteur) -->
 <!-- Catégorie : Web                                              -->
 <!-- Priorité  : Must                                             -->
-<!-- Statut    : Spécifié                                         -->
+<!-- Statut    : Testé                                            -->
 <!-- Lié à     : REQ-SOL-004, REQ-SOL-005, REQ-SOL-006, REQ-SOL-007, REQ-WEB-003 -->
 <!-- ============================================================ -->
 Feature: Trouver un indice de paire ou de triplet
@@ -2748,7 +2748,7 @@ Feature: Trouver un indice de paire ou de triplet
 <!-- REQ-WEB-016 : Chercher et valider un indice de technique (écran de jeu) -->
 <!-- Catégorie : Web                                              -->
 <!-- Priorité  : Must                                             -->
-<!-- Statut    : Spécifié                                         -->
+<!-- Statut    : Testé                                            -->
 <!-- Lié à     : REQ-WEB-015                                      -->
 <!-- ============================================================ -->
 Feature: Chercher, lire et valider un indice
@@ -2811,7 +2811,7 @@ Feature: Chercher, lire et valider un indice
 <!-- REQ-CAM-001 : Choisir ou prendre une photo de la grille      -->
 <!-- Catégorie : Web                                              -->
 <!-- Priorité  : Must                                             -->
-<!-- Statut    : Testé                                            -->
+<!-- Statut    : Testé                                           -->
 <!-- Lié à     : REQ-CAM-002                                      -->
 <!-- ============================================================ -->
 
@@ -2855,7 +2855,7 @@ Feature: Charger une grille à partir d'une photo
 <!-- REQ-CAM-002 : Localiser et redresser la grille               -->
 <!-- Catégorie : Web                                              -->
 <!-- Priorité  : Must                                             -->
-<!-- Statut    : Testé                                            -->
+<!-- Statut    : Testé                                           -->
 <!-- Lié à     : REQ-CAM-001, REQ-CAM-003                         -->
 <!-- ============================================================ -->
 
@@ -2895,7 +2895,7 @@ Feature: Trouver la grille dans l'image et la ramener à un carré
 <!-- REQ-CAM-003 : Reconnaître les chiffres des 81 cases          -->
 <!-- Catégorie : Web                                              -->
 <!-- Priorité  : Must                                             -->
-<!-- Statut    : Testé                                            -->
+<!-- Statut    : Testé                                           -->
 <!-- Lié à     : REQ-CAM-002, REQ-CAM-004                         -->
 <!-- ============================================================ -->
 
@@ -2926,7 +2926,7 @@ Feature: Lire les chiffres imprimés de la grille
 <!-- REQ-CAM-004 : Écran de vérification éditable                 -->
 <!-- Catégorie : Web                                              -->
 <!-- Priorité  : Must                                             -->
-<!-- Statut    : Testé                                            -->
+<!-- Statut    : Testé                                           -->
 <!-- Lié à     : REQ-CAM-003, REQ-WEB-006, REQ-WEB-004            -->
 <!-- ============================================================ -->
 
@@ -2978,7 +2978,7 @@ Feature: Vérifier et corriger la grille reconnue avant de jouer
 <!-- REQ-CAM-005 : Orientation de la grille photographiée         -->
 <!-- Catégorie : Web                                              -->
 <!-- Priorité  : Must                                             -->
-<!-- Statut    : Testé                                            -->
+<!-- Statut    : Testé                                           -->
 <!-- Lié à     : REQ-CAM-001, REQ-CAM-003, REQ-CAM-004            -->
 <!-- ============================================================ -->
 

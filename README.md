@@ -12,8 +12,8 @@ Le moteur y est porté en TypeScript par étapes, l'interface est écrite en Rea
 Application installable et publiable sur GitHub Pages. On peut photographier une grille imprimée, même à l'envers (ou choisir une capture
 d'écran), vérifier ce qui a été lu, puis jouer avec chiffres et annotations, annuler et rétablir tous ses coups,
 enregistrer la partie dans un fichier JSON identique à celui de la version Python (historique compris), l'ouvrir, et
-reprendre la partie en cours à la réouverture. La photo est lue dans le navigateur, sans envoi d'image. Les indices
-(techniques de résolution) sont à venir.
+reprendre la partie en cours à la réouverture. La photo est lue dans le navigateur, sans envoi d'image. Indices de
+résolution : Naked Pair, Hidden Pair, Naked Triple et Hidden Triple (les autres techniques sont à venir).
 
 ## Prérequis
 
@@ -24,7 +24,7 @@ Node 24 ou plus récent (voir `.nvmrc`). Vite 8 exige Node 20.19+ ou 22.12+, Vit
 ```bash
 npm install            # dépendances
 npm run dev            # serveur de développement (http://localhost:5173/)
-npm test               # 308 tests (Vitest)
+npm test               # 334 tests (Vitest)
 npm run lint           # oxlint
 npm run build          # vérification des types puis construction dans dist/
 npm run preview        # sert dist/ sous /Assistant-Sudoku-Gael/, comme GitHub Pages

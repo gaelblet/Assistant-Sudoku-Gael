@@ -1,11 +1,11 @@
-# Guide utilisateur — Assistant Sudoku (version web) v0.9.1
+# Guide utilisateur — Assistant Sudoku (version web) v1.0.0
 
 ## Table des matières
 
 1. [Ouvrir et installer l'application](#1-ouvrir-et-installer-lapplication)
 2. [Charger une grille](#2-charger-une-grille)
 3. [Jouer et annoter](#3-jouer-et-annoter)
-4. [Les aides : Touche magique, Naked Single, Hidden Single](#4-les-aides--touche-magique-naked-single-hidden-single)
+4. [Les aides : Touche magique, singles et techniques](#4-les-aides--touche-magique-singles-et-techniques)
 5. [Vérifier ses erreurs](#5-vérifier-ses-erreurs)
 6. [Garder ses parties](#6-garder-ses-parties)
 7. [Raccourcis clavier](#7-raccourcis-clavier)
@@ -153,7 +153,7 @@ Deux petits boutons fléchés, à gauche de la barre d'outils :
 
 ---
 
-## 4. Les aides : Touche magique, Naked Single, Hidden Single
+## 4. Les aides : Touche magique, singles et techniques
 
 Trois boutons sous le pavé, dans le groupe « Aides à la résolution ». Chacun agit en **un seul coup annulable**, et une
 ligne sous les boutons annonce ce qui a été fait.
@@ -187,6 +187,27 @@ les candidats présents. Il n'ajoute aucun candidat : annotez d'abord (à la mai
 
 > Sans aucun candidat dans la grille, Naked Single et Hidden Single l'indiquent et vous invitent à lancer la Touche magique
 > ou à annoter.
+
+### Techniques : Naked Pair, Hidden Pair, Naked Triple, Hidden Triple
+Sous les aides, une ligne propose une liste de techniques, **Chercher** et **Valider le coup**. Les indices sont les mêmes que
+dans la version Python.
+
+1. Choisissez une technique dans la liste, puis touchez **Chercher**. L'explication s'affiche sous les boutons, par exemple
+   « Naked Pair ({1, 3}) en L2C1 et L5C1 (colonne 1) : éliminer 1 et 3 en L3C1, L7C1, L8C1. ».
+2. Sur la grille, les cases qui forment la paire ou le triplet sont **en jaune**, les cases où des candidats vont disparaître
+   **en vert**, et ces candidats sont **cerclés de rouge**.
+3. **Valider le coup** retire ces candidats, en un seul coup. Annuler les remet. Tout autre geste (poser un chiffre, annoter,
+   changer de technique, une autre aide) fait disparaître l'indice sans rien changer.
+
+Une paire ou un triplet n'est proposé que s'il retire au moins un candidat. Il faut des candidats dans la grille : sans eux,
+le message vous invite à lancer la Touche magique ou à annoter. La recherche ne modifie ni la grille ni l'historique.
+
+| Technique | Ce qu'elle trouve |
+|-----------|-------------------|
+| Naked Pair | deux cases d'une maison qui n'ont que les deux mêmes candidats : ces chiffres sortent des autres cases de la maison |
+| Hidden Pair | deux chiffres qui n'ont que les deux mêmes places dans une maison : les autres candidats de ces deux cases sortent |
+| Naked Triple | trois cases d'une maison dont les candidats réunis sont trois chiffres : ces chiffres sortent des autres cases |
+| Hidden Triple | trois chiffres confinés à trois cases d'une maison : les autres candidats de ces cases sortent |
 
 ---
 
@@ -299,12 +320,12 @@ Sur Mac, **⌘** remplace **Ctrl**.
 
 ## 8. Ce que la version web ne fait pas encore
 
-La version web reprend le jeu, les annotations, l'historique complet, la Touche magique, les deux singles et la validation
+La version web reprend le jeu, les annotations, l'historique complet, la Touche magique, les deux singles, les paires et triplets et la validation
 (DIFFÉRÉ / IMMÉDIAT, « Où est mon erreur ? ») de la version Python. Il lui manque encore :
 
 | Dans la version Python | Version web |
 |------------------------|-------------|
-| Indices des techniques avancées (X-Wing, XY-Wing, Swordfish, AIC, ALS-XZ…) | Pas encore |
+| Indices de Pointing, X-Wing, XY-Wing, Swordfish, AIC, ALS-XZ… | Pas encore (déjà : paires et triplets) |
 | Tableau de suivi des chiffres | Pas encore |
 | Affichage des liens forts | Pas encore |
 | Lecture d'une grille par photo | **Seulement dans la version web** |
