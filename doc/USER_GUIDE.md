@@ -1,4 +1,4 @@
-# Guide utilisateur — Assistant Sudoku (version web) v1.0.0
+# Guide utilisateur — Assistant Sudoku (version web) v1.1.0
 
 ## Table des matières
 
@@ -188,7 +188,7 @@ les candidats présents. Il n'ajoute aucun candidat : annotez d'abord (à la mai
 > Sans aucun candidat dans la grille, Naked Single et Hidden Single l'indiquent et vous invitent à lancer la Touche magique
 > ou à annoter.
 
-### Techniques : Naked Pair, Hidden Pair, Naked Triple, Hidden Triple
+### Techniques : paires, triplets, rectangles et BUG+1
 Sous les aides, une ligne propose une liste de techniques, **Chercher** et **Valider le coup**. Les indices sont les mêmes que
 dans la version Python.
 
@@ -196,7 +196,7 @@ dans la version Python.
    « Naked Pair ({1, 3}) en L2C1 et L5C1 (colonne 1) : éliminer 1 et 3 en L3C1, L7C1, L8C1. ».
 2. Sur la grille, les cases qui forment la paire ou le triplet sont **en jaune**, les cases où des candidats vont disparaître
    **en vert**, et ces candidats sont **cerclés de rouge**.
-3. **Valider le coup** retire ces candidats, en un seul coup. Annuler les remet. Tout autre geste (poser un chiffre, annoter,
+3. **Valider le coup** retire ces candidats (ou, pour BUG+1, pose le chiffre et sélectionne la case), en un seul coup. Annuler les remet. Tout autre geste (poser un chiffre, annoter,
    changer de technique, une autre aide) fait disparaître l'indice sans rien changer.
 
 Une paire ou un triplet n'est proposé que s'il retire au moins un candidat. Il faut des candidats dans la grille : sans eux,
@@ -208,6 +208,12 @@ le message vous invite à lancer la Touche magique ou à annoter. La recherche n
 | Hidden Pair | deux chiffres qui n'ont que les deux mêmes places dans une maison : les autres candidats de ces deux cases sortent |
 | Naked Triple | trois cases d'une maison dont les candidats réunis sont trois chiffres : ces chiffres sortent des autres cases |
 | Hidden Triple | trois chiffres confinés à trois cases d'une maison : les autres candidats de ces cases sortent |
+| Unique Rectangle | quatre cases en rectangle sur deux blocs qui partagent une paire {a, b} : si trois n'ont que cette paire (type 1), a et b sortent de la quatrième ; si deux cases en ont un même chiffre en plus (type 2), ce chiffre sort des cases qui voient les deux |
+| Hidden Rectangle | rectangle sur deux blocs où des liens forts sur ses lignes et colonnes forcent l'élimination d'un chiffre dans l'un des coins |
+| BUG+1 | toutes les cases vides ont deux candidats sauf une qui en a trois : le chiffre qui évite un « BUG » est posé dans cette case |
+
+Unique Rectangle, Hidden Rectangle et BUG+1 **supposent que la grille a une solution unique** : c'est le cas d'une grille bien
+construite, mais l'assistant ne le vérifie pas à ce moment-là.
 
 ---
 
@@ -320,12 +326,12 @@ Sur Mac, **⌘** remplace **Ctrl**.
 
 ## 8. Ce que la version web ne fait pas encore
 
-La version web reprend le jeu, les annotations, l'historique complet, la Touche magique, les deux singles, les paires et triplets et la validation
+La version web reprend le jeu, les annotations, l'historique complet, la Touche magique, les deux singles, les paires, triplets, rectangles, BUG+1 et la validation
 (DIFFÉRÉ / IMMÉDIAT, « Où est mon erreur ? ») de la version Python. Il lui manque encore :
 
 | Dans la version Python | Version web |
 |------------------------|-------------|
-| Indices de Pointing, X-Wing, XY-Wing, Swordfish, AIC, ALS-XZ… | Pas encore (déjà : paires et triplets) |
+| Indices de Pointing, X-Wing, XY-Wing, Swordfish, AIC, ALS-XZ… | Pas encore (déjà : paires, triplets, rectangles, BUG+1) |
 | Tableau de suivi des chiffres | Pas encore |
 | Affichage des liens forts | Pas encore |
 | Lecture d'une grille par photo | **Seulement dans la version web** |

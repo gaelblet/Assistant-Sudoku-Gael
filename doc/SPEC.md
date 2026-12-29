@@ -2809,7 +2809,7 @@ Feature: Chercher, lire et valider un indice
 <!-- REQ-WEB-017 : Unique Rectangle, Hidden Rectangle, BUG+1 (moteur) -->
 <!-- Catégorie : Web                                              -->
 <!-- Priorité  : Must                                             -->
-<!-- Statut    : Spécifié                                         -->
+<!-- Statut    : Testé                                            -->
 <!-- Lié à     : REQ-SOL-011, REQ-SOL-012, REQ-SOL-013, REQ-SOL-021, REQ-WEB-015 -->
 <!-- ============================================================ -->
 Feature: Trouver un indice de rectangle ou de BUG+1
@@ -2876,7 +2876,7 @@ Feature: Trouver un indice de rectangle ou de BUG+1
 <!-- REQ-WEB-018 : Indices de rectangle et de BUG+1 dans l'écran de jeu -->
 <!-- Catégorie : Web                                              -->
 <!-- Priorité  : Must                                             -->
-<!-- Statut    : Spécifié                                         -->
+<!-- Statut    : Testé                                            -->
 <!-- Lié à     : REQ-WEB-016, REQ-WEB-017                         -->
 <!-- ============================================================ -->
 Feature: Chercher et valider un rectangle ou un BUG+1
