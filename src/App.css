@@ -367,3 +367,10 @@ button.suggestion {
   color: #5b21b6;
   font-weight: 600;
 }
+
+.candidates .hint-place {
+  border-radius: 50%;
+  background: #16a34a;
+  color: #fff;
+  font-weight: 700;
+}

@@ -37,6 +37,8 @@ describe('REQ-WEB-016 : chercher et valider un indice', () => {
     show(pairGame())
     const options = within(screen.getByRole('combobox', { name: 'Technique' })).getAllByRole('option')
     expect(options.map((o) => o.textContent)).toEqual([
+      'Hidden Single',
+      'Naked Single',
       'Naked Pair',
       'Hidden Pair',
       'Naked Triple',
@@ -177,7 +179,7 @@ describe('REQ-WEB-018 : rectangles et BUG+1', () => {
     search()
     const [cellIndex, digit] = p.hints.bug_plus_one!.placements[0]!
     const label = `L${Math.floor(cellIndex / 9) + 1}C${(cellIndex % 9) + 1}`
-    expect(cell(label)).toHaveAttribute('data-hint', 'focus')
+    expect(cell(label)).toHaveAttribute('data-hint', 'target')
     expect(screen.getByRole('status')).toHaveTextContent(`poser ${digit} en ${label}`)
     fireEvent.click(validate())
     expect(game.board.value(cellIndex)).toBe(digit)
@@ -225,17 +227,19 @@ describe('REQ-WEB-020 : suggestion de la Touche magique', () => {
     expect(document.querySelector('[data-hint]')).not.toBeNull()
   })
 
-  // Scenario REQ-WEB-020-S09
-  it('suggère un single et le lance', () => {
+  // Scenarios REQ-WEB-020-S09 et REQ-WEB-021-S06
+  it('suggère un single et l’illustre au lieu de le poser', () => {
     const { game, step } = stableGame(isSingle)
     show(game)
     magic()
     const name = step === 'naked_single' ? 'Naked Single' : 'Hidden Single'
     expect(screen.getByRole('status')).toHaveTextContent(`Technique suggérée : ${name}.`)
-    fireEvent.click(screen.getByRole('button', { name: `Lancer ${name}` }))
+    fireEvent.click(screen.getByRole('button', { name: `Chercher ${name}` }))
+    expect(game.history.undoCount()).toBe(0)
+    expect(screen.getByRole('status')).toHaveTextContent(`${name} :`)
+    expect(validate()).toBeEnabled()
+    fireEvent.click(validate())
     expect(game.history.undoCount()).toBe(1)
-    expect(screen.getByRole('status')).toHaveTextContent(name)
-    expect(screen.queryByRole('button', { name: /^Lancer / })).toBeNull()
   })
 
   // Scenario REQ-WEB-020-S06
@@ -246,7 +250,7 @@ describe('REQ-WEB-020 : suggestion de la Touche magique', () => {
     show(evaluated)
     magic()
     expect(screen.getByRole('status')).toHaveTextContent('Aucune technique disponible ne permet d’avancer.')
-    expect(screen.queryByRole('button', { name: /^(Chercher|Lancer) / })).toBeNull()
+    expect(screen.queryByRole('button', { name: /^Chercher / })).toBeNull()
   })
 
   // Scenario REQ-WEB-020-S07
@@ -255,7 +259,7 @@ describe('REQ-WEB-020 : suggestion de la Touche magique', () => {
     magic()
     expect(screen.getByRole('status')).toHaveTextContent('729 candidats ajoutés')
     expect(screen.getByRole('status')).not.toHaveTextContent('suggérée')
-    expect(screen.queryByRole('button', { name: /^(Chercher|Lancer) / })).toBeNull()
+    expect(screen.queryByRole('button', { name: /^Chercher / })).toBeNull()
   })
 
   // Scenario REQ-WEB-020-S08
@@ -267,5 +271,56 @@ describe('REQ-WEB-020 : suggestion de la Touche magique', () => {
     fireEvent.click(cell('L5C5'))
     fireEvent.click(within(screen.getByRole('group', { name: 'Chiffres' })).getByRole('button', { name: '5' }))
     expect(screen.queryByRole('button', { name: /^Chercher / })).toBeNull()
+  })
+})
+
+// Feature: singles comme indices (REQ-WEB-021)
+describe('REQ-WEB-021 : Naked Single et Hidden Single', () => {
+  const maestro = [...'..6.4.3...8..9..5.1.......8.........5...81..962....5..3....9.1.....4...7...2..'].map((c) => (c === '.' ? null : Number(c)))
+  const aids = () => within(screen.getByRole('group', { name: 'Aides à la résolution' }))
+
+  // Scenario REQ-WEB-021-S02
+  it('illustre un Hidden Single sans le poser', () => {
+    const game = Game.fromGivens(maestro)
+    for (let d = 1; d <= 9; d++) game.board.populateCandidatesForDigit(d)
+    show(game)
+    fireEvent.click(aids().getByRole('button', { name: 'Hidden Single' }))
+    expect(game.history.undoCount()).toBe(0)
+    expect(screen.getByRole('status')).toHaveTextContent(/^Hidden Single : \d n'est présent qu'en L\dC\d dans (ligne|colonne|bloc) \d\.$/)
+    expect(screen.getByRole('combobox', { name: 'Technique' })).toHaveValue('hidden_single')
+    expect(validate()).toBeEnabled()
+    expect(document.querySelectorAll('[data-hint="focus"]').length).toBeGreaterThanOrEqual(1)
+    expect(document.querySelectorAll('[data-hint="target"]')).toHaveLength(1)
+    expect(document.querySelectorAll('.hint-place')).toHaveLength(1)
+  })
+
+  // Scenario REQ-WEB-021-S03
+  it('pose un seul chiffre à « Valider le coup », sélectionne la case, et Annuler le retire', () => {
+    const game = Game.fromGivens(maestro)
+    for (let d = 1; d <= 9; d++) game.board.populateCandidatesForDigit(d)
+    show(game)
+    fireEvent.click(aids().getByRole('button', { name: 'Hidden Single' }))
+    const target = Number((document.querySelector('[data-hint="target"]') as HTMLElement).dataset.cell)
+    fireEvent.click(validate())
+    expect(game.board.value(target)).not.toBeNull()
+    expect(screen.getByRole('status')).toHaveTextContent(/^Hidden Single \(\d\) appliqué \(1 action\)\.$/)
+    expect(document.querySelector('[aria-selected="true"]')).toHaveAttribute('data-cell', String(target))
+    expect(game.history.undoCount()).toBe(1)
+    fireEvent.click(screen.getByRole('button', { name: 'Annuler' }))
+    expect(game.board.value(target)).toBeNull()
+    expect(Array.from({ length: 81 }, (_, i) => game.board.value(i)).filter((v) => v !== null)).toHaveLength(21)
+  })
+
+  // Scenario REQ-WEB-021-S04
+  it('invite à remplir les candidats, puis annonce qu’aucun indice n’existe', () => {
+    const game = Game.fromGivens(maestro)
+    show(game)
+    fireEvent.click(aids().getByRole('button', { name: 'Naked Single' }))
+    expect(screen.getByRole('status')).toHaveTextContent('Aucun indice détecté pour Naked Single : la grille n’a pas de candidats.')
+    fireEvent.click(aids().getByRole('button', { name: /Touche magique/ }))
+    fireEvent.click(aids().getByRole('button', { name: 'Naked Single' }))
+    expect(screen.getByRole('status')).toHaveTextContent(/Aucun indice détecté pour Naked Single\.$/)
+    expect(validate()).toBeDisabled()
+    expect(game.history.undoCount()).toBe(1)
   })
 })

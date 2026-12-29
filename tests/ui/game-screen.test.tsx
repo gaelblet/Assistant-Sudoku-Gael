@@ -184,7 +184,6 @@ describe('REQ-WEB-006 : saisie', () => {
 })
 
 describe('REQ-WEB-009 : boutons Naked Single et Hidden Single', () => {
-  const maestro = [...'..6.4.3...8..9..5.1.......8.........5...81..962....5..3....9.1.....4...7...2..'].map((c) => (c === '.' ? null : Number(c)))
   const solving = () => within(screen.getByRole('group', { name: 'Aides à la résolution' }))
 
   // Scenario REQ-WEB-009-S07 : les boutons sont à côté de la Touche magique
@@ -195,36 +194,7 @@ describe('REQ-WEB-009 : boutons Naked Single et Hidden Single', () => {
     }
   })
 
-  // Scenario REQ-WEB-009-S08 : Hidden Single pose et annonce
-  it('pose les Hidden Singles, les annonce et sélectionne la dernière case posée', () => {
-    const game = Game.fromGivens(maestro)
-    show(game)
-    fireEvent.click(solving().getByRole('button', { name: 'Touche magique' })) // candidats, pointages, hidden singles
-    fireEvent.click(history('Annuler'))
-    for (let d = 1; d <= 9; d++) game.board.populateCandidatesForDigit(d) // annotations faites à la main
-    fireEvent.click(solving().getByRole('button', { name: 'Hidden Single' }))
-    expect(screen.getByRole('status')).toHaveTextContent(/^\d+ Hidden Singles? posés? jusqu’à épuisement : (\d en L\dC\d(, )?)+\.$/)
-    const last = Array.from({ length: 81 }, (_, i) => i).filter((i) => game.board.value(i) !== null && !game.board.isGiven(i)).length
-    expect(last).toBeGreaterThan(0)
-    expect(document.querySelector('[aria-selected="true"]')).not.toBeNull()
-    expect(game.history.undoCount()).toBe(1)
-    fireEvent.click(history('Annuler'))
-    expect(Array.from({ length: 81 }, (_, i) => game.board.value(i)).filter((v) => v !== null)).toHaveLength(21)
-  })
-
-  // Scenario REQ-WEB-009-S09 : Naked Single sans single, avec ou sans candidats
-  it('annonce l’absence de single, et invite à remplir les candidats quand il n’y en a pas', () => {
-    const game = Game.fromGivens(maestro)
-    show(game)
-    fireEvent.click(solving().getByRole('button', { name: 'Naked Single' }))
-    expect(screen.getByRole('status')).toHaveTextContent('Aucun Naked Single détecté : la grille n’a pas de candidats.')
-    fireEvent.click(solving().getByRole('button', { name: 'Touche magique' }))
-    fireEvent.click(solving().getByRole('button', { name: 'Naked Single' }))
-    expect(screen.getByRole('status')).toHaveTextContent('Aucun Naked Single détecté.')
-    expect(game.history.undoCount()).toBe(1)
-  })
 })
-
 describe('REQ-WEB-006 : Annuler et Rétablir', () => {
   // Scenario REQ-WEB-006-S11 : annuler puis rétablir
   it('annule trois coups puis en rétablit un', () => {

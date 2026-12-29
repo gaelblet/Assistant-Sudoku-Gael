@@ -1,10 +1,12 @@
 // Indices des techniques de résolution : paires et triplets nus et cachés (REQ-WEB-015), portés de solver.py (Python v2.3).
 import { type SudokuBoard, digitsOf } from './board'
-import { type Placement, findHiddenSingle, findNakedSingle } from './singles'
+import type { Placement } from './singles'
 import { CELLS, HOUSES, type House, PEERS, boxOf, cellLabel, colOf, rowOf } from './topology'
 
 /** Identifiant d'une technique, celui de la version Python. */
 export type TechniqueId =
+  | 'hidden_single'
+  | 'naked_single'
   | 'naked_pair'
   | 'hidden_pair'
   | 'naked_triple'
@@ -45,6 +47,8 @@ export interface Hint {
 
 /** Techniques proposées à l'écran, de la plus simple à la plus complexe (ordre du moteur Python). */
 export const TECHNIQUES: readonly { id: TechniqueId; name: string }[] = [
+  { id: 'hidden_single', name: 'Hidden Single' },
+  { id: 'naked_single', name: 'Naked Single' },
   { id: 'naked_pair', name: 'Naked Pair' },
   { id: 'hidden_pair', name: 'Hidden Pair' },
   { id: 'naked_triple', name: 'Naked Triple' },
@@ -490,21 +494,63 @@ export function findSashimiXWing(board: SudokuBoard, digit?: number): Hint | nul
   return null
 }
 
-/** Ce que la Touche magique peut suggérer quand elle ne trouve plus rien : un des deux singles, ou une technique. */
-export type NextStep = 'hidden_single' | 'naked_single' | TechniqueId
+/** Étape suggérée quand la Touche magique ne trouve plus rien : une technique, singles compris. */
+export type NextStep = TechniqueId
 
 /**
- * Première technique, par ordre de complexité croissante, qui permet d'avancer sur la grille actuelle, ou null. L'ordre est celui du
- * moteur Python : Hidden Single, Naked Single, puis les techniques de `TECHNIQUES`. Ne modifie pas la grille.
+ * Première technique, par ordre de complexité croissante, qui permet d'avancer sur la grille actuelle, ou null. L'ordre est celui de
+ * `TECHNIQUES`, qui suit le moteur Python. Ne modifie pas la grille.
  */
 export function findNextStep(board: SudokuBoard): NextStep | null {
-  if (findHiddenSingle(board) !== null) return 'hidden_single'
-  if (findNakedSingle(board) !== null) return 'naked_single'
   for (const technique of TECHNIQUES) if (findHint(board, technique.id) !== null) return technique.id
   return null
 }
 
+/** Premier chiffre qui n'a plus qu'une place dans une maison (REQ-SOL-002) : l'indice met la maison en avant et pose le chiffre. */
+export function findHiddenSingleHint(board: SudokuBoard, digit?: number): Hint | null {
+  for (const d of digit !== undefined ? [digit] : DIGITS) {
+    for (const house of HOUSES) {
+      const matching = house.cells.filter((cell) => board.hasCandidate(cell, d))
+      if (matching.length !== 1) continue
+      const target = matching[0]!
+      return {
+        strategyId: 'hidden_single',
+        title: `Hidden Single (${d})`,
+        explanation: `Hidden Single : ${d} n'est présent qu'en ${cellLabel(target)} dans ${houseLabel(house)}.`,
+        focus: [...house.cells],
+        placements: [{ cell: target, digit: d }],
+        eliminations: [],
+        links: [],
+      }
+    }
+  }
+  return null
+}
+
+/** Première case vide qui n'a plus qu'un candidat (REQ-SOL-001). */
+export function findNakedSingleHint(board: SudokuBoard, digit?: number): Hint | null {
+  for (let cell = 0; cell < CELLS; cell++) {
+    if (board.value(cell) !== null) continue
+    const candidates = board.candidates(cell)
+    if (candidates.length !== 1) continue
+    const only = candidates[0]!
+    if (digit !== undefined && only !== digit) continue
+    return {
+      strategyId: 'naked_single',
+      title: `Naked Single (${only})`,
+      explanation: `Naked Single : ${cellLabel(cell)} n'a plus que ${only} comme candidat.`,
+      focus: [cell],
+      placements: [{ cell, digit: only }],
+      eliminations: [],
+      links: [],
+    }
+  }
+  return null
+}
+
 const FINDERS: Record<TechniqueId, (board: SudokuBoard, digit?: number) => Hint | null> = {
+  hidden_single: findHiddenSingleHint,
+  naked_single: findNakedSingleHint,
   naked_pair: findNakedPair,
   hidden_pair: findHiddenPair,
   naked_triple: findNakedTriple,

@@ -11,11 +11,8 @@ import { keyAction, moveSelection } from './keys'
 import { Keypad } from './Keypad'
 import { type Mode, nextMode } from './mode'
 
-const SINGLE_NAMES = { hidden_single: 'Hidden Single', naked_single: 'Naked Single' } as const
-
 /** Nom affiché d'une étape suggérée. */
-const suggestionName = (step: NextStep): string =>
-  step === 'hidden_single' || step === 'naked_single' ? SINGLE_NAMES[step] : TECHNIQUES.find((t) => t.id === step)!.name
+const suggestionName = (step: NextStep): string => TECHNIQUES.find((t) => t.id === step)!.name
 
 /** Fin du message de la Touche magique quand elle n'a rien ajouté : la technique suggérée, ou le constat qu'il n'y en a pas. */
 function nextStepText(step: NextStep | null, hasCandidates: boolean): string {
@@ -98,33 +95,11 @@ export function GameScreen({ game, onNewGrid, onOpenText }: GameScreenProps) {
     setSuggestion(next)
   }
 
-  /** Lance la suggestion : un single en boucle, ou la recherche de la technique. */
+  /** Cherche la technique suggérée : son indice s'affiche et attend « Valider le coup ». */
   const followSuggestion = () => {
     if (suggestion === null) return
     quiet()
-    if (suggestion === 'naked_single') singles('Naked Single')
-    else if (suggestion === 'hidden_single') singles('Hidden Single')
-    else search(suggestion)
-  }
-
-  /** Naked Singles ou Hidden Singles en boucle : compte rendu comme dans la version Python, sélection sur la dernière pose. */
-  const singles = (name: 'Naked Single' | 'Hidden Single') => {
-    const placed = name === 'Naked Single' ? game.nakedSingles() : game.hiddenSingles()
-    if (placed.length === 0) {
-      setSummary(
-        game.hasCandidates()
-          ? `Aucun ${name} détecté.`
-          : `Aucun ${name} détecté : la grille n’a pas de candidats. Lancez la Touche magique ou annotez la grille.`,
-      )
-    } else {
-      setSummary(
-        `${placed.length} ${name}${placed.length > 1 ? 's' : ''} posé${placed.length > 1 ? 's' : ''} jusqu’à épuisement : ${placed
-          .map((p) => `${p.digit} en ${cellLabel(p.cell)}`)
-          .join(', ')}.`,
-      )
-      setSelected(placed[placed.length - 1]!.cell)
-    }
-    changed()
+    search(suggestion)
   }
 
   const toggleValidation = () => setValidation((v) => (v === 'immediate' ? 'deferred' : v === 'deferred' ? 'immediate' : v))
@@ -373,10 +348,10 @@ export function GameScreen({ game, onNewGrid, onOpenText }: GameScreenProps) {
           <button type="button" className="magic" onClick={magic}>
             <span aria-hidden="true">✨ </span>Touche magique
           </button>
-          <button type="button" onClick={() => singles('Naked Single')}>
+          <button type="button" onClick={() => search('naked_single')}>
             Naked Single
           </button>
-          <button type="button" onClick={() => singles('Hidden Single')}>
+          <button type="button" onClick={() => search('hidden_single')}>
             Hidden Single
           </button>
         </div>
@@ -409,7 +384,7 @@ export function GameScreen({ game, onNewGrid, onOpenText }: GameScreenProps) {
         )}
         {suggestion !== null && (
           <button type="button" className="suggestion" onClick={followSuggestion}>
-            {suggestion === 'naked_single' || suggestion === 'hidden_single' ? 'Lancer' : 'Chercher'} {suggestionName(suggestion)}
+            Chercher {suggestionName(suggestion)}
           </button>
         )}
         {warning !== null && (

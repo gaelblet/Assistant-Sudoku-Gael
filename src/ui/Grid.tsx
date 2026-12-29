@@ -31,7 +31,9 @@ function describe(board: SudokuBoard, cell: number, isWrong: boolean): string {
 export function Grid({ board, selected, onSelect, conflicts, wrong, uncertain, activeDigit, hint }: GridProps) {
   const selectedValue = selected === null ? null : board.value(selected)
   const focus = new Set(hint?.focus ?? [])
-  const targets = new Set([...(hint?.placements ?? []), ...(hint?.eliminations ?? [])].map((e) => e.cell))
+  const placed = new Set(hint?.placements.map((p) => p.cell * 10 + p.digit) ?? [])
+  const places = new Set(hint?.placements.map((p) => p.cell) ?? [])
+  const targets = new Set(hint?.eliminations.map((e) => e.cell) ?? [])
   const eliminated = new Set(hint?.eliminations.map((e) => e.cell * 10 + e.digit) ?? [])
   return (
     <div className="grid" role="grid" aria-label="Grille de Sudoku">
@@ -53,8 +55,8 @@ export function Grid({ board, selected, onSelect, conflicts, wrong, uncertain, a
             if (conflicts?.has(cell)) classes.push('conflict')
             if (wrong?.has(cell)) classes.push('wrong')
             if (uncertain?.has(cell)) classes.push('uncertain')
-            if (focus.has(cell)) classes.push('hint-focus')
-            else if (targets.has(cell)) classes.push('hint-target')
+            if (places.has(cell) || (targets.has(cell) && !focus.has(cell))) classes.push('hint-target')
+            else if (focus.has(cell)) classes.push('hint-focus')
             if (col % 3 === 2 && col !== 8) classes.push('box-right')
             if (row % 3 === 2 && row !== 8) classes.push('box-bottom')
             return (
@@ -69,7 +71,7 @@ export function Grid({ board, selected, onSelect, conflicts, wrong, uncertain, a
                 data-conflict={conflicts?.has(cell) ? 'true' : undefined}
                 data-wrong={wrong?.has(cell) ? 'true' : undefined}
                 data-uncertain={uncertain?.has(cell) ? 'true' : undefined}
-                data-hint={focus.has(cell) ? 'focus' : targets.has(cell) ? 'target' : undefined}
+                data-hint={places.has(cell) || (targets.has(cell) && !focus.has(cell)) ? 'target' : focus.has(cell) ? 'focus' : undefined}
                 onClick={() => onSelect(cell)}
               >
                 {value !== null ? (
@@ -79,7 +81,7 @@ export function Grid({ board, selected, onSelect, conflicts, wrong, uncertain, a
                 ) : (
                   <span className="candidates" aria-hidden="true">
                     {Array.from({ length: 9 }, (_, i) => (
-                      <span key={i} data-digit={i + 1} className={eliminated.has(cell * 10 + i + 1) ? 'hint-elim' : activeDigit === i + 1 && board.hasCandidate(cell, i + 1) ? 'active-digit' : undefined}>
+                      <span key={i} data-digit={i + 1} className={placed.has(cell * 10 + i + 1) ? 'hint-place' : eliminated.has(cell * 10 + i + 1) ? 'hint-elim' : activeDigit === i + 1 && board.hasCandidate(cell, i + 1) ? 'active-digit' : undefined}>
                         {board.hasCandidate(cell, i + 1) ? i + 1 : ''}
                       </span>
                     ))}

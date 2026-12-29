@@ -1,7 +1,6 @@
 import { solveUnique } from '../engine/backtracking'
 import { SudokuBoard } from '../engine/board'
 import type { DigitCycleReport, FullEvaluationReport } from '../engine/evaluation'
-import type { Placement } from '../engine/singles'
 import { ValidationOracle } from '../engine/oracle'
 import { type Hint, type TechniqueId, findHint } from '../engine/techniques'
 import { CELLS } from '../engine/topology'
@@ -11,8 +10,6 @@ import {
   DigitCycleCommand,
   FullEvaluationCommand,
   ResetToGivensCommand,
-  HiddenSinglesLoopCommand,
-  NakedSinglesLoopCommand,
   SetValueCommand,
   ToggleCandidateCommand,
 } from './commands'
@@ -84,23 +81,11 @@ export class Game {
     return { report: command.report!, changed }
   }
 
-  /** Pose en boucle les Naked Singles ; retourne les poses (liste vide si aucune). */
-  nakedSingles(): Placement[] {
-    const command = new NakedSinglesLoopCommand()
-    return this.history.execute(command, this.board) ? command.placed : []
-  }
-
-  /** Pose en boucle les Hidden Singles d'après les candidats présents ; retourne les poses (liste vide si aucune). */
-  hiddenSingles(): Placement[] {
-    const command = new HiddenSinglesLoopCommand()
-    return this.history.execute(command, this.board) ? command.placed : []
-  }
-
   /** Premier indice de la technique sur la grille actuelle, sans la modifier. */
   findHint(id: TechniqueId): Hint | null {
     return findHint(this.board, id)
   }
-  /** Applique un indice en un coup annulable. Retourne le nombre de candidats retirés (0 : rien n'a changé). */
+  /** Applique un indice en un coup annulable. Retourne le nombre d'actions (0 : rien n'a changé). */
   applyHint(hint: Hint): number {
     const command = new ApplyHintCommand(hint)
     return this.history.execute(command, this.board) ? command.applied : 0

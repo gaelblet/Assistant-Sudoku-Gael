@@ -6,7 +6,7 @@ import { type EncodedBoard, type EncodedHint, type PositionFixture, readFixture 
 import { decodeBoard } from './helpers'
 
 const positions = readFixture<PositionFixture[]>('positions.json')
-const IDS: TechniqueId[] = ['naked_pair', 'hidden_pair', 'naked_triple', 'hidden_triple', 'x_wing', 'swordfish', 'sashimi_x_wing', 'unique_rectangle', 'hidden_rectangle', 'bug_plus_one']
+const IDS: TechniqueId[] = ['hidden_single', 'naked_single', 'naked_pair', 'hidden_pair', 'naked_triple', 'hidden_triple', 'x_wing', 'swordfish', 'sashimi_x_wing', 'unique_rectangle', 'hidden_rectangle', 'bug_plus_one']
 
 /** Forme des indices exportés par Python. */
 function encode(hint: Hint | null): EncodedHint | null {
@@ -156,6 +156,40 @@ describe('REQ-WEB-017 : rectangles et BUG+1', () => {
   })
 })
 
+describe('REQ-WEB-021 : singles comme indices', () => {
+  // Scenario REQ-WEB-021-S01 (cas construits)
+  it('Naked Single : une case, une pose, aucune élimination', () => {
+    const hint = findHint(boardWith({ 12: [7] }), 'naked_single')!
+    expect(hint.title).toBe('Naked Single (7)')
+    expect(hint.explanation).toBe('Naked Single : L2C4 n\'a plus que 7 comme candidat.')
+    expect(hint.focus).toEqual([12])
+    expect(hint.placements).toEqual([{ cell: 12, digit: 7 }])
+    expect(hint.eliminations).toEqual([])
+  })
+
+  it('Hidden Single : la maison est mise en avant, le chiffre est posé dans sa seule place', () => {
+    const hint = findHint(boardWith({ 0: [1, 2], 1: [2, 3] }), 'hidden_single')!
+    expect(hint.title).toBe('Hidden Single (1)')
+    expect(hint.explanation).toBe('Hidden Single : 1 n\'est présent qu\'en L1C1 dans ligne 1.')
+    expect(hint.focus).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8])
+    expect(hint.placements).toEqual([{ cell: 0, digit: 1 }])
+  })
+
+  it('pose le chiffre en un coup annulable et nettoie les voisines', () => {
+    const g = Game.fromGivens(Array.from({ length: 81 }, () => null))
+    g.board.addCandidate(12, 7, { force: true })
+    g.board.addCandidate(13, 7, { force: true })
+    const hint = g.findHint('naked_single')!
+    expect(g.applyHint(hint)).toBe(1)
+    expect(g.board.value(12)).toBe(7)
+    expect(g.board.hasCandidate(13, 7)).toBe(false)
+    expect(g.history.undoCount()).toBe(1)
+    g.undo()
+    expect(g.board.value(12)).toBeNull()
+    expect(g.board.hasCandidate(13, 7)).toBe(true)
+  })
+})
+
 describe('REQ-WEB-019 : poissons', () => {
   // Scenario REQ-WEB-019-S05
   it('X-Wing sur deux lignes : le chiffre sort de la colonne couverte', () => {
@@ -185,7 +219,7 @@ describe('REQ-WEB-019 : poissons', () => {
 describe('REQ-WEB-020 : prochaine étape', () => {
   // Scenario REQ-WEB-020-S01
   it('suit l’ordre de complexité sur les 157 positions de la fixture', () => {
-    const order = ['hidden_single', 'naked_single', ...TECHNIQUES.map((t) => t.id)]
+    const order = TECHNIQUES.map((t) => t.id)
     const seen = new Set<string | null>()
     for (const p of positions) {
       const expected = order.find((id) => p.hints[id] != null) ?? null
