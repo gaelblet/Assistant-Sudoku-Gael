@@ -423,3 +423,16 @@ button.icon {
 .legend .swatch.weak {
   border-top: 3px dashed #2563eb;
 }
+
+.hint-group-link {
+  fill: none;
+  stroke-width: 1.2;
+  vector-effect: non-scaling-stroke;
+}
+.hint-group-link.strong {
+  stroke: #dc2626;
+}
+.hint-group-link.weak {
+  stroke: #2563eb;
+  stroke-dasharray: 5 4;
+}

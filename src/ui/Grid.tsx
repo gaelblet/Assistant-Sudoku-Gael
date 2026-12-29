@@ -23,20 +23,50 @@ function anchor(cell: number, digit: number): [number, number] {
   return [colOf(cell) + ((digit - 1) % 3 + 0.5) / 3, rowOf(cell) + (Math.floor((digit - 1) / 3) + 0.5) / 3]
 }
 
-/** Liens de l'indice tracés sur la grille : trait plein rouge pour un lien fort, pointillé bleu pour un lien faible. */
+/** Points d'ancrage d'un nœud : un par case (un seul pour un candidat simple, plusieurs pour un groupe). */
+function nodePoints(cells: readonly number[], digit: number): [number, number][] {
+  return cells.map((cell) => anchor(cell, digit))
+}
+
+const middle = (points: readonly [number, number][]): [number, number] => [
+  points.reduce((sum, p) => sum + p[0], 0) / points.length,
+  points.reduce((sum, p) => sum + p[1], 0) / points.length,
+]
+
+/**
+ * Liens de l'indice tracés sur la grille : trait plein rouge pour un lien fort, pointillé bleu pour un lien faible, un anneau sur
+ * chaque case des extrémités. Un nœud de groupe est relié par son milieu ; ses cases sont reliées entre elles par un trait fin.
+ */
 function HintLinks({ links }: { links: readonly HintLink[] }) {
+  const ends = links.map((link) => ({
+    link,
+    source: nodePoints(link.sourceCells ?? [link.source.cell], link.source.digit),
+    target: nodePoints(link.targetCells ?? [link.target.cell], link.target.digit),
+  }))
   return (
     <svg className="hint-links" viewBox="0 0 9 9" preserveAspectRatio="none" aria-hidden="true" data-testid="hint-links">
-      {links.map((link, i) => {
-        const [x1, y1] = anchor(link.source.cell, link.source.digit)
-        const [x2, y2] = anchor(link.target.cell, link.target.digit)
+      {ends.map(({ link, source, target }, i) => {
+        const [x1, y1] = middle(source)
+        const [x2, y2] = middle(target)
         return <line key={i} className={`hint-link ${link.kind}`} data-kind={link.kind} x1={x1} y1={y1} x2={x2} y2={y2} />
       })}
-      {links.flatMap((link, i) =>
-        [link.source, link.target].map((end, j) => {
-          const [x, y] = anchor(end.cell, end.digit)
-          return <circle key={`${i}-${j}`} className={`hint-ring ${link.kind}`} data-kind={link.kind} cx={x} cy={y} r={0.15} />
-        }),
+      {ends.flatMap(({ link, source, target }, i) =>
+        [source, target].flatMap((points, j) => [
+          ...(points.length > 1
+            ? [
+                <line
+                  key={`${i}-${j}-group`}
+                  className={`hint-group-link ${link.kind}`}
+                  data-kind={link.kind}
+                  x1={points[0]![0]}
+                  y1={points[0]![1]}
+                  x2={points[points.length - 1]![0]}
+                  y2={points[points.length - 1]![1]}
+                />,
+              ]
+            : []),
+          ...points.map(([x, y], k) => <circle key={`${i}-${j}-${k}`} className={`hint-ring ${link.kind}`} data-kind={link.kind} cx={x} cy={y} r={0.15} />),
+        ]),
       )}
     </svg>
   )

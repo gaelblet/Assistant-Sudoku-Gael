@@ -1,12 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import { SudokuBoard } from '../../src/engine/board'
 import { type Hint, TECHNIQUES, type TechniqueId, applyHint, findHint, findNextStep, linkBetween } from '../../src/engine/techniques'
+import { runFullEvaluation } from '../../src/engine/evaluation'
 import { Game } from '../../src/session/game'
 import { type EncodedBoard, type EncodedHint, type PositionFixture, readFixture } from '../parity/format'
-import { decodeBoard } from './helpers'
+import { decodeBoard, gridBoard, gridFixture } from './helpers'
 
 const positions = readFixture<PositionFixture[]>('positions.json')
-const IDS: TechniqueId[] = ['hidden_single', 'naked_single', 'naked_pair', 'hidden_pair', 'naked_triple', 'hidden_triple', 'x_wing', 'xy_wing', 'xyz_wing', 'x_chain', 'swordfish', 'sashimi_x_wing', 'unique_rectangle', 'hidden_rectangle', 'bug_plus_one']
+const IDS: TechniqueId[] = ['hidden_single', 'naked_single', 'naked_pair', 'hidden_pair', 'naked_triple', 'hidden_triple', 'x_wing', 'xy_wing', 'xyz_wing', 'x_chain', 'swordfish', 'sashimi_x_wing', 'unique_rectangle', 'hidden_rectangle', 'bug_plus_one', 'als_xz', 'aic', 'grouped_aic']
+
+const IGNORES_DIGIT: TechniqueId[] = ['als_xz', 'aic', 'grouped_aic']
 
 /** Forme des indices exportés par Python. */
 function encode(hint: Hint | null): EncodedHint | null {
@@ -24,6 +27,8 @@ function encode(hint: Hint | null): EncodedHint | null {
       source: [l.source.cell, l.source.digit],
       target: [l.target.cell, l.target.digit],
       house: l.house,
+      ...(l.sourceCells ? { source_cells: l.sourceCells } : {}),
+      ...(l.targetCells ? { target_cells: l.targetCells } : {}),
     })),
   }
 }
@@ -36,7 +41,7 @@ function boardWith(cells: Record<number, number[]>): SudokuBoard {
 }
 
 // Feature: Trouver un indice de paire ou de triplet (REQ-WEB-015)
-describe('REQ-WEB-015 : parité avec Python v2.3', () => {
+describe('REQ-WEB-015 : parité avec Python v2.5', () => {
   // Scenarios REQ-WEB-015-S01 à S04 : une technique par scénario, sur les 157 positions
   it.each(IDS)('%s : indice identique sur chaque position de la fixture', (id) => {
     let found = 0
@@ -55,6 +60,12 @@ describe('REQ-WEB-015 : parité avec Python v2.3', () => {
       for (const [digit, hints] of Object.entries(p.filtered)) {
         for (const id of IDS) {
           if (!(id in hints)) continue
+          // ALS-XZ, AIC et AIC groupée ignorent le chiffre imposé : la variante est celle de la recherche sans chiffre.
+          if (IGNORES_DIGIT.includes(id)) {
+            expect(hints[id], `position ${p.id}, ${id}, ${digit}`).toEqual(p.hints[id])
+            checked++
+            continue
+          }
           expect(encode(findHint(decodeBoard(p.board as EncodedBoard), id, Number(digit))), `position ${p.id}, ${id}, ${digit}`).toEqual(hints[id])
           checked++
         }
@@ -285,6 +296,108 @@ describe('REQ-WEB-024 : chiffre et liens à tracer', () => {
     expect(hint.digit).toBe(hint.links[0]!.digit)
     expect(hint.visualLinks).toBeUndefined()
   })
+})
+
+describe('REQ-WEB-026 : ALS-XZ, AIC et AIC groupée', () => {
+  const first = (id: TechniqueId): [PositionFixture, Hint] => {
+    const p = positions.find((x) => x.hints[id])!
+    return [p, findHint(decodeBoard(p.board as EncodedBoard), id)!]
+  }
+
+  // Scenario REQ-WEB-026-S07
+  it('ALS-XZ : deux cases {1,3} d’une colonne éliminent le 1 de la troisième', () => {
+    const hint = findHint(boardWith({ 9: [1, 3], 36: [1, 3], 18: [1, 5] }), 'als_xz')!
+    expect(hint.title).toBe('ALS-XZ (1+1 cases)')
+    expect(hint.eliminations).toEqual([{ cell: 18, digit: 1 }])
+    expect(hint.focus).toEqual([9, 36])
+    expect(hint.explanation).toBe(
+      "ALS-XZ : ALS L2C1 (1, 3) et ALS L5C1 (1, 3) ; le 3 est restreint, donc le 1 est dans l'un des deux ensembles → éliminer 1@L3C1, car ce candidat voit tous les 1 des deux ensembles.",
+    )
+  })
+
+  // Scenario REQ-WEB-026-S08
+  it('AIC : liens alternés, impairs, entre 3 et 10, sans candidat répété', () => {
+    let checked = 0
+    for (const p of positions) {
+      if (!p.hints.aic) continue
+      const hint = findHint(decodeBoard(p.board as EncodedBoard), 'aic')!
+      expect(hint.links.length % 2, `position ${p.id}`).toBe(1)
+      expect(hint.links.length).toBeGreaterThanOrEqual(3)
+      expect(hint.links.length).toBeLessThanOrEqual(10)
+      hint.links.forEach((l, i) => expect(l.kind).toBe(i % 2 === 0 ? 'strong' : 'weak'))
+      const nodes = [hint.links[0]!.source, ...hint.links.map((l) => l.target)].map((n) => `${n.cell}:${n.digit}`)
+      expect(new Set(nodes).size).toBe(nodes.length)
+      expect(hint.title).toBe(`AIC (${hint.links.length} liens)`)
+      expect(hint.explanation).toMatch(/^AIC : \d@L\dC\d( [-=] \d@L\dC\d)+ → éliminer /)
+      checked++
+    }
+    expect(checked).toBeGreaterThan(50)
+  })
+
+  // Scenario REQ-WEB-026-S09
+  it('AIC groupée : au moins un groupe aligné dans un bloc, nœuds sans recouvrement', () => {
+    let groups = 0
+    for (const p of positions) {
+      if (!p.hints.grouped_aic) continue
+      const hint = findHint(decodeBoard(p.board as EncodedBoard), 'grouped_aic')!
+      const nodes = [
+        { digit: hint.links[0]!.source.digit, cells: hint.links[0]!.sourceCells ?? [hint.links[0]!.source.cell] },
+        ...hint.links.map((l) => ({ digit: l.target.digit, cells: l.targetCells ?? [l.target.cell] })),
+      ]
+      expect(nodes.some((n) => n.cells.length > 1), `position ${p.id}`).toBe(true)
+      for (const n of nodes) {
+        if (n.cells.length < 2) continue
+        groups++
+        expect(new Set(n.cells.map((c) => Math.floor(Math.floor(c / 9) / 3) * 3 + Math.floor((c % 9) / 3))).size).toBe(1)
+        expect(new Set(n.cells.map((c) => Math.floor(c / 9))).size === 1 || new Set(n.cells.map((c) => c % 9)).size === 1).toBe(true)
+      }
+      const seen = new Set<string>()
+      for (const n of nodes) for (const c of n.cells) {
+        expect(seen.has(`${n.digit}:${c}`)).toBe(false)
+        seen.add(`${n.digit}:${c}`)
+      }
+      expect(hint.title).toBe(`AIC groupée (${hint.links.length} liens)`)
+    }
+    expect(groups).toBeGreaterThan(20)
+  })
+
+  // Scenario REQ-WEB-026-S10
+  it.each(['als_xz', 'aic', 'grouped_aic'] as const)('%s : aucun indice sans candidats ni avec tous les candidats', (id) => {
+    expect(findHint(new SudokuBoard(), id)).toBeNull()
+    const full = new SudokuBoard()
+    for (let d = 1; d <= 9; d++) full.populateCandidatesForDigit(d)
+    expect(findHint(full, id)).toBeNull()
+  })
+
+  // Scenario REQ-WEB-026-S06
+  it('ignore le chiffre imposé', () => {
+    const [p, hint] = first('aic')
+    const board = decodeBoard(p.board as EncodedBoard)
+    expect(findHint(board, 'aic', 7)).toEqual(hint)
+  })
+
+  // Scenario REQ-WEB-026-S11 : jamais de chiffre de la solution éliminé, grille par grille, technique la plus simple d'abord
+  it.each(['Grille96', 'Grille97', 'Grille98', 'Maestro-45', 'Maestro-71', 'Maestro-78', 'Giga-99', 'Giga-101', 'grille-bug-annotation'])(
+    'résout %s pas à pas sans éliminer un chiffre de la solution',
+    (name) => {
+      const solution = gridFixture(name).solution!
+      const board = gridBoard(name)
+      runFullEvaluation(board)
+      const used = new Set<string>()
+      for (let step = 0; step < 300; step++) {
+        const hint = TECHNIQUES.map((t) => findHint(board, t.id)).find((h) => h !== null && h !== undefined)
+        if (!hint) break
+        used.add(hint.strategyId)
+        for (const e of hint.eliminations) expect(solution[e.cell], `${hint.title} élimine ${e.digit} en ${e.cell}`).not.toBe(e.digit)
+        for (const pl of hint.placements) expect(solution[pl.cell], hint.title).toBe(pl.digit)
+        expect(applyHint(board, hint), hint.title).toBeGreaterThan(0)
+        runFullEvaluation(board)
+      }
+      const solved = Array.from({ length: 81 }, (_, i) => board.value(i)).every((v, i) => v === solution[i])
+      expect(solved, `${name} : techniques utilisées ${[...used].join(', ')}`).toBe(true)
+    },
+    120000,
+  )
 })
 
 describe('REQ-WEB-019 : poissons', () => {

@@ -52,6 +52,9 @@ describe('REQ-WEB-016 : chercher et valider un indice', () => {
       'Unique Rectangle',
       'Hidden Rectangle',
       'BUG+1',
+      'ALS-XZ',
+      'AIC',
+      'AIC groupée',
     ])
   })
 
@@ -474,5 +477,72 @@ describe('REQ-WEB-024 : chiffre et liens tracés', () => {
     search()
     expect(lines().length).toBeGreaterThanOrEqual(3)
     expect(document.querySelectorAll('.hint-digit').length).toBe(p.hints.sashimi_x_wing!.focus.length)
+  })
+})
+
+// Feature: ALS-XZ, AIC et AIC groupée à l'écran (REQ-WEB-027)
+describe('REQ-WEB-027 : ensembles presque verrouillés et chaînes', () => {
+  const fromFixture = (id: string): { game: Game; fixture: PositionFixture } => {
+    const fixture = readFixture<PositionFixture[]>('positions.json').find((x) => x.hints[id])!
+    const game = Game.fromGivens(Array.from({ length: 81 }, () => null))
+    game.board.restore(decodeBoard(fixture.board as EncodedBoard).snapshot())
+    return { game, fixture }
+  }
+  const lines = () => [...document.querySelectorAll('[data-testid="hint-links"] line.hint-link')]
+
+  // Scenario REQ-WEB-027-S02
+  it('ALS-XZ : cases des ensembles en jaune, case touchée en vert, élimination validée', () => {
+    const game = Game.fromGivens(Array.from({ length: 81 }, () => null))
+    const notes: Record<number, number[]> = { 9: [1, 3], 36: [1, 3], 18: [1, 5] }
+    for (const [c, digits] of Object.entries(notes)) for (const d of digits) game.board.addCandidate(Number(c), d, { force: true })
+    show(game)
+    choose('als_xz')
+    search()
+    expect(cell('L2C1')).toHaveAttribute('data-hint', 'focus')
+    expect(cell('L5C1')).toHaveAttribute('data-hint', 'focus')
+    expect(cell('L3C1')).toHaveAttribute('data-hint', 'target')
+    expect([...cell('L3C1').querySelectorAll('.hint-elim')].map((e) => e.textContent)).toEqual(['1'])
+    fireEvent.click(validate())
+    expect(game.board.candidates(18)).toEqual([5])
+    expect(game.history.undoCount()).toBe(1)
+  })
+
+  // Scenarios REQ-WEB-027-S03 et S05
+  it('AIC : chaque lien est tracé, sans chiffre unique mis en évidence', () => {
+    const { game, fixture } = fromFixture('aic')
+    show(game)
+    choose('aic')
+    search()
+    expect(lines().map((l) => l.getAttribute('data-kind'))).toEqual(fixture.hints.aic!.links.map((l) => l.kind))
+    expect(screen.getByRole('status')).toHaveTextContent(fixture.hints.aic!.explanation)
+    expect(document.querySelector('.hint-digit')).toBeNull()
+    expect(screen.getByTestId('legend')).toBeInTheDocument()
+  })
+
+  // Scenario REQ-WEB-027-S04
+  it('AIC groupée : un anneau par case de chaque nœud et un trait fin entre les cases d’un groupe', () => {
+    const { game, fixture } = fromFixture('grouped_aic')
+    show(game)
+    choose('grouped_aic')
+    search()
+    const links = fixture.hints.grouped_aic!.links
+    const rings = links.reduce((n, l) => n + (l.source_cells?.length ?? 1) + (l.target_cells?.length ?? 1), 0)
+    const groups = links.reduce((n, l) => n + (l.source_cells ? 1 : 0) + (l.target_cells ? 1 : 0), 0)
+    expect(document.querySelectorAll('[data-testid="hint-links"] circle')).toHaveLength(rings)
+    expect(document.querySelectorAll('[data-testid="hint-links"] line.hint-group-link')).toHaveLength(groups)
+    expect(groups).toBeGreaterThan(0)
+    expect(lines()).toHaveLength(links.length)
+    expect(validate()).toBeEnabled()
+  })
+
+  // Scenario REQ-WEB-027-S06
+  it('la Touche magique présélectionne l’une de ces techniques quand elle est la seule utile', () => {
+    const { game, step } = stableGame((s) => s === 'als_xz' || s === 'aic' || s === 'grouped_aic')
+    show(game)
+    magic()
+    expect(screen.getByRole('combobox', { name: 'Technique' })).toHaveValue(step)
+    expect(screen.getByRole('status')).toHaveTextContent('Technique suggérée :')
+    search()
+    expect(validate()).toBeEnabled()
   })
 })

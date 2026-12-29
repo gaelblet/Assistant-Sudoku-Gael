@@ -1,5 +1,7 @@
 // Indices des techniques de résolution : paires et triplets nus et cachés (REQ-WEB-015), portés de solver.py (Python v2.3).
 import { type SudokuBoard, digitsOf } from './board'
+import { findAic, findGroupedAic } from './aic'
+import { findAlsXz } from './als'
 import type { Placement } from './singles'
 import { CELLS, HOUSES, type House, PEERS, boxOf, cellLabel, colOf, rowOf } from './topology'
 
@@ -20,6 +22,9 @@ export type TechniqueId =
   | 'unique_rectangle'
   | 'hidden_rectangle'
   | 'bug_plus_one'
+  | 'als_xz'
+  | 'aic'
+  | 'grouped_aic'
 
 /** Un candidat à retirer d'une case. */
 export interface Elimination {
@@ -34,6 +39,9 @@ export interface HintLink {
   source: Elimination
   target: Elimination
   house: { kind: House['kind']; index: number } | null
+  /** Cases du nœud source ou cible quand c'est un groupe de plusieurs cases (AIC groupée) ; `source` et `target` désignent alors la première. */
+  sourceCells?: number[]
+  targetCells?: number[]
 }
 
 /** Indice d'une technique : ce qu'il faut regarder (`focus`), ce qu'il faut retirer et pourquoi. */
@@ -69,6 +77,9 @@ export const TECHNIQUES: readonly { id: TechniqueId; name: string }[] = [
   { id: 'unique_rectangle', name: 'Unique Rectangle' },
   { id: 'hidden_rectangle', name: 'Hidden Rectangle' },
   { id: 'bug_plus_one', name: 'BUG+1' },
+  { id: 'als_xz', name: 'ALS-XZ' },
+  { id: 'aic', name: 'AIC' },
+  { id: 'grouped_aic', name: 'AIC groupée' },
 ]
 
 const HOUSE_NAMES = { row: 'ligne', col: 'colonne', box: 'bloc' } as const
@@ -780,6 +791,9 @@ const FINDERS: Record<TechniqueId, (board: SudokuBoard, digit?: number) => Hint 
   unique_rectangle: findUniqueRectangle,
   hidden_rectangle: findHiddenRectangle,
   bug_plus_one: findBugPlusOne,
+  als_xz: (board) => findAlsXz(board),
+  aic: (board) => findAic(board),
+  grouped_aic: (board) => findGroupedAic(board),
 }
 
 /** Premier indice de la technique, ou null. `digit` ne retient que les groupes qui contiennent ce chiffre. */
