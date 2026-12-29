@@ -1,0 +1,140 @@
+import { describe, expect, it } from 'vitest'
+import { SudokuBoard } from '../../src/engine/board'
+import { type Hint, TECHNIQUES, type TechniqueId, applyHint, findHint } from '../../src/engine/techniques'
+import { Game } from '../../src/session/game'
+import { type EncodedBoard, type EncodedHint, type PositionFixture, readFixture } from '../parity/format'
+import { decodeBoard } from './helpers'
+
+const positions = readFixture<PositionFixture[]>('positions.json')
+const IDS: TechniqueId[] = ['naked_pair', 'hidden_pair', 'naked_triple', 'hidden_triple']
+
+/** Forme des indices exportés par Python. */
+function encode(hint: Hint | null): EncodedHint | null {
+  if (hint === null) return null
+  return {
+    strategy_id: hint.strategyId,
+    title: hint.title,
+    explanation: hint.explanation,
+    focus: hint.focus,
+    placements: [],
+    eliminations: hint.eliminations.map((e) => [e.cell, e.digit]),
+    links: hint.links.map((l) => ({
+      kind: l.kind,
+      digit: l.digit,
+      source: [l.source.cell, l.source.digit],
+      target: [l.target.cell, l.target.digit],
+      house: l.house,
+    })),
+  }
+}
+
+/** Grille vide où seules les cases données ont des candidats. */
+function boardWith(cells: Record<number, number[]>): SudokuBoard {
+  const board = new SudokuBoard()
+  for (const [cell, digits] of Object.entries(cells)) for (const d of digits) board.addCandidate(Number(cell), d, { force: true })
+  return board
+}
+
+// Feature: Trouver un indice de paire ou de triplet (REQ-WEB-015)
+describe('REQ-WEB-015 : parité avec Python v2.3', () => {
+  // Scenarios REQ-WEB-015-S01 à S04 : une technique par scénario, sur les 157 positions
+  it.each(IDS)('%s : indice identique sur chaque position de la fixture', (id) => {
+    let found = 0
+    for (const p of positions) {
+      const hint = findHint(decodeBoard(p.board as EncodedBoard), id)
+      expect(encode(hint), `position ${p.id}`).toEqual(p.hints[id])
+      if (hint) found++
+    }
+    expect(found).toBeGreaterThan(20)
+  })
+
+  // Scenario REQ-WEB-015-S05 : chiffre imposé
+  it('retrouve les indices de Python quand un chiffre est imposé', () => {
+    let checked = 0
+    for (const p of positions) {
+      for (const [digit, hints] of Object.entries(p.filtered)) {
+        for (const id of IDS) {
+          if (!(id in hints)) continue
+          expect(encode(findHint(decodeBoard(p.board as EncodedBoard), id, Number(digit))), `position ${p.id}, ${id}, ${digit}`).toEqual(hints[id])
+          checked++
+        }
+      }
+    }
+    expect(checked).toBeGreaterThan(100)
+  })
+
+  it('propose les quatre techniques dans l’ordre du moteur', () => {
+    expect(TECHNIQUES.map((t) => t.id)).toEqual(IDS)
+  })
+})
+
+describe('REQ-WEB-015 : cas limites', () => {
+  // Scenario REQ-WEB-015-S06
+  it('ne propose pas une paire nue qui n’élimine rien', () => {
+    const board = boardWith({ 0: [1, 2], 1: [1, 2], 2: [3, 4] })
+    expect(findHint(board, 'naked_pair')).toBeNull()
+  })
+
+  // Scenario REQ-WEB-015-S07
+  it.each(IDS)('%s : aucun indice sur une grille sans candidats', (id) => {
+    expect(findHint(new SudokuBoard(), id)).toBeNull()
+  })
+
+  // Scenario REQ-WEB-015-S08
+  it('trouve un Naked Triple aux cases de deux candidats', () => {
+    const board = boardWith({ 0: [1, 2], 1: [2, 3], 2: [1, 3], 3: [1, 2, 3, 4], 4: [3, 5] })
+    const hint = findHint(board, 'naked_triple')!
+    expect(hint.title).toBe('Naked Triple {1, 2, 3}')
+    expect(hint.focus).toEqual([0, 1, 2])
+    expect(hint.eliminations).toEqual([
+      { cell: 3, digit: 1 },
+      { cell: 3, digit: 2 },
+      { cell: 3, digit: 3 },
+      { cell: 4, digit: 3 },
+    ])
+    expect(hint.explanation).toBe('Naked Triple ({1, 2, 3}) en L1C1, L1C2 et L1C3 (ligne 1) : éliminer 1, 2 et 3 en L1C4, L1C5.')
+  })
+
+  it('trouve un Hidden Pair et en retire les autres candidats', () => {
+    const board = boardWith({ 0: [1, 2, 5], 1: [1, 2, 6], 2: [5, 6], 3: [5, 6, 7] })
+    const hint = findHint(board, 'hidden_pair')!
+    expect(hint.title).toBe('Hidden Pair {1, 2}')
+    expect(hint.eliminations).toEqual([
+      { cell: 0, digit: 5 },
+      { cell: 1, digit: 6 },
+    ])
+    expect(hint.links).toHaveLength(2)
+  })
+})
+
+describe('REQ-WEB-015 : appliquer un indice', () => {
+  const game = () => {
+    const g = Game.fromGivens(Array.from({ length: 81 }, () => null))
+    for (const [cell, digits] of Object.entries({ 0: [1, 2], 1: [1, 2], 2: [1, 2, 3], 3: [2, 4] })) {
+      for (const d of digits) g.board.addCandidate(Number(cell), d, { force: true })
+    }
+    return g
+  }
+
+  // Scenario REQ-WEB-015-S09
+  it('retire les candidats et mémorise les exclusions en un coup annulable titré', () => {
+    const g = game()
+    const hint = g.findHint('naked_pair')!
+    expect(g.applyHint(hint)).toBe(3)
+    expect(g.board.candidates(2)).toEqual([3])
+    expect(g.board.candidates(3)).toEqual([4])
+    expect(g.board.excludedMask(2)).toBe(0b11)
+    expect(g.history.undoCount()).toBe(1)
+    expect(g.undo()).toBe(hint.title)
+    expect(g.board.candidates(2)).toEqual([1, 2, 3])
+  })
+
+  // Scenario REQ-WEB-015-S10
+  it('ne change rien quand l’indice est périmé', () => {
+    const g = game()
+    const hint = g.findHint('naked_pair')!
+    applyHint(g.board, hint)
+    expect(g.applyHint(hint)).toBe(0)
+    expect(g.history.undoCount()).toBe(0)
+  })
+})

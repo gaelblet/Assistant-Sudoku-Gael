@@ -7,6 +7,7 @@ import {
   runFullEvaluation,
 } from '../engine/evaluation'
 import { applyHiddenSinglesUntilExhausted, applyNakedSinglesUntilExhausted, type Placement } from '../engine/singles'
+import { type Hint, applyHint } from '../engine/techniques'
 import { cellLabel } from '../engine/topology'
 
 /** Commande réversible qui modifie une grille (REQ-TRV-001). */
@@ -232,5 +233,21 @@ export class ResetToGivensCommand implements Command {
     const before = board.snapshot()
     board.clearNonGivenValuesAndKeepGivens()
     return !sameSnapshot(board.snapshot(), before)
+  }
+}
+/** Applique les éliminations d'un indice de technique, en un seul coup annulable portant le titre de l'indice. */
+export class ApplyHintCommand implements Command {
+  readonly hint: Hint
+  /** Nombre de candidats retirés par la dernière exécution. */
+  applied = 0
+  constructor(hint: Hint) {
+    this.hint = hint
+  }
+  get label(): string {
+    return this.hint.title
+  }
+  apply(board: SudokuBoard): boolean {
+    this.applied = applyHint(board, this.hint)
+    return this.applied > 0
   }
 }

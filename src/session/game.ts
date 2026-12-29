@@ -3,8 +3,10 @@ import { SudokuBoard } from '../engine/board'
 import type { DigitCycleReport, FullEvaluationReport } from '../engine/evaluation'
 import type { Placement } from '../engine/singles'
 import { ValidationOracle } from '../engine/oracle'
+import { type Hint, type TechniqueId, findHint } from '../engine/techniques'
 import { CELLS } from '../engine/topology'
 import {
+  ApplyHintCommand,
   HistoryStack,
   DigitCycleCommand,
   FullEvaluationCommand,
@@ -94,6 +96,15 @@ export class Game {
     return this.history.execute(command, this.board) ? command.placed : []
   }
 
+  /** Premier indice de la technique sur la grille actuelle, sans la modifier. */
+  findHint(id: TechniqueId): Hint | null {
+    return findHint(this.board, id)
+  }
+  /** Applique un indice en un coup annulable. Retourne le nombre de candidats retirés (0 : rien n'a changé). */
+  applyHint(hint: Hint): number {
+    const command = new ApplyHintCommand(hint)
+    return this.history.execute(command, this.board) ? command.applied : 0
+  }
   /** Cases dont la valeur posée est fausse d'après la solution de référence. */
   wrongCells(): Set<number> {
     return wrongCells(this.board, this.oracle)
