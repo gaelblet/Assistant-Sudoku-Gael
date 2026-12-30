@@ -149,3 +149,19 @@ comme la version Python. Le texte s'ouvre dans la version Python.
   Pas de nouvel état à enregistrer : c'est un état d'écran de `GameScreen`, effacé par `changed()`, `quiet()` et la recherche d'une technique.
 - Quand la Touche magique ne change rien, elle n'écrit pas d'entrée : l'écran ne relit alors pas le dernier coup (sinon il montrerait l'ancien).
 - `Grid` : case posée (`magic-placed`), candidat ajouté (`magic-added`), candidat retiré gardé à l'écran en « fantôme » barré rouge (`magic-removed`).
+
+## Bouton « Indice ? » (REQ-WEB-033, v1.12)
+
+Remplace « Où est mon erreur ? » et reprend son contrôle d'erreurs (`findFirstError`, désormais avec un champ `found`), puis conseille la suite avec
+`advise` (`src/session/advice.ts`), sans rien écrire dans la grille ni dans l'historique :
+
+1. une erreur du joueur est signalée et sélectionnée comme avant ;
+2. grille complète : « La grille est complète. » ;
+3. sinon une **copie** de la grille est évaluée avec `runFullEvaluation(copie, { hiddenSingles: false })` : si elle change, les candidats ne sont pas à jour
+   et le conseil est la Touche magique. L'option `hiddenSingles: false` (candidats et pointages seulement) évite qu'un hidden single en attente fasse
+   conseiller la Touche magique : il est conseillé comme technique ;
+4. sinon `findNextStep` donne la technique la plus simple ; l'écran la sélectionne dans la liste (comme la suggestion de la Touche magique) et invite à
+   toucher « Chercher » ; si rien n'avance, le message le dit.
+
+Sans solution unique (validation OFF), le contrôle d'erreurs est ignoré (`found` faux) et le conseil de technique est donné quand même ; le bouton n'est
+donc plus jamais désactivé.

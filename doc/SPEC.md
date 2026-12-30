@@ -3801,7 +3801,7 @@ Feature: Voir ce que la Touche magique vient de changer
 <!-- REQ-WEB-033 : Bouton « Indice ? » (erreur ou prochaine action) -->
 <!-- Catégorie : Web                                              -->
 <!-- Priorité  : Should                                           -->
-<!-- Statut    : Spécifié                                         -->
+<!-- Statut    : Testé                                            -->
 <!-- Lié à     : REQ-WEB-011, REQ-WEB-020, REQ-WEB-025            -->
 <!-- ============================================================ -->
 Feature: Demander un indice

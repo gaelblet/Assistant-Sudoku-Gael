@@ -60,7 +60,7 @@ Exporteur de fixtures terminé (REQ-WEB-003, Testé) : `tools/export_fixtures.py
 `tests/fixtures/parity/` (157 positions, 32 résolutions, opérations, stockage), tests Python via `tools/run_tests.sh`,
 tests d'intégrité TypeScript dans `tests/parity/`. Description : `doc/conception/fixtures-parite.md`.
 Moteur de jeu et interface (REQ-WEB-004 à 014, Testé) : `src/engine/` (grille, topologie, solveur à retour arrière, oracle),
-`src/session/validation.ts` (oracle : cases fausses, « Où est mon erreur ? », modes DIFFÉRÉ/IMMÉDIAT), `src/engine/singles.ts` (Naked Single et Hidden Single en boucle, en parité avec Python), `src/engine/evaluation.ts` (Touche magique, en parité avec `run_full_evaluation` de Python : candidats, pointages, hidden singles),
+`src/session/validation.ts` (oracle : cases fausses, « Indice ? » (ex-« Où est mon erreur ? », REQ-WEB-033 : `Game.advise`, `src/session/advice.ts`), modes DIFFÉRÉ/IMMÉDIAT), `src/engine/singles.ts` (Naked Single et Hidden Single en boucle, en parité avec Python), `src/engine/evaluation.ts` (Touche magique, en parité avec `run_full_evaluation` de Python : candidats, pointages, hidden singles),
 `src/session/` (commandes, historique Undo/Redo, sauvegarde schéma 3 identique à Python, `Game`, reprise automatique),
 `src/ui/` (accueil, saisie d'une grille, partie, annotations, Annuler/Rétablir, export et import JSON). Les parties
 Python se rouvrent et se réécrivent à l'identique. Description : `doc/conception/moteur-et-interface.md`. Guide utilisateur : `doc/USER_GUIDE.md` (à tenir à jour à chaque évolution visible).
@@ -71,7 +71,7 @@ vision (3 photos, 2 captures) sont lues sans erreur en 2 à 5 s dans Chrome. L'o
 par la confiance de lecture (REQ-CAM-005). Sur 29 photos prises à plat au-dessus d'un livre ouvert : 10 lues avec solution unique,
 10 presque complètes, 9 mal localisées (voir `doc/conception/photo.md`). `npm run verify:photo` le vérifie en vrai navigateur.
 Description, mesures et limites : `doc/conception/photo.md`.
-Indices de techniques (v1.0.0 à v1.11.0, REQ-WEB-015 à 032, Testé) : `src/engine/techniques.ts` (Hidden Single et Naked Single, illustrés puis posés par « Valider le coup » comme Python ; Naked Pair, Hidden Pair, Naked Triple,
+Indices de techniques (v1.0.0 à v1.12.0, REQ-WEB-015 à 033, Testé) : `src/engine/techniques.ts` (Hidden Single et Naked Single, illustrés puis posés par « Valider le coup » comme Python ; Naked Pair, Hidden Pair, Naked Triple,
 Hidden Triple, X-Wing, XY-Wing, XYZ-Wing, X-Chain, Swordfish, Sashimi X-Wing, ALS-XZ (`src/engine/als.ts`), AIC et AIC groupée (`src/engine/aic.ts`), ALS-XY-Wing (`als.ts`) et Sue de Coq (`sue-de-coq.ts`, propres au web, sans fixture : vérifiés par construction et par des tests de justesse), Unique Rectangle types 1 et 2 (Python) puis types 4 et « étendu à six cases » (web : `findUniqueRectangleType4`, `findUniqueRectangleExtended`, essayés si Python ne trouve rien), Hidden Rectangle, BUG+1 ; un indice peut poser un chiffre, en parité exacte avec Python sur les 157 positions et les variantes à chiffre imposé), `ApplyHintCommand` /
 `Game.findHint` / `Game.applyHint`, liste + « Chercher » + « Valider le coup » dans `GameScreen`, surlignage dans `Grid`
 (jaune, vert, candidats cerclés). Description : `doc/conception/techniques.md`.

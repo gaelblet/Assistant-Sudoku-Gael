@@ -1,4 +1,4 @@
-# Guide utilisateur — Assistant Sudoku (version web) v1.11.0
+# Guide utilisateur — Assistant Sudoku (version web) v1.12.0
 
 ## Table des matières
 
@@ -275,7 +275,7 @@ construite, mais l'assistant ne le vérifie pas à ce moment-là.
 
 Dès que la grille a **une seule solution**, l'assistant la calcule sans l'afficher et s'en sert pour contrôler les chiffres
 que vous posez. C'est le cas pour une grille bien lue ou bien saisie, et pour une partie ouverte depuis un fichier. Si la
-grille n'a aucune solution ou plusieurs, les deux boutons ci-dessous sont grisés (« Validation : OFF »).
+grille n'a aucune solution ou plusieurs, le bouton de validation est grisé (« Validation : OFF ») et « Indice ? » ne contrôle pas les erreurs, mais conseille quand même la suite.
 
 ### Validation : DIFFÉRÉ / IMMÉDIAT
 
@@ -283,7 +283,7 @@ Le bouton « **Validation : …** » alterne entre deux modes, à tout moment. I
 
 | Mode | Comportement |
 |------|--------------|
-| **DIFFÉRÉ** | Rien n'est signalé. Vous demandez où est l'erreur quand vous êtes bloqué |
+| **DIFFÉRÉ** | Rien n'est signalé. Vous demandez un indice quand vous êtes bloqué |
 | **IMMÉDIAT** | Chaque chiffre faux s'affiche en rouge foncé sur fond rose dès qu'il est posé |
 
 En passant en **IMMÉDIAT**, les erreurs déjà présentes sont signalées tout de suite. Corriger ou effacer la case fait
@@ -293,16 +293,26 @@ coloriés. Les lecteurs d'écran annoncent « erreur » pour une case signalée.
 > Ne confondez pas avec le fond rouge clair des **conflits** (deux mêmes chiffres dans une ligne, une colonne ou un bloc) :
 > les conflits sont toujours signalés, quel que soit le mode, même si aucun des deux chiffres n'est faux.
 
-### Où est mon erreur ?
+### Indice ?
 
-Disponible dans les deux modes. Le bouton sélectionne la **première erreur** et indique le chiffre posé et le chiffre
-attendu, par exemple « Première erreur : 5 en L1C1 (attendu : 9). » Il cherche d'abord dans l'historique, dans l'ordre des
-coups, puis dans le reste de la grille.
+Le bouton **Indice ?** remplace « Où est mon erreur ? ». Il est toujours actif, dans les deux modes de validation. Il ne modifie ni la grille ni
+l'historique, et efface l'indice de technique éventuellement affiché.
 
-- Si un candidat que vous avez retiré est en réalité la solution de sa case, un message l'indique, sans sélectionner de case.
-- Si rien n'est faux : « Aucune erreur détectée dans la partie en cours. »
+1. **Si vous avez fait une erreur**, il la signale comme avant : il sélectionne la **première erreur** et indique le chiffre posé et le
+   chiffre attendu, par exemple « Première erreur : 5 en L1C1 (attendu : 9). » Il cherche d'abord dans l'historique, dans l'ordre des
+   coups, puis dans le reste de la grille. Si un candidat que vous avez retiré est en réalité la solution de sa case, un message
+   l'indique, sans sélectionner de case.
+2. **Sinon, il conseille la prochaine action**, comme la Touche magique quand elle ne trouve plus rien, mais sans refaire ses passes :
+   - si les **candidats ne sont pas à jour** (candidats manquants, pointages à faire), il vous invite à lancer la Touche magique ou à
+     annoter ;
+   - sinon, il **choisit dans la liste la technique la plus simple qui permet d'avancer** et vous invite à toucher **Chercher** (« Indice :
+     Naked Pair permet d'avancer (choisi dans la liste : touchez Chercher). ») ; un **Hidden Single** à poser est conseillé comme
+     technique, il ne vous renvoie pas à la Touche magique ;
+   - si aucune technique ne convient : « Indice : aucune technique disponible ne permet d'avancer. » ; si la grille est remplie sans
+     erreur : « La grille est complète. »
 
-> Le bouton ne modifie ni la grille ni l'historique. Corrigez l'erreur vous-même, ou utilisez **↶ Annuler**.
+> Pour voir l'indice lui-même, touchez ensuite **Chercher**, puis **Valider le coup** pour l'appliquer. Corrigez une erreur vous-même, ou
+> utilisez **↶ Annuler**.
 
 ---
 
@@ -382,7 +392,7 @@ Sur Mac, **⌘** remplace **Ctrl**.
 ## 8. Ce que la version web ne fait pas encore
 
 La version web reprend le jeu, les annotations, l'historique complet, la Touche magique, les deux singles, les paires, triplets, poissons, ailes, X-Chain, rectangles, BUG+1 et la validation
-(DIFFÉRÉ / IMMÉDIAT, « Où est mon erreur ? ») de la version Python. Il lui manque encore :
+(DIFFÉRÉ / IMMÉDIAT, « Indice ? ») de la version Python. Il lui manque encore :
 
 | Dans la version Python | Version web |
 |------------------------|-------------|
@@ -403,7 +413,7 @@ La version web reprend le jeu, les annotations, l'historique complet, la Touche 
 | **L'appareil photo ne s'ouvre pas** | Autorisez l'appareil photo pour ce site dans les réglages du navigateur, ou utilisez **Choisir une image** |
 | **La lecture échoue sur un vieux téléphone** | La lecture des photos demande WebAssembly SIMD (Chrome récent, Safari 16.4 ou plus). Saisissez la grille à la main, ou ouvrez une capture d'écran sur un appareil plus récent |
 | **« Ce fichier n'est pas une sauvegarde valide »** | Le fichier n'est pas une partie enregistrée par l'assistant (ou il est abîmé). La partie en cours n'est pas touchée |
-| **Une case est en rouge** | Rouge foncé sur fond rose : chiffre faux (mode IMMÉDIAT). Fond rouge clair : conflit entre deux mêmes chiffres. « Où est mon erreur ? » indique le chiffre attendu |
+| **Une case est en rouge** | Rouge foncé sur fond rose : chiffre faux (mode IMMÉDIAT). Fond rouge clair : conflit entre deux mêmes chiffres. « Indice ? » indique le chiffre attendu |
 | **La partie en cours a disparu** | Le navigateur a effacé son stockage. Rouvrez le dernier fichier enregistré. Pensez à enregistrer régulièrement |
 | **L'ancienne version reste affichée** | Fermez complètement l'application et rouvrez-la deux fois. Sinon, effacez les données du site dans les réglages du navigateur (cela supprime la partie enregistrée dans le navigateur : enregistrez-la d'abord dans un fichier) |
 | **« La reprise automatique est indisponible »** | Le navigateur refuse l'écriture (stockage plein ou navigation privée). La partie continue ; enregistrez-la dans un fichier |
