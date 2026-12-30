@@ -169,3 +169,18 @@ signifient des annotations incomplètes ; des candidats **retirés** signifient 
 
 Sans solution unique (validation OFF), le contrôle d'erreurs est ignoré (`found` faux) et le conseil est donné quand même ; le bouton n'est donc plus jamais
 désactivé. `advise` accepte un troisième paramètre (la recherche de technique) pour tester le cas « pointage et aucune technique ».
+
+## Liens d'explication des techniques (REQ-WEB-034, v1.14)
+
+`src/ui/technique-links.ts` associe chaque `TechniqueId` à une page (`TECHNIQUE_LINKS`) et le pointage à sa page (`POINTING_LINK`). Les adresses viennent du plan du
+site de Sudoku Megastar (`sitemap.xml`) et ont été vérifiées une à une (réponse 200, titre de la page). Choix :
+
+- Sudoku Megastar d'abord. Ses pages « naked-single », « hidden-single », « xy-wing », « x-chain » et « unique » sont des pages **Tectonic** (autre jeu) : on prend les
+  pages Sudoku (`candidat-isole-hidden-single`, `laigle-et-sa-proie-xy-wing`, `empreinte-du-tigre-x-chain`, `le-rectangle-unique-unique-rectangle`…).
+- Sans page Sudoku propre : le **XYZ-Wing** pointe vers la page du XY-Wing, qui le présente (l'« aigle » à trois valeurs) ; l'**AIC groupée** vers la page de l'AIC ;
+  le **Naked Single** vers une page française de Sudoku Online Puzzles.
+- Les types 4 et « étendu » du Unique Rectangle (propres au web) partagent la page du Unique Rectangle ; la page « Unité à six espions » de Megastar traite d'un motif voisin du
+  rectangle étendu mais l'indice ne porte que l'identifiant de technique, pas son variant.
+- Dans `GameScreen`, `say(texte, lien)` remplace `setSummary` : le message garde sa forme de texte, et `Message` en fait un lien (`target="_blank"`, `rel="noopener noreferrer"`,
+  infobulle « Explication sur <site> ») sur la première occurrence du libellé (nom de la technique, ou « pointage »). Tout nouveau message efface le lien précédent.
+- Les adresses ne sont pas testées en ligne (les tests tournent hors réseau) : si Megastar réorganise son site, la liste des tests `pointe vers les pages…` devra suivre la nouvelle adresse.

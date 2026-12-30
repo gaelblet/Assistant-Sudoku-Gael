@@ -1,4 +1,4 @@
-# Guide utilisateur — Assistant Sudoku (version web) v1.13.0
+# Guide utilisateur — Assistant Sudoku (version web) v1.14.0
 
 ## Table des matières
 
@@ -193,6 +193,12 @@ utilisation, les modifications restent visibles jusqu'à votre prochain geste :
 Une ligne de légende le rappelle. Toucher une case pour y poser un chiffre, annoter, Annuler, Rétablir ou Chercher une technique efface la mise en
 valeur. Une partie rouverte depuis un fichier compte comme déjà commencée si son historique contient une Touche magique ; après Réinitialiser,
 l'historique est vide et la prochaine Touche magique est de nouveau une « première fois ».
+
+**Comprendre une technique proposée.** Quand la Touche magique suggère une technique, ou quand « Indice ? » en conseille une, son nom dans le message est un
+**lien** : il ouvre dans un **nouvel onglet** une page qui l'explique. Les pages viennent du site **Sudoku Megastar** (sudoku.megastar.fr). Trois exceptions :
+le **XYZ-Wing** mène à la page du XY-Wing, qui le présente aussi ; l'**AIC groupée** mène à la page de l'AIC ; le **Naked Single** mène à une page d'un autre site
+(Sudoku Online Puzzles), Sudoku Megastar n'en ayant pas pour le Sudoku. Quand « Indice ? » conseille un pointage, le mot « pointage » mène à la page « Réductions
+(locked candidate) » de Megastar. Il faut une connexion pour ouvrir ces pages ; le jeu lui-même fonctionne toujours hors ligne. Le lien s'efface avec le message, au geste suivant.
 
 ### Naked Single et Hidden Single
 

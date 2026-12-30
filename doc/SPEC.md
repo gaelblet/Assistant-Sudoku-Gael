@@ -3899,7 +3899,7 @@ Feature: Demander un indice
 <!-- REQ-WEB-034 : Explication d'une technique proposée (lien)    -->
 <!-- Catégorie : Web                                              -->
 <!-- Priorité  : Should                                           -->
-<!-- Statut    : Spécifié                                         -->
+<!-- Statut    : Testé                                            -->
 <!-- Lié à     : REQ-WEB-025, REQ-WEB-033                         -->
 <!-- ============================================================ -->
 Feature: Ouvrir l'explication d'une technique proposée
