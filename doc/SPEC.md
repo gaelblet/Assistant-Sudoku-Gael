@@ -3965,6 +3965,160 @@ Feature: Ouvrir l'explication d'une technique proposée
       When je regarde ses attributs
       Then il s'ouvre dans un nouvel onglet sans donner accès à la page d'origine ni lui transmettre l'adresse (noopener, noreferrer), son texte est le nom de la technique et une infobulle nomme le site
 
+<!-- ============================================================ -->
+<!-- REQ-WEB-035 : Écran de jeu repensé (version 2.0)             -->
+<!-- Catégorie : Web                                              -->
+<!-- Priorité  : Should                                           -->
+<!-- Statut    : Spécifié                                         -->
+<!-- Lié à     : REQ-WEB-006, REQ-WEB-010, REQ-WEB-016, REQ-WEB-025, REQ-WEB-033 -->
+<!-- ============================================================ -->
+Feature: Un écran de jeu plus lisible et mieux organisé
+  En tant que joueur, je veux un écran de jeu où l'on voit tout de suite où l'on est (barre d'application), où le message se lit juste sous la grille, où les
+  commandes sont rangées par usage et où les actions principales se distinguent des autres, sur un téléphone comme sur un grand écran, sans rien changer à ce que
+  font les boutons.
+
+  Rule: The game screen shall have an application bar with the brand, the validation mode and the menu, and shall keep every control and its accessible name
+
+    @nominal @ui
+    Scenario: REQ-WEB-035-S01 : Barre d'application
+      Given une partie en cours
+      When je regarde le haut de l'écran
+      Then une barre porte le logo et le nom de l'application, le bouton de validation (« Validation : … ») et le menu ☰, et tous les boutons gardent leur nom accessible (Annuler, Rétablir, Mode, Indice ?, chiffres, Effacer, Touche magique, liste Technique, Chercher, Valider le coup)
+
+    @nominal @ui
+    Scenario: REQ-WEB-035-S02 : Le message sous la grille
+      Given une partie en cours
+      When la Touche magique, un indice ou une recherche produit un message
+      Then le message s'affiche dans une carte placée juste après la grille, avant les commandes, avec la légende des liens ou de la Touche magique quand elle s'applique
+
+    @limite @ui
+    Scenario: REQ-WEB-035-S03 : Carte de message vide
+      Given une partie qui vient de s'ouvrir, sans message
+      When je regarde sous la grille
+      Then la carte existe, avec une invite discrète (« Touchez une case pour jouer, ou demandez un indice »), qui n'est pas annoncée comme un message par les lecteurs d'écran
+
+    @nominal @ui
+    Scenario: REQ-WEB-035-S04 : Commandes rangées par usage
+      Given une partie en cours
+      When je lis les commandes dans l'ordre
+      Then viennent d'abord l'historique, le mode et « Indice ? », puis le pavé de chiffres, puis les aides (Touche magique et liste des techniques), puis « Chercher » et « Valider le coup »
+
+    @nominal @ui
+    Scenario: REQ-WEB-035-S05 : Actions principales distinguées
+      Given une partie en cours
+      When je regarde « Chercher », « Valider le coup » et la Touche magique
+      Then « Chercher » est le bouton principal, « Valider le coup » prend la teinte de réussite quand un indice est affiché, et la Touche magique garde sa teinte propre
+
+    @nominal @ui
+    Scenario: REQ-WEB-035-S06 : Menu complété par le guide
+      Given le menu ☰ ouvert
+      When je lis ses entrées
+      Then Enregistrer, Ouvrir, Réinitialiser, Nouvelle grille et « Guide d'utilisation » y figurent, ce dernier étant un lien (REQ-WEB-036)
+
+  Rule: The game screen shall adapt its layout to the screen: one column on a phone, two columns (grid and controls) on a wide screen
+
+    @nominal
+    Scenario: REQ-WEB-035-S07 : Présentation adaptative
+      Given les captures de l'écran de jeu sur un téléphone, une tablette et un ordinateur
+      When je les compare
+      Then le téléphone montre une colonne (barre, grille, message, commandes), l'ordinateur deux colonnes centrées (grille et message à gauche, commandes à droite), sans défilement horizontal ni zone vide démesurée
+
+<!-- ============================================================ -->
+<!-- REQ-WEB-036 : Accueil renouvelé et lien vers le guide d'utilisation -->
+<!-- Catégorie : Web                                              -->
+<!-- Priorité  : Should                                           -->
+<!-- Statut    : Spécifié                                         -->
+<!-- Lié à     : REQ-WEB-001, REQ-WEB-004, REQ-WEB-035            -->
+<!-- ============================================================ -->
+Feature: Un accueil qui explique et un guide à portée de main
+  En tant que joueur, je veux un écran d'accueil qui dit ce que fait l'application et qui met en avant la bonne première action, et un lien vers le guide
+  d'utilisation depuis l'accueil et depuis le jeu, afin de retrouver l'aide sans la chercher.
+
+  Rule: The home screen shall present the application, put the most useful action first and keep every action and its name
+
+    @nominal @ui
+    Scenario: REQ-WEB-036-S01 : Présentation
+      Given l'écran d'accueil
+      When je le regarde
+      Then il montre le logo, le nom « Assistant Sudoku », une phrase qui dit ce que fait l'application et la version
+
+    @nominal @ui
+    Scenario: REQ-WEB-036-S02 : Action principale
+      Given l'accueil sans partie enregistrée, puis avec une partie enregistrée
+      When je regarde le bouton principal
+      Then c'est « Photographier une grille » dans le premier cas et « Reprendre la partie en cours » dans le second ; « Photographier une grille », « Choisir une image », « Saisir une grille » et « Ouvrir une sauvegarde » gardent leur nom et leur effet
+
+  Rule: The application shall link to the user guide from the home screen and from the game menu, in a new tab
+
+    @nominal @ui
+    Scenario: REQ-WEB-036-S03 : Lien depuis l'accueil
+      Given l'écran d'accueil
+      When je cherche le guide
+      Then un lien « Guide d'utilisation » mène à doc/USER_GUIDE.md du dépôt (https://github.com/gaelblet/Assistant-Sudoku-Gael/blob/main/doc/USER_GUIDE.md), s'ouvre dans un nouvel onglet avec noopener et noreferrer
+
+    @nominal @ui
+    Scenario: REQ-WEB-036-S04 : Lien depuis le jeu
+      Given une partie en cours et le menu ☰ ouvert
+      When je choisis « Guide d'utilisation »
+      Then le même guide s'ouvre dans un nouvel onglet, le menu se referme et la partie n'est pas modifiée
+
+    @limite @ui
+    Scenario: REQ-WEB-036-S05 : Hors ligne
+      Given un appareil sans connexion
+      When je touche le lien du guide
+      Then le navigateur annonce que la page est inaccessible, sans affecter le jeu, et le guide est décrit comme demandant une connexion
+
+<!-- ============================================================ -->
+<!-- REQ-WEB-037 : Charte visuelle et accessibilité de l'interface -->
+<!-- Catégorie : Web                                              -->
+<!-- Priorité  : Should                                           -->
+<!-- Statut    : Spécifié                                         -->
+<!-- Lié à     : REQ-WEB-035, REQ-WEB-036                         -->
+<!-- ============================================================ -->
+Feature: Une interface cohérente, tactile et accessible
+  En tant que joueur, je veux une interface au style homogène (couleurs, formes, ombres), facile à toucher et à utiliser au clavier, qui respecte
+  mes réglages de mouvement réduit, afin que l'application soit agréable et utilisable par tous.
+
+  Rule: The style sheet shall define the visual identity once, as named design tokens, and every screen shall use it
+
+    @nominal
+    Scenario: REQ-WEB-037-S01 : Jetons de style
+      Given la feuille de style
+      When je la lis
+      Then elle définit les couleurs de marque, de surface, de texte, de réussite, d'avertissement et d'erreur, les rayons et les ombres sous forme de variables, utilisées par l'accueil, la saisie et le jeu
+
+  Rule: The interface shall be comfortable to touch and to use with a keyboard
+
+    @nominal
+    Scenario: REQ-WEB-037-S02 : Cibles tactiles
+      Given la feuille de style
+      When je lis la règle des boutons
+      Then chaque bouton fait au moins 2,75 rem de haut (environ 44 px)
+
+    @nominal
+    Scenario: REQ-WEB-037-S03 : Focus visible
+      Given la feuille de style
+      When je la lis
+      Then un contour de focus visible, bien contrasté, est défini pour les boutons, liens, listes et cases
+
+    @nominal
+    Scenario: REQ-WEB-037-S04 : Mouvement réduit
+      Given la feuille de style
+      When je la lis
+      Then les transitions et animations sont supprimées pour les utilisateurs qui demandent un mouvement réduit
+
+    @nominal @ui
+    Scenario: REQ-WEB-037-S05 : Semantique conservée
+      Given les écrans d'accueil, de saisie et de jeu
+      When j'utilise un lecteur d'écran
+      Then les repères restent : un titre de niveau 1 par écran, des groupes nommés pour les commandes, un message annoncé poliment (statut) et des icônes décoratives cachées
+
+    @nominal
+    Scenario: REQ-WEB-037-S06 : Contrastes
+      Given les couleurs du texte et des boutons principaux
+      When je calcule leur contraste avec leur fond
+      Then il atteint au moins 4,5 pour 1 pour le texte courant et 3 pour 1 pour les grands textes et les contours
+
 ---
 ## 7. Caméra
 <!-- ============================================================ -->
