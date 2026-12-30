@@ -3,7 +3,8 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { SudokuBoard } from '../../src/engine/board'
 import { runFullEvaluation } from '../../src/engine/evaluation'
-import { findHint } from '../../src/engine/techniques'
+import { findNextStep } from '../../src/engine/techniques'
+import { diffSnapshots } from '../../src/session/changes'
 import { advise } from '../../src/session/advice'
 import { Game } from '../../src/session/game'
 import { GameScreen } from '../../src/ui/GameScreen'
@@ -81,12 +82,13 @@ describe('REQ-WEB-033 : bouton « Indice ? »', () => {
   })
 
   // Scenario REQ-WEB-033-S04
-  it('conseille la Touche magique quand les candidats ne sont pas à jour', () => {
+  it('conseille de compléter les annotations quand il manque des candidats', () => {
     const game = show(Game.fromGivens(MAESTRO.givens))
     const before = JSON.stringify(game.board.snapshot())
     fireEvent.click(hintButton())
-    expect(screen.getByRole('status')).toHaveTextContent('Indice : les candidats ne sont pas à jour')
+    expect(screen.getByRole('status')).toHaveTextContent('Indice : il manque des candidats')
     expect(screen.getByRole('status')).toHaveTextContent('Touche magique')
+    expect(screen.getByRole('status')).not.toHaveTextContent(/erreur|pas à jour/i)
     expect(JSON.stringify(game.board.snapshot())).toBe(before)
     expect(game.history.undoCount()).toBe(0)
   })
@@ -116,18 +118,50 @@ describe('REQ-WEB-033 : conseil de la prochaine action', () => {
   }
   const noError = { cell: null, message: 'Aucune erreur détectée dans la partie en cours.', found: false }
 
-  // Scenario REQ-WEB-033-S06 : le conseil n'est pas la Touche magique, même si celle-ci poserait des hidden singles
-  it('conseille un hidden single en attente plutôt que la Touche magique', () => {
-    let seen = 0
-    for (const p of readFixture<PositionFixture[]>('positions.json')) {
+  /** Classe les positions des fixtures : candidats manquants, pointage en attente, premier single disponible. */
+  const classified = () =>
+    readFixture<PositionFixture[]>('positions.json').map((p) => {
       const b = decodeBoard(p.board as EncodedBoard)
-      if (findHint(b, 'hidden_single') === null) continue
-      const advice = advise(b, noError)
-      if (advice.kind === 'evaluate') continue
-      expect(advice).toMatchObject({ kind: 'technique', technique: 'hidden_single' })
-      seen++
+      const copy = new SudokuBoard()
+      copy.restore(b.snapshot())
+      const snapshot = copy.snapshot()
+      runFullEvaluation(copy, { hiddenSingles: false })
+      const change = diffSnapshots(snapshot, copy.snapshot())
+      const solved = Array.from({ length: 81 }, (_, i) => b.value(i)).every((v) => v !== null)
+      return { b, missing: change.added.length > 0, pointing: change.removed.length > 0, solved, next: solved ? null : findNextStep(b) }
+    })
+
+  // Scenario REQ-WEB-033-S06 : le cas de Indice-candidats-pas-à-jour (un hidden single à poser, un pointage en attente)
+  it('conseille un single en attente plutôt que la Touche magique, même si un pointage reste à faire', () => {
+    const cases = classified().filter((c) => !c.solved && !c.missing && c.pointing && (c.next === 'hidden_single' || c.next === 'naked_single'))
+    expect(cases.length).toBeGreaterThan(0)
+    for (const c of cases) expect(advise(c.b, noError)).toMatchObject({ kind: 'technique', technique: c.next })
+  })
+
+  // Scenario REQ-WEB-033-S06 (suite) : sans pointage, le single est conseillé de même
+  it('conseille un hidden single quand les candidats sont complets', () => {
+    const cases = classified().filter((c) => !c.solved && !c.missing && !c.pointing && c.next === 'hidden_single')
+    expect(cases.length).toBeGreaterThan(5)
+    for (const c of cases) expect(advise(c.b, noError)).toMatchObject({ kind: 'technique', technique: 'hidden_single' })
+  })
+
+  // Scenario REQ-WEB-033-S12
+  it('conseille le pointage avant une technique plus complexe', () => {
+    const cases = classified().filter((c) => !c.solved && !c.missing && c.pointing && c.next !== null && c.next !== 'hidden_single' && c.next !== 'naked_single')
+    expect(cases.length).toBeGreaterThan(0)
+    for (const c of cases) {
+      const advice = advise(c.b, noError)
+      expect(advice.kind).toBe('pointing')
+      expect(advice.message).toContain('pointage')
+      expect(advice.message).toContain('Touche magique')
     }
-    expect(seen).toBeGreaterThan(5)
+  })
+
+  // Scenario REQ-WEB-033-S13 : un pointage en attente et aucune technique (la recherche de technique est remplacée par « rien »)
+  it('conseille le pointage quand aucune technique ne convient', () => {
+    const cases = classified().filter((c) => !c.solved && !c.missing && c.pointing)
+    expect(cases.length).toBeGreaterThan(0)
+    for (const c of cases) expect(advise(c.b, noError, () => null)).toMatchObject({ kind: 'pointing' })
   })
 
   // Scenario REQ-WEB-033-S07

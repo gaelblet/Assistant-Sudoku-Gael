@@ -240,7 +240,7 @@ describe('REQ-WEB-011 : localiser l’erreur avec « Indice ? » (REQ-WEB-033)',
     play(a!, game.oracle.solution![a!]!)
     fireEvent.click(whereButton())
     expect(screen.getByRole('status')).not.toHaveTextContent(/erreur/i)
-    expect(screen.getByRole('status')).toHaveTextContent('Indice : les candidats ne sont pas à jour')
+    expect(screen.getByRole('status')).toHaveTextContent('Indice : il manque des candidats')
   })
 
   // Scenario REQ-WEB-011-S11 : élimination fautive
