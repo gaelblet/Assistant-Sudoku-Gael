@@ -475,3 +475,8 @@ button.icon {
   color: #dc2626;
   text-decoration: line-through;
 }
+.status a {
+  color: #1d4ed8;
+  font-weight: 600;
+  text-decoration: underline;
+}

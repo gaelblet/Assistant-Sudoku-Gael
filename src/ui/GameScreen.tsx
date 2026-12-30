@@ -11,6 +11,29 @@ import { downloadText, timestampedName } from './download'
 import { keyAction, moveSelection } from './keys'
 import { Keypad } from './Keypad'
 import { type Mode, nextMode } from './mode'
+import { POINTING_LINK, TECHNIQUE_LINKS, type TechniqueLink } from './technique-links'
+
+/** Mot du message qui devient un lien vers une page d'explication (REQ-WEB-034). */
+interface MessageLink extends TechniqueLink {
+  label: string
+}
+
+/** Message de l'écran, dont un mot peut être un lien ouvert dans un nouvel onglet. */
+function Message({ text, link }: { text: string; link: MessageLink | null }) {
+  const at = link === null ? -1 : text.indexOf(link.label)
+  if (link === null || at < 0) return <>{text}</>
+  return (
+    <>
+      {text.slice(0, at)}
+      <a href={link.url} target="_blank" rel="noopener noreferrer" title={`Explication sur ${link.site} (nouvel onglet)`}>
+        {link.label}
+      </a>
+      {text.slice(at + link.label.length)}
+    </>
+  )
+}
+
+const techniqueLink = (id: TechniqueId): MessageLink => ({ label: TECHNIQUES.find((t) => t.id === id)!.name, ...TECHNIQUE_LINKS[id] })
 
 /** Nom affiché d'une étape suggérée. */
 const suggestionName = (step: NextStep): string => TECHNIQUES.find((t) => t.id === step)!.name
@@ -38,6 +61,7 @@ export function GameScreen({ game, onNewGrid, onOpenText }: GameScreenProps) {
   const [menuOpen, setMenuOpen] = useState(false)
   const [warning, setWarning] = useState<string | null>(null)
   const [summary, setSummary] = useState<string | null>(null)
+  const [summaryLink, setSummaryLink] = useState<MessageLink | null>(null)
   const [technique, setTechnique] = useState<TechniqueId>('naked_pair')
   const [hint, setHint] = useState<Hint | null>(null)
   const [change, setChange] = useState<GridChange | null>(null)
@@ -55,9 +79,15 @@ export function GameScreen({ game, onNewGrid, onOpenText }: GameScreenProps) {
     refresh()
   }
 
+  /** Affiche un message ; `link` fait d'un de ses mots un lien d'explication. */
+  const say = (text: string | null, link: MessageLink | null = null) => {
+    setSummary(text)
+    setSummaryLink(link)
+  }
+
   /** Efface le dernier message et l'indice : ils ne valent que jusqu'à l'action suivante. */
   const quiet = () => {
-    setSummary(null)
+    say(null)
     setHint(null)
     setChange(null)
   }
@@ -69,9 +99,9 @@ export function GameScreen({ game, onNewGrid, onOpenText }: GameScreenProps) {
     setHint(found)
     setChange(null)
     const name = TECHNIQUES.find((t) => t.id === id)!.name
-    if (found !== null) setSummary(found.explanation)
-    else if (game.hasCandidates()) setSummary(`Aucun indice détecté pour ${name}.`)
-    else setSummary(`Aucun indice détecté pour ${name} : la grille n’a pas de candidats. Lancez la Touche magique ou annotez la grille.`)
+    if (found !== null) say(found.explanation)
+    else if (game.hasCandidates()) say(`Aucun indice détecté pour ${name}.`)
+    else say(`Aucun indice détecté pour ${name} : la grille n’a pas de candidats. Lancez la Touche magique ou annotez la grille.`)
   }
 
   /** Valide l'indice affiché : un seul coup annulable, au titre de l'indice. */
@@ -79,7 +109,7 @@ export function GameScreen({ game, onNewGrid, onOpenText }: GameScreenProps) {
     if (hint === null) return
     const applied = game.applyHint(hint)
     if (applied > 0 && hint.placements.length > 0) setSelected(hint.placements[0]!.cell)
-    setSummary(applied > 0 ? `${hint.title} appliqué (${applied} action${applied > 1 ? 's' : ''}).` : 'Aucune modification appliquée (historique inchangé).')
+    say(applied > 0 ? `${hint.title} appliqué (${applied} action${applied > 1 ? 's' : ''}).` : 'Aucune modification appliquée (historique inchangé).')
     changed()
   }
 
@@ -89,10 +119,11 @@ export function GameScreen({ game, onNewGrid, onOpenText }: GameScreenProps) {
     const report = game.magic()
     // Rien à ajouter : chercher, du plus simple au plus complexe, ce qui permet d'avancer.
     const next = report === null ? findNextStep(game.board) : null
-    setSummary(
+    say(
       report === null
         ? `Touche magique : rien à ajouter, les candidats sont à jour.${nextStepText(next, game.hasCandidates())}`
         : `Touche magique : ${report.passes} passe${report.passes > 1 ? 's' : ''}, ${report.added} candidat${report.added > 1 ? 's' : ''} ajouté${report.added > 1 ? 's' : ''}, ${report.pointing} pointage${report.pointing > 1 ? 's' : ''}, ${report.hidden} hidden single${report.hidden > 1 ? 's' : ''} posé${report.hidden > 1 ? 's' : ''}.`,
+      next === null ? null : techniqueLink(next),
     )
     changed()
     if (usedBefore && report !== null) {
@@ -110,19 +141,19 @@ export function GameScreen({ game, onNewGrid, onOpenText }: GameScreenProps) {
     quiet()
     if (advice.kind === 'error' && advice.cell !== null) setSelected(advice.cell)
     if (advice.kind === 'technique') setTechnique(advice.technique)
-    setSummary(advice.message)
+    say(advice.message, advice.kind === 'technique' ? techniqueLink(advice.technique) : advice.kind === 'pointing' ? { label: 'pointage', ...POINTING_LINK } : null)
   }
 
   /** Réinitialise à l'énoncé et vide l'historique, après confirmation : cela ne se défait pas. */
   const reset = () => {
     setMenuOpen(false)
     if (!game.hasProgress()) {
-      setSummary('La grille est déjà à son état initial.')
+      say('La grille est déjà à son état initial.')
       return
     }
     if (!window.confirm('Réinitialiser efface les coups, les candidats et tout l’historique (Annuler et Rétablir). Cette action ne peut pas être annulée. Continuer ?')) return
     game.reset()
-    setSummary('Grille réinitialisée à l’énoncé initial. L’historique est effacé.')
+    say('Grille réinitialisée à l’énoncé initial. L’historique est effacé.')
     changed()
   }
 
@@ -138,7 +169,7 @@ export function GameScreen({ game, onNewGrid, onOpenText }: GameScreenProps) {
     setActiveDigit(digit)
     if (report.placed.length > 0) setSelected(report.placed[report.placed.length - 1]!)
     const placed = report.placed.length > 0 ? report.placed.map(cellLabel).join(', ') : 'aucun'
-    setSummary(
+    say(
       `Chiffre ${digit} : +${report.added} candidat${report.added > 1 ? 's' : ''}, ${report.pointing} pointage${report.pointing > 1 ? 's' : ''}, ${report.hidden} single${report.hidden > 1 ? 's' : ''} posé${report.hidden > 1 ? 's' : ''} (${placed})${didChange ? '' : ' (aucun changement, historique inchangé)'}.`,
     )
     changed()
@@ -381,7 +412,7 @@ export function GameScreen({ game, onNewGrid, onOpenText }: GameScreenProps) {
         </div>
         {summary !== null && (
           <p className="status" role="status">
-            {summary}
+            <Message text={summary} link={summaryLink} />
           </p>
         )}
         {change !== null && (
