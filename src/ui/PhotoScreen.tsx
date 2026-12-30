@@ -7,7 +7,7 @@ export interface PhotoScreenProps {
 /** Écran d'attente pendant l'analyse d'une photo. */
 export function PhotoScreen({ done, total, onCancel }: PhotoScreenProps) {
   return (
-    <main className="screen home">
+    <main className="screen home analysing">
       <h1>Analyse de la photo</h1>
       <p role="status">
         {total === 0 ? 'Recherche de la grille…' : `Lecture des chiffres : ${done} sur ${total}`}

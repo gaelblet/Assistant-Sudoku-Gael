@@ -3,6 +3,7 @@ import { solveInfo } from '../engine/backtracking'
 import { SudokuBoard } from '../engine/board'
 import { conflictingCells, findConflicts } from '../engine/conflicts'
 import { cellLabel, CELLS } from '../engine/topology'
+import { Brand } from './Brand'
 import { Grid } from './Grid'
 import { keyAction, moveSelection } from './keys'
 import { rotatedCell, rotateValues } from './rotate'
@@ -101,6 +102,9 @@ export function SetupScreen({ initial, uncertain, header, rotatable, onStart, on
 
   return (
     <main className="screen setup">
+      <header className="app-bar">
+        <Brand title={rotatable ? 'Vérification de la grille lue' : 'Saisie de la grille'} />
+      </header>
       {typeof header === 'function' ? header(turns) : header}
       <div className="board-area">
         <Grid
@@ -112,12 +116,14 @@ export function SetupScreen({ initial, uncertain, header, rotatable, onStart, on
         />
       </div>
       <div className="controls">
-        <p className="status" role="status">
-          {message ?? conflictMessage ?? status}
-        </p>
+        <div className="message-card">
+          <p className="status" role="status">
+            {message ?? conflictMessage ?? status}
+          </p>
+        </div>
         <Keypad onDigit={enter} onErase={erase} />
         <div className="files">
-          <button type="button" onClick={start}>
+          <button type="button" className="primary" onClick={start}>
             Commencer la partie
           </button>
           {rotatable && (

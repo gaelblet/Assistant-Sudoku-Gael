@@ -10,6 +10,8 @@ import { Grid } from './Grid'
 import { downloadText, timestampedName } from './download'
 import { keyAction, moveSelection } from './keys'
 import { Keypad } from './Keypad'
+import { Brand } from './Brand'
+import { GUIDE_URL } from './links'
 import { type Mode, nextMode } from './mode'
 import { POINTING_LINK, TECHNIQUE_LINKS, type TechniqueLink } from './technique-links'
 
@@ -258,56 +260,20 @@ export function GameScreen({ game, onNewGrid, onOpenText }: GameScreenProps) {
 
   return (
     <main className="screen play">
-      <div className="board-area">
-        <Grid
-          board={game.board}
-          selected={selected}
-          onSelect={setSelected}
-          conflicts={conflicts}
-          wrong={wrong}
-          activeDigit={mode === 'candidate' ? activeDigit : null}
-          hint={hint}
-          change={change}
-        />
-      </div>
-      <div className="controls">
-        <div className="toolbar">
-          <div className="history" role="group" aria-label="Historique">
+      <header className="app-bar">
+        <Brand />
+        <div className="app-bar-actions">
+          <div className="validation" role="group" aria-label="Validation">
             <button
               type="button"
-              className="icon"
-              aria-label="Annuler"
-              title="Annuler (Ctrl+Z)"
-              onClick={undo}
-              disabled={!game.history.canUndo}
+              className={`toggle validation-mode ${validation}`}
+              disabled={validation === 'off'}
+              title="Valider en direct ou à la demande"
+              onClick={toggleValidation}
             >
-              <span aria-hidden="true">↶</span>
-              <span className="badge" aria-hidden="true">
-                {undoCount}
-              </span>
-            </button>
-            <button
-              type="button"
-              className="icon"
-              aria-label="Rétablir"
-              title="Rétablir (Ctrl+Y)"
-              onClick={redo}
-              disabled={!game.history.canRedo}
-            >
-              <span aria-hidden="true">↷</span>
-              <span className="badge" aria-hidden="true">
-                {redoCount}
-              </span>
+              Validation : {validationLabel}
             </button>
           </div>
-          <button
-            type="button"
-            className={`toggle mode ${mode}`}
-            title="Changer de mode : Chiffre, Annotation, Candidat (Espace)"
-            onClick={cycleMode}
-          >
-            Mode : {{ digit: 'Chiffre', note: 'Annotation', candidate: 'Candidat' }[mode]}
-          </button>
           <div className="menu-wrap" ref={menu}>
             <button
               type="button"
@@ -329,7 +295,7 @@ export function GameScreen({ game, onNewGrid, onOpenText }: GameScreenProps) {
                     downloadText(timestampedName(), game.exportText())
                   }}
                 >
-                  Enregistrer
+                  <span aria-hidden="true">💾</span> Enregistrer
                 </button>
                 <button
                   type="button"
@@ -338,10 +304,10 @@ export function GameScreen({ game, onNewGrid, onOpenText }: GameScreenProps) {
                     fileInput.current?.click()
                   }}
                 >
-                  Ouvrir
+                  <span aria-hidden="true">📂</span> Ouvrir
                 </button>
                 <button type="button" onClick={reset}>
-                  Réinitialiser
+                  <span aria-hidden="true">↺</span> Réinitialiser
                 </button>
                 <button
                   type="button"
@@ -350,8 +316,11 @@ export function GameScreen({ game, onNewGrid, onOpenText }: GameScreenProps) {
                     onNewGrid()
                   }}
                 >
-                  Nouvelle grille
+                  <span aria-hidden="true">➕</span> Nouvelle grille
                 </button>
+                <a className="menu-link" href={GUIDE_URL} target="_blank" rel="noopener noreferrer" title="Ouvre le guide dans un nouvel onglet (connexion nécessaire)" onClick={() => setMenuOpen(false)}>
+                  <span aria-hidden="true">📖</span> Guide d’utilisation
+                </a>
               </div>
             )}
           </div>
@@ -368,18 +337,74 @@ export function GameScreen({ game, onNewGrid, onOpenText }: GameScreenProps) {
             }}
           />
         </div>
-        <div className="validation" role="group" aria-label="Validation">
+      </header>
+      <section className="board-column" aria-label="Grille et messages">
+        <div className="board-area">
+          <Grid
+            board={game.board}
+            selected={selected}
+            onSelect={setSelected}
+            conflicts={conflicts}
+            wrong={wrong}
+            activeDigit={mode === 'candidate' ? activeDigit : null}
+            hint={hint}
+            change={change}
+          />
+        </div>
+        <div className="message-card">
+          {summary !== null ? (
+            <p className="status" role="status">
+              <Message text={summary} link={summaryLink} />
+            </p>
+          ) : (
+            <p className="status-empty" aria-hidden="true">
+              Touchez une case pour jouer, ou demandez un indice.
+            </p>
+          )}
+          {change !== null && (
+            <p className="legend" data-testid="magic-legend">
+              Touche magique : <span className="magic-key added">vert</span> posé ou ajouté, <span className="magic-key removed">rouge barré</span> retiré.
+            </p>
+          )}
+          {hint !== null && (hint.links.length > 0 || (hint.visualLinks?.length ?? 0) > 0) && (
+            <p className="legend" data-testid="legend">
+              Liens :<span className="swatch strong" aria-hidden="true" />fort
+              <span className="swatch weak" aria-hidden="true" />faible
+            </p>
+          )}
+          {warning !== null && (
+            <p className="warning" role="alert">
+              {warning}
+            </p>
+          )}
+        </div>
+      </section>
+      <div className="controls">
+        <div className="toolbar">
+          <div className="history" role="group" aria-label="Historique">
+            <button type="button" className="icon" aria-label="Annuler" title="Annuler (Ctrl+Z)" onClick={undo} disabled={!game.history.canUndo}>
+              <span aria-hidden="true">↶</span>
+              <span className="badge" aria-hidden="true">
+                {undoCount}
+              </span>
+            </button>
+            <button type="button" className="icon" aria-label="Rétablir" title="Rétablir (Ctrl+Y)" onClick={redo} disabled={!game.history.canRedo}>
+              <span aria-hidden="true">↷</span>
+              <span className="badge" aria-hidden="true">
+                {redoCount}
+              </span>
+            </button>
+          </div>
           <button
             type="button"
-            className={`toggle validation-mode ${validation}`}
-            disabled={validation === 'off'}
-            title="Valider en direct ou à la demande"
-            onClick={toggleValidation}
+            className={`toggle mode ${mode}`}
+            title="Changer de mode : Chiffre, Annotation, Candidat (Espace)"
+            onClick={cycleMode}
           >
-            Validation : {validationLabel}
+            Mode : {{ digit: 'Chiffre', note: 'Annotation', candidate: 'Candidat' }[mode]}
           </button>
-          <button type="button" onClick={askHint}>
-            Indice ?
+          <button type="button" className="hint-button" onClick={askHint}>
+            <span aria-hidden="true">💡</span> Indice ?
           </button>
         </div>
         <Keypad onDigit={enter} onErase={erase} activeDigit={mode === 'candidate' ? activeDigit : undefined} />
@@ -403,34 +428,13 @@ export function GameScreen({ game, onNewGrid, onOpenText }: GameScreenProps) {
           </select>
         </div>
         <div className="techniques" role="group" aria-label="Chercher une technique">
-          <button type="button" onClick={() => search()}>
+          <button type="button" className="primary" onClick={() => search()}>
             Chercher
           </button>
-          <button type="button" className="apply-hint" disabled={hint === null} onClick={validateHint}>
+          <button type="button" className={`apply-hint${hint !== null ? ' success' : ''}`} disabled={hint === null} onClick={validateHint}>
             Valider le coup
           </button>
         </div>
-        {summary !== null && (
-          <p className="status" role="status">
-            <Message text={summary} link={summaryLink} />
-          </p>
-        )}
-        {change !== null && (
-          <p className="legend" data-testid="magic-legend">
-            Touche magique : <span className="magic-key added">vert</span> posé ou ajouté, <span className="magic-key removed">rouge barré</span> retiré.
-          </p>
-        )}
-        {hint !== null && (hint.links.length > 0 || (hint.visualLinks?.length ?? 0) > 0) && (
-          <p className="legend" data-testid="legend">
-            Liens :<span className="swatch strong" aria-hidden="true" />fort
-            <span className="swatch weak" aria-hidden="true" />faible
-          </p>
-        )}
-        {warning !== null && (
-          <p className="warning" role="alert">
-            {warning}
-          </p>
-        )}
       </div>
     </main>
   )

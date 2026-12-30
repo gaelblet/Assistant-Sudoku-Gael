@@ -1,11 +1,10 @@
+/* Base : couleurs et polices de l'application ; les jetons de style (couleurs de marque, rayons, ombres) sont définis une fois dans App.css. */
 :root {
-  --bleu: #1e3a8a;
-  --fond: #f4f6f9;
-  --texte: #111827;
   color-scheme: light;
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  color: var(--texte);
-  background: var(--fond);
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', sans-serif;
+  color: #0f172a;
+  background: #eef2f7;
+  -webkit-text-size-adjust: 100%;
 }
 
 * {
