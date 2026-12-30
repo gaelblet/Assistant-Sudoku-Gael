@@ -3674,7 +3674,7 @@ Feature: Unique Rectangle Type 4
 <!-- REQ-WEB-031 : Unique Rectangle étendu (six cases)            -->
 <!-- Catégorie : Web                                              -->
 <!-- Priorité  : Should                                           -->
-<!-- Statut    : Spécifié                                         -->
+<!-- Statut    : Testé                                            -->
 <!-- Lié à     : REQ-SOL-011, REQ-WEB-017, REQ-WEB-030            -->
 <!-- ============================================================ -->
 Feature: Unique Rectangle étendu à trois lignes

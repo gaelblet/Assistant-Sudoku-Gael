@@ -1,6 +1,6 @@
 # Indices des techniques (REQ-WEB-015, REQ-WEB-016)
 
-Techniques portées depuis Python v2.3 : Naked Pair, Hidden Pair, Naked Triple, Hidden Triple (v1.0), puis Unique Rectangle, Hidden Rectangle et BUG+1 (v1.1), X-Wing, Swordfish et Sashimi X-Wing (v1.2), puis les deux singles comme indices (v1.3), XY-Wing, XYZ-Wing et X-Chain (v1.4), puis ALS-XZ, AIC et AIC groupée (v1.7), ALS-XY-Wing et Sue de Coq (v1.8), Unique Rectangle type 4 (v1.9).
+Techniques portées depuis Python v2.3 : Naked Pair, Hidden Pair, Naked Triple, Hidden Triple (v1.0), puis Unique Rectangle, Hidden Rectangle et BUG+1 (v1.1), X-Wing, Swordfish et Sashimi X-Wing (v1.2), puis les deux singles comme indices (v1.3), XY-Wing, XYZ-Wing et X-Chain (v1.4), puis ALS-XZ, AIC et AIC groupée (v1.7), ALS-XY-Wing et Sue de Coq (v1.8), Unique Rectangle type 4 (v1.9), Unique Rectangle étendu (v1.10).
 
 ## Moteur : `src/engine/techniques.ts`
 
@@ -164,3 +164,28 @@ trop dans deux coins.
 - L'indice porte `digit` (le chiffre conjugué) et `visualLinks` (le lien fort du toit) : l'écran trace le lien en rouge et met le chiffre en évidence.
 - Justesse : aucun chiffre de la solution n'est éliminé sur les positions cohérentes des fixtures ni à chaque étape de la résolution de neuf grilles.
 - Suite possible : le type 3 (le toit forme avec d'autres cases un ensemble verrouillé), s'il se présente.
+
+## Unique Rectangle étendu à six cases (REQ-WEB-031, v1.10)
+
+Cas rapporté sur `unique-rectangle-bug-2.json` : L2C4 et L2C6 {2,6}, L4C4 et L4C6 {5,6}, L9C4 {2,5}, L9C6 {2,4,5}. Trois paires qui forment un
+triangle de chiffres (2-6, 5-6, 2-5) sur trois lignes et deux colonnes d'une même pile de blocs : les six cases peuvent échanger leurs deux colonnes
+sans toucher à aucune ligne, colonne ni bloc. Avec L9C6 = 2 ou 5, deux solutions : L9C6 = 4.
+
+Plutôt qu'un motif codé en dur, `findUniqueRectangleExtended` applique le principe général du motif mortel à tout ensemble de six cases (trois
+lignes × deux colonnes, ou deux lignes × trois colonnes) :
+
+1. énumérer les remplissages des six cases avec leurs candidats, sans doublon dans une ligne, une colonne ou un bloc (parcours avec retour arrière) ;
+2. regrouper ceux qui donnent exactement les mêmes chiffres dans chaque ligne, colonne et bloc touchés (la « signature ») ;
+3. tout groupe d'au moins deux remplissages est mortel : l'un remplace l'autre sans changer le reste de la grille, donc une grille à solution unique
+   n'en contient aucun ;
+4. un candidat d'une case qui n'apparaît que dans des remplissages mortels est éliminé. Si une case perdait tous ses candidats (motif déjà
+   contradictoire), on ignore l'ensemble.
+
+Les cas où l'échange est impossible (colonnes dans deux piles de blocs, paires qui ne forment pas un triangle) donnent des signatures
+différentes et aucune élimination, sans règle spéciale. Pour limiter le coût : cases vides de 2 à 4 candidats, au moins deux lignes dont les deux
+cases partagent deux chiffres (un échange change au moins deux lignes). Environ 10 ms par recherche sur les positions de la fixture (105 ms au plus).
+
+`findUniqueRectangle` essaie dans l'ordre : types 1 et 2 (Python), type 4, rectangle étendu. Sur la grille du rapport, les types 1 et 2 trouvent
+d'abord un autre rectangle ({3,9}) ; une fois celui-ci appliqué, le rectangle étendu apparaît. Il retrouve aussi, en doublon, des rectangles de type 1
+quand ils sont accompagnés de deux cases d'une troisième ligne : Python les trouve avant, donc cela ne change rien.
+La justesse est vérifiée comme pour les autres techniques propres au web (positions cohérentes des fixtures, chaque étape de neuf résolutions).
