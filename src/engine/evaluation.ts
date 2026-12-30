@@ -65,6 +65,8 @@ export interface EvaluationOptions {
    * v2.3, ce que les tests de parité exigent.
    */
   boxLineReduction?: boolean
+  /** Pose les hidden singles évidents (vrai par défaut). Faux pour évaluer une copie sans toucher aux chiffres (REQ-WEB-033). */
+  hiddenSingles?: boolean
 }
 
 /** Pointage du chiffre (bloc → ligne, puis ligne → bloc) appliqué jusqu'à épuisement ; retourne le nombre d'éliminations. */
@@ -84,7 +86,7 @@ function applyPointing(board: SudokuBoard, digit: number, options: EvaluationOpt
 export function runDigitCycle(board: SudokuBoard, digit: number, options: EvaluationOptions = {}): DigitCycleReport {
   const report: DigitCycleReport = { digit, added: board.populateCandidatesForDigit(digit), pointing: 0, hidden: 0, placed: [] }
   report.pointing += applyPointing(board, digit, options)
-  for (;;) {
+  while (options.hiddenSingles !== false) {
     const single = findHiddenSingle(board, digit)
     if (single === null) break
     if (!board.setValue(single.cell, digit, { given: false, cleanupPeers: true })) break

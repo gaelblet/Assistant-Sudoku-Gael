@@ -14,6 +14,7 @@ import {
   SetValueCommand,
   ToggleCandidateCommand,
 } from './commands'
+import { type Advice, advise } from './advice'
 import { type GridChange, diffSnapshots } from './changes'
 import { loadGame, saveGame } from './storage'
 import { type ErrorReport, findFirstError, wrongCells } from './validation'
@@ -111,6 +112,11 @@ export class Game {
   /** Première erreur de la partie, sans modifier la grille ni l'historique. */
   findFirstError(): ErrorReport {
     return findFirstError(this.board, this.history, this.oracle)
+  }
+
+  /** Conseil du bouton « Indice ? » : l'erreur du joueur, sinon la prochaine action. Ne modifie ni la grille ni l'historique. */
+  advise(): Advice {
+    return advise(this.board, this.findFirstError())
   }
 
   /** Vrai si au moins une case vide porte un candidat. */

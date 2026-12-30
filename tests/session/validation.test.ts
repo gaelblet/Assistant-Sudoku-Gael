@@ -64,6 +64,7 @@ describe('REQ-WEB-011 : où est mon erreur ?', () => {
     expect(findFirstError(game.board, game.history, game.oracle)).toEqual({
       cell: null,
       message: 'Aucune erreur détectée dans la partie en cours.',
+      found: false,
     })
   })
 
@@ -86,7 +87,7 @@ describe('REQ-WEB-011 : où est mon erreur ?', () => {
     const game = newGame()
     const [cell] = emptyCells(game)
     game.placeDigit(cell!, solutionOf(game)[cell!]!)
-    expect(game.findFirstError()).toEqual({ cell: null, message: 'Aucune erreur détectée dans la partie en cours.' })
+    expect(game.findFirstError()).toEqual({ cell: null, message: 'Aucune erreur détectée dans la partie en cours.', found: false })
   })
 
   // Scenario REQ-WEB-011-S11 : élimination fautive

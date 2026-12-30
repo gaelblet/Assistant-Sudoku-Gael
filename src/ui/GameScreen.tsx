@@ -104,11 +104,13 @@ export function GameScreen({ game, onNewGrid, onOpenText }: GameScreenProps) {
 
   const toggleValidation = () => setValidation((v) => (v === 'immediate' ? 'deferred' : v === 'deferred' ? 'immediate' : v))
 
-  /** « Où est mon erreur ? » : sélectionne la première erreur sans toucher à la grille ni à l'historique. */
-  const whereIsMyError = () => {
-    const report = game.findFirstError()
-    if (report.cell !== null) setSelected(report.cell)
-    setSummary(report.message)
+  /** « Indice ? » : signale l'erreur du joueur, sinon conseille la prochaine action (technique choisie dans la liste), sans rien modifier. */
+  const askHint = () => {
+    const advice = game.advise()
+    quiet()
+    if (advice.kind === 'error' && advice.cell !== null) setSelected(advice.cell)
+    if (advice.kind === 'technique') setTechnique(advice.technique)
+    setSummary(advice.message)
   }
 
   /** Réinitialise à l'énoncé et vide l'historique, après confirmation : cela ne se défait pas. */
@@ -345,8 +347,8 @@ export function GameScreen({ game, onNewGrid, onOpenText }: GameScreenProps) {
           >
             Validation : {validationLabel}
           </button>
-          <button type="button" disabled={validation === 'off'} onClick={whereIsMyError}>
-            Où est mon erreur ?
+          <button type="button" onClick={askHint}>
+            Indice ?
           </button>
         </div>
         <Keypad onDigit={enter} onErase={erase} activeDigit={mode === 'candidate' ? activeDigit : undefined} />

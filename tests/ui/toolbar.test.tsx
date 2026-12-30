@@ -12,7 +12,7 @@ const click = (label: string) => fireEvent.click(cell(label))
 const pad = (name: string) => within(screen.getByRole('group', { name: 'Chiffres' })).getByRole('button', { name })
 const modeButton = () => screen.getByRole('button', { name: /^Mode :/ })
 const validationButton = () => screen.getByRole('button', { name: /^Validation :/ })
-const whereButton = () => screen.getByRole('button', { name: 'Où est mon erreur ?' })
+const whereButton = () => screen.getByRole('button', { name: 'Indice ?' })
 
 const MAESTRO = gridFixture('Maestro-45').givens
 const label = (index: number) => `L${Math.floor(index / 9) + 1}C${(index % 9) + 1}`
@@ -138,11 +138,11 @@ describe('REQ-WEB-011 : modes de validation', () => {
   })
 
   // Scenario REQ-WEB-011-S02 : contrôles désactivés sans solution unique
-  it('désactive les contrôles quand la grille n’a pas une solution unique', () => {
+  it('désactive la validation quand la grille n’a pas une solution unique, mais garde « Indice ? » actif', () => {
     show(Game.fromGivens([5, ...Array.from({ length: 80 }, () => null)]))
     expect(validationButton()).toHaveTextContent('Validation : OFF')
     expect(validationButton()).toBeDisabled()
-    expect(whereButton()).toBeDisabled()
+    expect(whereButton()).toBeEnabled()
   })
 
   // Scenario REQ-WEB-011-S03 : le bouton alterne
@@ -198,7 +198,7 @@ describe('REQ-WEB-011 : modes de validation', () => {
   })
 })
 
-describe('REQ-WEB-011 : Où est mon erreur ?', () => {
+describe('REQ-WEB-011 : localiser l’erreur avec « Indice ? » (REQ-WEB-033)', () => {
   const wrong = (game: Game, target: number) => (game.oracle.solution![target]! % 9) + 1
   const play = (target: number, digit: number) => {
     click(label(target))
@@ -234,12 +234,13 @@ describe('REQ-WEB-011 : Où est mon erreur ?', () => {
   })
 
   // Scenario REQ-WEB-011-S10 : aucune erreur
-  it('annonce qu’aucune erreur n’est détectée', () => {
+  it('ne signale aucune erreur quand tout est juste : il conseille la suite', () => {
     const game = show(Game.fromGivens(MAESTRO))
     const [a] = emptyCells(game)
     play(a!, game.oracle.solution![a!]!)
     fireEvent.click(whereButton())
-    expect(screen.getByRole('status')).toHaveTextContent('Aucune erreur détectée dans la partie en cours.')
+    expect(screen.getByRole('status')).not.toHaveTextContent(/erreur/i)
+    expect(screen.getByRole('status')).toHaveTextContent('Indice : les candidats ne sont pas à jour')
   })
 
   // Scenario REQ-WEB-011-S11 : élimination fautive

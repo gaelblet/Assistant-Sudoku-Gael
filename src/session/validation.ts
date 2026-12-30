@@ -22,6 +22,8 @@ export function wrongCells(board: SudokuBoard, oracle: ValidationOracle): Set<nu
 export interface ErrorReport {
   cell: number | null
   message: string
+  /** Vrai si une erreur a été trouvée (la case peut être nulle : élimination fautive). */
+  found: boolean
 }
 
 /**
@@ -29,7 +31,7 @@ export interface ErrorReport {
  * faux encore en place, ou un candidat solution retiré), puis dans le reste de la grille, par ordre de cases.
  */
 export function findFirstError(board: SudokuBoard, history: HistoryStack, oracle: ValidationOracle): ErrorReport {
-  if (!oracle.isActive()) return { cell: null, message: 'Aucune solution de référence : la validation est indisponible.' }
+  if (!oracle.isActive()) return { cell: null, message: 'Aucune solution de référence : la validation est indisponible.', found: false }
   const solution = oracle.solution!
   for (const entry of history.exportEntries().undo) {
     const diff = diffEntry(entry)
@@ -39,12 +41,14 @@ export function findFirstError(board: SudokuBoard, history: HistoryStack, oracle
         return {
           cell: diff.cell,
           message: `Première erreur : ${diff.played} en ${cellLabel(diff.cell)} (attendu : ${solution[diff.cell]}).`,
+          found: true,
         }
       }
     } else if (diff.kind === 'elimination' && !oracle.checkElimination(diff.cell, diff.played)) {
       return {
         cell: null,
         message: `Élimination fautive : candidat ${diff.played} retiré de ${cellLabel(diff.cell)} (c'est la solution de cette case).`,
+        found: true,
       }
     }
   }
@@ -54,7 +58,8 @@ export function findFirstError(board: SudokuBoard, history: HistoryStack, oracle
     return {
       cell: first,
       message: `Erreur : ${board.value(first)} en ${cellLabel(first)} (attendu : ${solution[first]}).`,
+      found: true,
     }
   }
-  return { cell: null, message: 'Aucune erreur détectée dans la partie en cours.' }
+  return { cell: null, message: 'Aucune erreur détectée dans la partie en cours.', found: false }
 }
