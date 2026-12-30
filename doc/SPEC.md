@@ -3895,6 +3895,76 @@ Feature: Demander un indice
       When j'évalue une copie avec l'option sans hidden singles
       Then les candidats sont ajoutés et les pointages appliqués, mais aucun chiffre n'est posé
 
+<!-- ============================================================ -->
+<!-- REQ-WEB-034 : Explication d'une technique proposée (lien)    -->
+<!-- Catégorie : Web                                              -->
+<!-- Priorité  : Should                                           -->
+<!-- Statut    : Spécifié                                         -->
+<!-- Lié à     : REQ-WEB-025, REQ-WEB-033                         -->
+<!-- ============================================================ -->
+Feature: Ouvrir l'explication d'une technique proposée
+  En tant que joueur, je veux que le nom d'une technique proposée par la Touche magique ou par « Indice ? » soit un lien vers une page qui
+  l'explique, ouverte dans un nouvel onglet, afin de comprendre la technique avant de l'utiliser. Les pages viennent du site Sudoku Megastar
+  (sudoku.megastar.fr) quand il en a une pour la technique, d'un autre site français sinon.
+
+  Rule: The application shall know a page that explains each technique of the list, and shall use Sudoku Megastar when it has one
+
+    @nominal
+    Scenario: REQ-WEB-034-S01 : Une page par technique
+      Given la liste des techniques
+      When je cherche le lien de chacune
+      Then toutes ont un lien https vers une page d'explication, la grande majorité sur sudoku.megastar.fr
+
+    @nominal
+    Scenario: REQ-WEB-034-S02 : Les pages de Sudoku Megastar
+      Given les techniques que Sudoku Megastar explique
+      When je regarde leur lien
+      Then Hidden Single, Naked Pair, Hidden Pair, Naked Triple, Hidden Triple, X-Wing, XY-Wing, XYZ-Wing, X-Chain, Swordfish, Sashimi X-Wing, Unique Rectangle, Hidden Rectangle, BUG+1, Sue de Coq, ALS-XZ, ALS-XY-Wing et AIC pointent vers la page de ce site qui les traite, et le pointage vers sa page « Réductions (locked candidate) »
+
+    @limite
+    Scenario: REQ-WEB-034-S03 : Techniques sans page propre
+      Given Naked Single, XYZ-Wing et AIC groupée
+      When je regarde leur lien
+      Then XYZ-Wing mène à la page XY-Wing de Sudoku Megastar, qui traite aussi le XYZ-Wing, AIC groupée à sa page AIC, et Naked Single à une page française d'un autre site, car Sudoku Megastar n'en a pas pour le Sudoku
+
+  Rule: The game screen shall make the technique named in a suggestion a link opened in a new tab
+
+    @nominal @ui
+    Scenario: REQ-WEB-034-S04 : Suggestion de la Touche magique
+      Given une grille évaluée où une technique permet d'avancer
+      When je touche « Touche magique »
+      Then le nom de la technique suggérée, dans le message, est un lien qui s'ouvre dans un nouvel onglet
+
+    @nominal @ui
+    Scenario: REQ-WEB-034-S05 : Conseil de « Indice ? »
+      Given aucune erreur et une technique à conseiller
+      When je touche « Indice ? »
+      Then le nom de la technique conseillée est un lien vers son explication, dans un nouvel onglet
+
+    @nominal @ui
+    Scenario: REQ-WEB-034-S06 : Conseil de pointage
+      Given un pointage en attente conseillé par « Indice ? »
+      When je lis le message
+      Then le mot « pointage » est un lien vers la page des réductions de Sudoku Megastar
+
+    @limite @ui
+    Scenario: REQ-WEB-034-S07 : Messages sans technique
+      Given une erreur signalée, des candidats manquants, une grille complète ou aucune technique disponible
+      When je lis le message
+      Then il n'y a aucun lien
+
+    @limite @ui
+    Scenario: REQ-WEB-034-S08 : Le lien disparaît avec le message
+      Given un message avec un lien
+      When je fais une autre action, par exemple Chercher, poser un chiffre ou toucher Annuler
+      Then le message suivant n'a pas de lien, sauf s'il en propose un lui-même
+
+    @nominal @ui
+    Scenario: REQ-WEB-034-S09 : Lien sûr et accessible
+      Given un lien d'explication
+      When je regarde ses attributs
+      Then il s'ouvre dans un nouvel onglet sans donner accès à la page d'origine ni lui transmettre l'adresse (noopener, noreferrer), son texte est le nom de la technique et une infobulle nomme le site
+
 ---
 ## 7. Caméra
 <!-- ============================================================ -->
