@@ -3831,13 +3831,13 @@ Feature: Demander un indice
       When je touche « Indice ? »
       Then le message nomme le candidat et la case, et la sélection ne change pas
 
-  Rule: The game screen shall, when there is no error, advise the next action without changing the grid, and without letting pending hidden singles ask for the Magic touch
+  Rule: The game screen shall, when there is no error, advise the next action without changing the grid: complete the annotations first if candidates are missing, then a single if there is one, then a pending pointing, then the simplest technique
 
     @nominal @ui
-    Scenario: REQ-WEB-033-S04 : Candidats à mettre à jour
-      Given aucune erreur et une grille dont les candidats manquent ou dont des pointages restent à faire
+    Scenario: REQ-WEB-033-S04 : Candidats manquants
+      Given aucune erreur et une grille à laquelle il manque des candidats (annotations incomplètes)
       When je touche « Indice ? »
-      Then le message conseille de lancer la Touche magique ou d'annoter, et rien n'est modifié
+      Then le message conseille de compléter les annotations, avec la Touche magique ou à la main, sans ton d'erreur, et rien n'est modifié
 
     @nominal @ui
     Scenario: REQ-WEB-033-S05 : Technique conseillée
@@ -3846,10 +3846,22 @@ Feature: Demander un indice
       Then la liste se place sur la plus simple de ces techniques et le message la nomme en invitant à toucher « Chercher », la grille et l'historique restant inchangés
 
     @nominal @ui
-    Scenario: REQ-WEB-033-S06 : Un hidden single en attente est conseillé, pas la Touche magique
-      Given des candidats à jour avec un Hidden Single encore à poser
+    Scenario: REQ-WEB-033-S06 : Un single en attente est conseillé avant un pointage
+      Given des candidats complets, un pointage encore à faire, et un Hidden Single (ou un Naked Single) à poser
       When je touche « Indice ? »
-      Then le conseil est « Hidden Single » et non de lancer la Touche magique
+      Then le conseil est « Hidden Single » (ou « Naked Single »), et non de lancer la Touche magique pour le pointage
+
+    @nominal @ui
+    Scenario: REQ-WEB-033-S12 : Un pointage en attente passe avant les techniques plus complexes
+      Given des candidats complets, un pointage encore à faire, et aucun single, la technique la plus simple étant plus complexe qu'un pointage
+      When je touche « Indice ? »
+      Then le message dit qu'un pointage est possible et conseille la Touche magique, la liste restant inchangée
+
+    @limite @ui
+    Scenario: REQ-WEB-033-S13 : Pointage en attente sans autre technique
+      Given des candidats complets, un pointage encore à faire et aucune technique disponible
+      When je touche « Indice ? »
+      Then le message conseille la Touche magique pour le pointage plutôt que de dire qu'aucune technique n'avance
 
     @limite @ui
     Scenario: REQ-WEB-033-S07 : Aucune technique
