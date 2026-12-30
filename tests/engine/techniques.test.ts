@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { SudokuBoard } from '../../src/engine/board'
-import { type Hint, TECHNIQUES, type TechniqueId, applyHint, findHint, findNextStep, findUniqueRectangleType4, linkBetween } from '../../src/engine/techniques'
+import { type Hint, TECHNIQUES, type TechniqueId, applyHint, findHint, findNextStep, findUniqueRectangleExtended, findUniqueRectangleType4, linkBetween } from '../../src/engine/techniques'
 import { runFullEvaluation } from '../../src/engine/evaluation'
 import { Game } from '../../src/session/game'
 import { type EncodedBoard, type EncodedHint, type PositionFixture, readFixture } from '../parity/format'
@@ -16,7 +16,7 @@ const IGNORES_DIGIT: TechniqueId[] = ['als_xz', 'aic', 'grouped_aic']
  */
 function expectParity(id: TechniqueId, hint: Hint | null, expected: EncodedHint | null, label: string): void {
   if (id === 'unique_rectangle' && expected === null && hint !== null) {
-    expect(hint.title, label).toMatch(/^Unique Rectangle Type 4 /)
+    expect(hint.title, label).toMatch(/^Unique Rectangle (Type 4|étendu) /)
     return
   }
   expect(encode(hint), label).toEqual(expected)
@@ -686,6 +686,88 @@ describe('REQ-WEB-030 : Unique Rectangle Type 4', () => {
     }
     expect(found).toBeGreaterThanOrEqual(0)
   }, 240000)
+})
+
+describe('REQ-WEB-031 : Unique Rectangle étendu', () => {
+  // Le motif de unique-rectangle-bug-2 : L2C4 et L2C6 {2,6} (12, 14), L4C4 et L4C6 {5,6} (30, 32), L9C4 {2,5} (75), L9C6 {2,4,5} (77)
+  const hexagon = (cells: Record<number, number[]> = {}) => boardWith({ 12: [2, 6], 14: [2, 6], 30: [5, 6], 32: [5, 6], 75: [2, 5], 77: [2, 4, 5], ...cells })
+
+  // Scenario REQ-WEB-031-S01
+  it('retire le 2 et le 5 de L9C6, qui garde le 4', () => {
+    const hint = findHint(hexagon(), 'unique_rectangle')!
+    expect(hint.title).toBe('Unique Rectangle étendu {2, 5, 6}')
+    expect(hint.focus).toEqual([12, 14, 30, 32, 75, 77])
+    expect(hint.eliminations).toEqual([
+      { cell: 77, digit: 2 },
+      { cell: 77, digit: 5 },
+    ])
+    expect(hint.explanation).toBe(
+      "Unique Rectangle étendu ({2, 5, 6}) sur [L2C4, L2C6, L4C4, L4C6, L9C4, L9C6] : ces six cases pourraient s'échanger sans changer les chiffres d'aucune ligne, colonne ni bloc (deux solutions) → éliminer 2@L9C6, 5@L9C6.",
+    )
+  })
+
+  // Scenario REQ-WEB-031-S02 : transposé (deux lignes sur trois colonnes)
+  it('deux lignes sur trois colonnes', () => {
+    const board = boardWith({ 28: [2, 6], 46: [2, 6], 30: [5, 6], 48: [5, 6], 35: [2, 5], 53: [2, 4, 5] })
+    const hint = findHint(board, 'unique_rectangle')!
+    expect(hint.title).toBe('Unique Rectangle étendu {2, 5, 6}')
+    expect(hint.eliminations).toEqual([
+      { cell: 53, digit: 2 },
+      { cell: 53, digit: 5 },
+    ])
+  })
+
+  // Scenario REQ-WEB-031-S03
+  it('aucun indice quand les paires ne forment pas un triangle', () => {
+    expect(findHint(hexagon({ 30: [5, 7], 32: [5, 7] }), 'unique_rectangle')).toBeNull()
+  })
+
+  // Scenario REQ-WEB-031-S04 : colonnes C3 et C4, dans deux piles de blocs
+  it('aucun indice quand les deux colonnes sont dans deux piles de blocs', () => {
+    expect(findUniqueRectangleExtended(boardWith({ 11: [2, 6], 12: [2, 6], 29: [5, 6], 30: [5, 6], 74: [2, 5], 75: [2, 4, 5] }))).toBeNull()
+  })
+
+  // Scenario REQ-WEB-031-S05
+  it('aucun indice sur un motif déjà contradictoire', () => {
+    expect(findUniqueRectangleExtended(hexagon({ 77: [2, 5] }))).toBeNull()
+  })
+
+  // Scenario REQ-WEB-031-S07
+  it('ne retire jamais un chiffre de la solution', () => {
+    const NAMES = ['Grille96', 'Grille97', 'Grille98', 'Maestro-45', 'Maestro-71', 'Maestro-78', 'Giga-99', 'Giga-101']
+    const start = performance.now()
+    for (const p of positions) {
+      const name = NAMES.find((n) => p.source.includes(n))
+      if (!name) continue
+      const solution = gridFixture(name).solution as number[]
+      const board = decodeBoard(p.board as EncodedBoard)
+      const consistent = Array.from({ length: 81 }, (_, c) => c).every((c) => board.value(c) !== null || board.hasCandidate(c, solution[c]!))
+      const hint = consistent ? findUniqueRectangleExtended(board) : null
+      for (const e of hint?.eliminations ?? []) expect(solution[e.cell], `position ${p.id} : ${hint!.explanation}`).not.toBe(e.digit)
+    }
+    for (const name of ['Grille96', 'Grille97', 'Grille98', 'Maestro-45', 'Maestro-71', 'Maestro-78', 'Giga-99', 'Giga-101', 'grille-bug-annotation']) {
+      const solution = gridFixture(name).solution!
+      const board = gridBoard(name)
+      runFullEvaluation(board)
+      for (let step = 0; step < 300; step++) {
+        const extra = findUniqueRectangleExtended(board)
+        for (const e of extra?.eliminations ?? []) expect(solution[e.cell], `${name}, étape ${step} : ${extra!.explanation}`).not.toBe(e.digit)
+        const hint = TECHNIQUES.map((t) => findHint(board, t.id)).find((h) => h !== null && h !== undefined)
+        if (!hint) break
+        applyHint(board, hint)
+        runFullEvaluation(board)
+      }
+    }
+    expect(performance.now() - start).toBeLessThan(120000)
+  }, 240000)
+
+  it('une recherche sans motif reste rapide', () => {
+    const full = new SudokuBoard()
+    for (let d = 1; d <= 9; d++) full.populateCandidatesForDigit(d)
+    const start = performance.now()
+    expect(findUniqueRectangleExtended(full)).toBeNull()
+    expect(performance.now() - start).toBeLessThan(500)
+  })
 })
 
 describe('REQ-WEB-019 : poissons', () => {

@@ -620,3 +620,22 @@ describe('REQ-WEB-030 : Unique Rectangle Type 4 à l’écran', () => {
     expect(game.history.undoCount()).toBe(1)
   })
 })
+
+// Feature: Unique Rectangle étendu à l'écran (REQ-WEB-031)
+describe('REQ-WEB-031 : Unique Rectangle étendu à l’écran', () => {
+  // Scenario REQ-WEB-031-S08 : le motif de unique-rectangle-bug-2
+  it('montre les six cases et retire le 2 et le 5 de L9C6', () => {
+    const game = Game.fromGivens(Array.from({ length: 81 }, () => null))
+    const notes: Record<number, number[]> = { 12: [2, 6], 14: [2, 6], 30: [5, 6], 32: [5, 6], 75: [2, 5], 77: [2, 4, 5] }
+    for (const [c, digits] of Object.entries(notes)) for (const d of digits) game.board.addCandidate(Number(c), d, { force: true })
+    show(game)
+    choose('unique_rectangle')
+    search()
+    for (const l of ['L2C4', 'L2C6', 'L4C4', 'L4C6', 'L9C4', 'L9C6']) expect(cell(l)).toHaveAttribute('data-hint', 'focus')
+    expect(screen.getByRole('status')).toHaveTextContent('Unique Rectangle étendu ({2, 5, 6})')
+    expect([...cell('L9C6').querySelectorAll('.hint-elim')].map((e) => e.textContent)).toEqual(['2', '5'])
+    fireEvent.click(validate())
+    expect(game.board.candidates(77)).toEqual([4])
+    expect(game.history.undoCount()).toBe(1)
+  })
+})

@@ -357,9 +357,108 @@ export function findUniqueRectangleType4(board: SudokuBoard, digit?: number): Hi
   return null
 }
 
-/** Unique Rectangle : les types 1 et 2 de Python, puis, s'ils ne trouvent rien, le type 4 propre à la version web. */
+/**
+ * Unique Rectangle étendu (REQ-WEB-031, propre à la version web) : six cases sur trois lignes et deux colonnes (ou deux lignes et trois
+ * colonnes). On énumère les façons de remplir ces six cases avec leurs candidats sans doublon dans une ligne, une colonne ou un bloc. Deux
+ * façons qui donnent exactement les mêmes chiffres dans chaque ligne, colonne et bloc se remplacent l'une par l'autre sans toucher au reste
+ * de la grille : une grille à solution unique n'en contient aucune. Un chiffre d'une case qui n'apparaît que dans de telles façons est retiré.
+ * Les chiffres des paires forment un triangle, comme {2,6}, {5,6} et {2,5}. Suppose une solution unique.
+ */
+export function findUniqueRectangleExtended(board: SudokuBoard): Hint | null {
+  const triples = combinations(range9, 3) as [number, number, number][]
+  // Cases utilisables : vides, de 2 à 4 candidats (au-delà, l'énumération grossit sans que le motif puisse être mortel).
+  const usable = Array.from({ length: CELLS }, (_, cell) => {
+    const count = board.value(cell) === null ? popcount(board.candidateMask(cell)) : 0
+    return count >= 2 && count <= 4
+  })
+  for (const byRows of [true, false]) {
+    for (const lines of triples) {
+      const at = (line: number, cross: number): number => (byRows ? line * 9 + cross : cross * 9 + line)
+      const okCrosses = range9.filter((cross) => lines.every((line) => usable[at(line, cross)]))
+      if (okCrosses.length < 2) continue
+      for (const [i, j] of pairs(okCrosses.length)) {
+        const crosses = [okCrosses[i]!, okCrosses[j]!]
+        const cells = lines.flatMap((line) => crosses.map((cross) => at(line, cross)))
+        const masks = cells.map((cell) => board.candidateMask(cell))
+        // Deux façons équivalentes diffèrent par l'échange des deux cases d'au moins deux lignes, qui doivent donc partager deux chiffres.
+        let swappable = 0
+        for (let k = 0; k < 3; k++) if (popcount(masks[2 * k]! & masks[2 * k + 1]!) >= 2) swappable++
+        if (swappable < 2) continue
+        const options = masks.map((mask) => digitsOf(mask))
+        const rowOfCell = cells.map(rowOf)
+        const colOfCell = cells.map(colOf)
+        const boxOfCell = cells.map(boxOf)
+        const assignments: number[][] = []
+        const current: number[] = []
+        const walk = (i: number) => {
+          if (i === cells.length) {
+            assignments.push([...current])
+            return
+          }
+          for (const d of options[i]!) {
+            let clash = false
+            for (let j = 0; j < i && !clash; j++) {
+              clash = current[j] === d && (rowOfCell[j] === rowOfCell[i] || colOfCell[j] === colOfCell[i] || boxOfCell[j] === boxOfCell[i])
+            }
+            if (clash) continue
+            current[i] = d
+            walk(i + 1)
+          }
+        }
+        walk(0)
+        if (assignments.length < 2) continue
+        // Signature : les chiffres de chaque ligne, colonne et bloc touchés (une case par emplacement d'unité).
+        const unitIds = new Map<string, number>()
+        const unitsOf = cells.map((_, i) => [`r${rowOfCell[i]}`, `c${colOfCell[i]}`, `b${boxOfCell[i]}`].map((key) => unitIds.get(key) ?? (unitIds.set(key, unitIds.size), unitIds.size - 1)))
+        const signature = (a: readonly number[]): string => {
+          const sets = new Array<number>(unitIds.size).fill(0)
+          a.forEach((d, i) => {
+            for (const unit of unitsOf[i]!) sets[unit] = sets[unit]! | (1 << (d - 1))
+          })
+          return sets.join(',')
+        }
+        const groups = new Map<string, number[][]>()
+        for (const a of assignments) {
+          const key = signature(a)
+          if (!groups.has(key)) groups.set(key, [])
+          groups.get(key)!.push(a)
+        }
+        const deadly = new Set<number[]>()
+        for (const group of groups.values()) if (group.length >= 2) group.forEach((a) => deadly.add(a))
+        if (deadly.size === 0) continue
+        const eliminations: { cell: number; digit: number }[] = []
+        let emptied = false
+        cells.forEach((cell, i) => {
+          const kept: number[] = []
+          for (const d of options[i]!) {
+            const using = assignments.filter((a) => a[i] === d)
+            const impossible = using.length > 0 && using.every((a) => deadly.has(a))
+            if (impossible) eliminations.push({ cell, digit: d })
+            else kept.push(d)
+          }
+          if (kept.length === 0) emptied = true
+        })
+        if (emptied || eliminations.length === 0) continue
+        eliminations.sort((p, q) => p.cell - q.cell || p.digit - q.digit)
+        const digits = [...new Set([...deadly].flatMap((a) => a))].sort((x, y) => x - y)
+        return {
+          strategyId: 'unique_rectangle',
+          title: `Unique Rectangle étendu {${digits.join(', ')}}`,
+          explanation: `Unique Rectangle étendu ({${digits.join(', ')}}) sur [${list(cells.map(cellLabel))}] : ces six cases pourraient s'échanger sans changer les chiffres d'aucune ligne, colonne ni bloc (deux solutions) → éliminer ${list(eliminations.map((e) => `${e.digit}@${cellLabel(e.cell)}`))}.`,
+          focus: cells,
+          placements: [],
+          eliminations,
+          links: [],
+        }
+      }
+    }
+  }
+  return null
+}
+
+/** Unique Rectangle : les types 1 et 2 de Python, puis, s'ils ne trouvent rien, le type 4 et le rectangle étendu propres à la version web. */
 export function findUniqueRectangle(board: SudokuBoard, digit?: number): Hint | null {
-  return findUniqueRectangleTypes12(board, digit) ?? findUniqueRectangleType4(board, digit)
+  return findUniqueRectangleTypes12(board, digit) ?? findUniqueRectangleType4(board, digit) ?? findUniqueRectangleExtended(board)
 }
 
 /** Hidden Rectangle : liens forts sur les lignes et colonnes d'un rectangle, le chiffre du « toit » est retiré (REQ-SOL-013). */
