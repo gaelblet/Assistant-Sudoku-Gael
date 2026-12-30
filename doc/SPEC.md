@@ -3734,6 +3734,69 @@ Feature: Unique Rectangle étendu à trois lignes
       When je choisis Unique Rectangle, je cherche, puis je valide le coup
       Then les six cases sont en jaune, les 2 et 5 de L9C6 sont cerclés de rouge, puis retirés en un coup annulable, et L9C6 n'a plus que le 4
 
+<!-- ============================================================ -->
+<!-- REQ-WEB-032 : Touche magique compacte et modifications mises en valeur -->
+<!-- Catégorie : Web                                              -->
+<!-- Priorité  : Should                                           -->
+<!-- Statut    : Spécifié                                         -->
+<!-- Lié à     : REQ-WEB-008, REQ-WEB-025                         -->
+<!-- ============================================================ -->
+Feature: Voir ce que la Touche magique vient de changer
+  En tant que joueur, je veux un bouton de Touche magique plus petit, pour que la liste des techniques soit mieux affichée, et voir ce qu'elle
+  vient de modifier quand ce n'est pas sa première utilisation, afin de repérer d'un coup d'œil les chiffres posés et les annotations changées.
+
+  Rule: The game screen shall show the Magic touch as a compact wand-and-stars button that keeps its name for assistive technologies
+
+    @nominal @ui
+    Scenario: REQ-WEB-032-S01 : Bouton compact
+      Given l'écran de jeu
+      When je regarde la Touche magique
+      Then le bouton affiche une baguette et des étoiles à la place du texte, garde le nom accessible « Touche magique » et une infobulle, et laisse plus de place à la liste des techniques
+
+  Rule: The game screen shall, from the second use of the Magic touch in a game, highlight the digits it placed, the candidates it added and the candidates it removed, until the next action
+
+    @nominal @ui
+    Scenario: REQ-WEB-032-S02 : Première utilisation
+      Given une partie où la Touche magique n'a jamais servi
+      When je touche « Touche magique »
+      Then rien n'est mis en valeur, puisque tous les candidats sont nouveaux
+
+    @nominal @ui
+    Scenario: REQ-WEB-032-S03 : Chiffres posés
+      Given une partie où la Touche magique a déjà servi et où une nouvelle pose est possible
+      When je touche « Touche magique »
+      Then la case du chiffre posé est mise en valeur
+
+    @nominal @ui
+    Scenario: REQ-WEB-032-S04 : Candidats ajoutés et retirés
+      Given une partie où la Touche magique a déjà servi et où elle ajoute et retire des candidats
+      When je touche « Touche magique »
+      Then les candidats ajoutés sont en vert, les candidats retirés restent visibles barrés en rouge, et une légende l'explique
+
+    @limite @ui
+    Scenario: REQ-WEB-032-S05 : La mise en valeur ne dure que jusqu'à l'action suivante
+      Given des modifications mises en valeur
+      When je pose un chiffre, annote, annule, rétablis, cherche une technique ou touche de nouveau la Touche magique
+      Then la mise en valeur et la légende disparaissent (ou se limitent aux nouvelles modifications)
+
+    @limite @ui
+    Scenario: REQ-WEB-032-S06 : Rien à modifier
+      Given une grille évaluée où la Touche magique n'a plus rien à faire
+      When je touche « Touche magique »
+      Then le message le dit et rien n'est mis en valeur
+
+    @nominal @ui
+    Scenario: REQ-WEB-032-S07 : Partie reprise
+      Given une partie rouverte dont l'historique contient déjà une Touche magique
+      When je touche « Touche magique »
+      Then ses modifications sont mises en valeur
+
+    @limite @ui
+    Scenario: REQ-WEB-032-S08 : Historique effacé
+      Given une partie réinitialisée, donc sans historique
+      When je touche « Touche magique »
+      Then c'est de nouveau une première utilisation, sans mise en valeur
+
 ---
 ## 7. Caméra
 <!-- ============================================================ -->
