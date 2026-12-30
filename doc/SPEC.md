@@ -3670,6 +3670,70 @@ Feature: Unique Rectangle Type 4
       When je choisis Unique Rectangle, je cherche, puis je valide le coup
       Then les quatre cases sont en jaune, le lien fort du 6 entre L4C4 et L4C6 est tracé en rouge avec le 6 mis en évidence, les 2 de L4C4 et L4C6 sont cerclés de rouge, puis retirés en un coup annulable
 
+<!-- ============================================================ -->
+<!-- REQ-WEB-031 : Unique Rectangle étendu (six cases)            -->
+<!-- Catégorie : Web                                              -->
+<!-- Priorité  : Should                                           -->
+<!-- Statut    : Spécifié                                         -->
+<!-- Lié à     : REQ-SOL-011, REQ-WEB-017, REQ-WEB-030            -->
+<!-- ============================================================ -->
+Feature: Unique Rectangle étendu à trois lignes
+  En tant que joueur, je veux que l'assistant reconnaisse le motif mortel de six cases (deux colonnes sur trois lignes, ou deux lignes sur
+  trois colonnes), afin de ne pas laisser passer des cas comme celui-ci : L2C4 et L2C6 {2,6}, L4C4 et L4C6 {5,6}, L9C4 {2,5} et L9C6
+  {2,4,5}. Si L9C6 valait 2 ou 5, ces six cases pourraient échanger leurs deux colonnes sans rien changer aux lignes, aux colonnes ni
+  aux blocs : deux solutions. Par unicité de la solution, L9C6 ne peut être ni 2 ni 5. Ce motif n'existe pas dans la version Python ; il
+  reste sous le nom « Unique Rectangle » dans la liste, comme le type 4. Il suppose une solution unique.
+
+  Rule: The engine shall, when Python's Unique Rectangle types 1 and 2 and the type 4 find nothing, search six-cell patterns made of three lines and two crossing lines, and eliminate every digit of a cell that appears only in assignments of the six cells that could be swapped for another one without changing the digits of any row, column or box
+
+    @nominal
+    Scenario: REQ-WEB-031-S01 : Le cas de L9C6
+      Given L2C4 et L2C6 {2,6}, L4C4 et L4C6 {5,6}, L9C4 {2,5} et L9C6 {2,4,5}
+      When je cherche un Unique Rectangle
+      Then le 2 et le 5 sont éliminés de L9C6, l'indice est un Unique Rectangle étendu {2, 5, 6} sur les six cases, et l'explication les nomme
+
+    @nominal
+    Scenario: REQ-WEB-031-S02 : Deux lignes sur trois colonnes
+      Given le même motif tourné d'un quart de tour
+      When je cherche un Unique Rectangle
+      Then le 2 et le 5 sont éliminés de la case qui porte le 4
+
+    @limite
+    Scenario: REQ-WEB-031-S03 : Motif non mortel
+      Given le même motif où L4C4 et L4C6 sont {5,7}, de sorte que les paires ne forment plus un triangle de trois chiffres
+      When je cherche un Unique Rectangle
+      Then aucun indice n'est trouvé
+
+    @limite
+    Scenario: REQ-WEB-031-S04 : Colonnes dans deux piles de blocs
+      Given le même motif avec une colonne dans le bloc de gauche et une dans le bloc de droite
+      When je cherche un Unique Rectangle
+      Then aucun indice n'est trouvé, car l'échange changerait le contenu des blocs
+
+    @limite
+    Scenario: REQ-WEB-031-S05 : Motif déjà contradictoire
+      Given le même motif où L9C6 n'a aussi que {2,5}
+      When je cherche un Unique Rectangle
+      Then aucun indice n'est trouvé : la grille serait invalide, et l'assistant ne retire pas tous les candidats d'une case
+
+    @nominal
+    Scenario: REQ-WEB-031-S06 : Priorité et parité avec Python
+      Given les positions des fixtures de parité
+      When je cherche un Unique Rectangle
+      Then l'indice est celui de Python quand Python en trouve un ; sinon il n'y en a pas, ou c'est un type 4 ou un rectangle étendu
+
+    @nominal
+    Scenario: REQ-WEB-031-S07 : Aucune solution éliminée
+      Given les positions cohérentes des fixtures de parité et les étapes de la résolution de neuf grilles
+      When je cherche un Unique Rectangle étendu
+      Then aucun chiffre de la solution n'est éliminé
+
+    @nominal @ui
+    Scenario: REQ-WEB-031-S08 : À l'écran
+      Given le motif de L9C6
+      When je choisis Unique Rectangle, je cherche, puis je valide le coup
+      Then les six cases sont en jaune, les 2 et 5 de L9C6 sont cerclés de rouge, puis retirés en un coup annulable, et L9C6 n'a plus que le 4
+
 ---
 ## 7. Caméra
 <!-- ============================================================ -->
