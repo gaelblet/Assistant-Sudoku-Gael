@@ -3610,7 +3610,7 @@ Feature: Chercher et valider un ALS-XY-Wing ou un Sue de Coq
 <!-- REQ-WEB-030 : Unique Rectangle Type 4 (paire conjuguée)      -->
 <!-- Catégorie : Web                                              -->
 <!-- Priorité  : Should                                           -->
-<!-- Statut    : Spécifié                                         -->
+<!-- Statut    : Testé                                            -->
 <!-- Lié à     : REQ-SOL-011, REQ-SOL-012, REQ-WEB-017, REQ-WEB-024 -->
 <!-- ============================================================ -->
 Feature: Unique Rectangle Type 4

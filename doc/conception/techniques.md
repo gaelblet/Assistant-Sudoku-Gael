@@ -1,6 +1,6 @@
 # Indices des techniques (REQ-WEB-015, REQ-WEB-016)
 
-Techniques portées depuis Python v2.3 : Naked Pair, Hidden Pair, Naked Triple, Hidden Triple (v1.0), puis Unique Rectangle, Hidden Rectangle et BUG+1 (v1.1), X-Wing, Swordfish et Sashimi X-Wing (v1.2), puis les deux singles comme indices (v1.3), XY-Wing, XYZ-Wing et X-Chain (v1.4), puis ALS-XZ, AIC et AIC groupée (v1.7), ALS-XY-Wing et Sue de Coq (v1.8).
+Techniques portées depuis Python v2.3 : Naked Pair, Hidden Pair, Naked Triple, Hidden Triple (v1.0), puis Unique Rectangle, Hidden Rectangle et BUG+1 (v1.1), X-Wing, Swordfish et Sashimi X-Wing (v1.2), puis les deux singles comme indices (v1.3), XY-Wing, XYZ-Wing et X-Chain (v1.4), puis ALS-XZ, AIC et AIC groupée (v1.7), ALS-XY-Wing et Sue de Coq (v1.8), Unique Rectangle type 4 (v1.9).
 
 ## Moteur : `src/engine/techniques.ts`
 
@@ -146,3 +146,21 @@ exclues de ce contrôle : tout raisonnement est faux sur une grille déjà fauss
   cases, puis le plus d'éliminations.
 - Rang dans la liste : Sue de Coq juste avant ALS-XZ, ALS-XY-Wing juste après (`TECHNIQUES`), donc dans les suggestions de la Touche magique.
 - Suite possible : porter ces deux techniques dans la version Python (v2.6) pour garder les deux versions alignées, avec des fixtures.
+
+## Unique Rectangle type 4 (REQ-WEB-030, v1.9)
+
+Cas rapporté sur `unique-rectangle-bug.json` : L2C4 et L2C6 {2,6} (le « sol »), L4C4 {1,2,5,6} et L4C6 {2,4,5,6} (le « toit »), le 6 n'ayant
+plus que ces deux places dans la ligne 4. Python (types 1 et 2) ne voyait rien : il lui faut un seul coin « en trop » ou le même chiffre en
+trop dans deux coins.
+
+- `findUniqueRectangleType4` : même parcours des rectangles que Python (deux blocs, quatre cases vides). Exactement deux cases ont la paire
+  {a, b} pour seuls candidats (le sol) ; les deux autres (le toit) doivent partager une maison. Si a n'a pas d'autre place que ces deux cases dans
+  cette maison (lien fort), b est retiré des deux cases du toit ; le test est fait aussi avec b conjugué. Soit le toit pose a, soit il pose b et
+  le rectangle est mortel (deux solutions), ce que l'unicité de la solution interdit. Les cases du toit en diagonale ne partagent aucune maison et
+  sont ignorées.
+- `findUniqueRectangle` (entrée « Unique Rectangle » de la liste) renvoie d'abord le résultat de Python (`findUniqueRectangleTypes12`), puis,
+  s'il n'y en a pas, le type 4. La parité avec Python reste donc exacte quand Python trouve quelque chose, et le test de parité accepte un type 4
+  seulement quand Python n'a rien.
+- L'indice porte `digit` (le chiffre conjugué) et `visualLinks` (le lien fort du toit) : l'écran trace le lien en rouge et met le chiffre en évidence.
+- Justesse : aucun chiffre de la solution n'est éliminé sur les positions cohérentes des fixtures ni à chaque étape de la résolution de neuf grilles.
+- Suite possible : le type 3 (le toit forme avec d'autres cases un ensemble verrouillé), s'il se présente.

@@ -1,4 +1,4 @@
-# Guide utilisateur — Assistant Sudoku (version web) v1.8.0
+# Guide utilisateur — Assistant Sudoku (version web) v1.9.0
 
 ## Table des matières
 
@@ -241,7 +241,7 @@ le message vous invite à lancer la Touche magique ou à annoter. La recherche n
 | X-Chain | sur un seul chiffre, une chaîne de liens forts et faibles qui alterne et commence et finit par un lien fort (écrite « L1C1 = L1C5 - L3C5 = L3C9 », « = » fort, « - » faible) : le chiffre sort des cases qui voient les deux extrémités |
 | Swordfish | le même motif sur trois lignes et trois colonnes |
 | Sashimi X-Wing | un X-Wing dont un coin manque, complété par des « ailerons » dans le bloc du coin manquant : le chiffre sort des cases de ce bloc qui voient les ailerons |
-| Unique Rectangle | quatre cases en rectangle sur deux blocs qui partagent une paire {a, b} : si trois n'ont que cette paire (type 1), a et b sortent de la quatrième ; si deux cases en ont un même chiffre en plus (type 2), ce chiffre sort des cases qui voient les deux |
+| Unique Rectangle | quatre cases en rectangle sur deux blocs qui partagent une paire {a, b} : si trois n'ont que cette paire (type 1), a et b sortent de la quatrième ; si deux cases en ont un même chiffre en plus (type 2), ce chiffre sort des cases qui voient les deux ; **type 4** (propre à la version web) : deux cases n'ont que {a, b} et, dans les deux autres, a n'a plus d'autre place dans leur ligne, colonne ou bloc (lien fort tracé en rouge), donc b sort de ces deux cases |
 | Hidden Rectangle | rectangle sur deux blocs où des liens forts sur ses lignes et colonnes forcent l'élimination d'un chiffre dans l'un des coins |
 | Sue de Coq | au croisement d'un bloc et d'une ligne (ou colonne), 2 ou 3 cases vides portent ensemble autant de chiffres que ces cases plus celles de deux « ensembles presque verrouillés » : un dans le reste de la ligne, un dans le reste du bloc, sans chiffre commun. Les chiffres de l'ensemble de la ligne sortent du reste de la ligne, ceux de l'ensemble du bloc sortent du reste du bloc, et un chiffre du croisement qui n'est dans aucun des deux ensembles sort des deux |
 | ALS-XZ | deux « ensembles presque verrouillés » (N cases qui portent N+1 chiffres) liés par un chiffre restreint : un autre chiffre commun est dans l'un des deux, donc sort des cases qui voient tous ses emplacements dans les deux ensembles |
@@ -250,7 +250,7 @@ le message vous invite à lancer la Touche magique ou à annoter. La recherche n
 | AIC groupée | une AIC dont certains nœuds sont des groupes de deux ou trois cases alignées dans un bloc (« le chiffre est dans l'une de ces cases ») |
 | BUG+1 | toutes les cases vides ont deux candidats sauf une qui en a trois : le chiffre qui évite un « BUG » est posé dans cette case |
 
-Sue de Coq et ALS-XY-Wing n'existent pas dans la version Python : ils sont propres à la version web. Leurs éliminations ont été vérifiées
+Sue de Coq, ALS-XY-Wing et le type 4 du Unique Rectangle n'existent pas dans la version Python : ils sont propres à la version web. Leurs éliminations ont été vérifiées
 sur les grilles de test sans jamais retirer un chiffre de la solution.
 
 Unique Rectangle, Hidden Rectangle et BUG+1 **supposent que la grille a une solution unique** : c'est le cas d'une grille bien
