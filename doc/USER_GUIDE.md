@@ -1,4 +1,4 @@
-# Guide utilisateur — Assistant Sudoku (version web) v1.14.0
+# Guide utilisateur — Assistant Sudoku (version web) v2.0.0
 
 ## Table des matières
 
@@ -18,7 +18,7 @@
 
 L'application s'ouvre dans le navigateur, à l'adresse où elle est publiée
 (<https://gaelblet.github.io/Assistant-Sudoku-Gael/>). Il n'y a rien à installer ni de compte à créer.
-Le numéro de version s'affiche sur l'écran d'accueil.
+Le numéro de version s'affiche en bas de l'écran d'accueil, à côté du lien **Guide d'utilisation** qui ouvre ce guide dans un nouvel onglet (connexion nécessaire).
 
 ### Installer comme une application
 
@@ -45,7 +45,7 @@ enregistrées dans le stockage du navigateur (voir [section 6](#6-garder-ses-par
 
 ## 2. Charger une grille
 
-L'écran d'accueil propose plusieurs façons de commencer, plus la reprise d'une partie.
+L'écran d'accueil présente l'application et propose plusieurs façons de commencer, plus la reprise d'une partie. Le bouton bleu en haut est l'action la plus utile : **Reprendre la partie en cours** s'il y en a une, sinon **Photographier une grille**.
 
 | Bouton | Effet |
 |--------|-------|
@@ -99,6 +99,19 @@ déplacent la sélection. **Commencer la partie** valide la grille.
 
 ## 3. Jouer et annoter
 
+### L'écran de jeu
+
+De haut en bas (sur un grand écran, la grille et le message sont à gauche, les commandes dans une carte à droite) :
+
+1. **La barre d'application** : le logo (et le nom sur un grand écran), le bouton « **Validation : …** » (voir [section 5](#5-vérifier-ses-erreurs)) et le menu **☰**.
+2. **La grille.**
+3. **La carte de message**, juste sous la grille : elle affiche les explications des indices, les comptes rendus de la Touche magique et les liens vers les
+   explications des techniques, avec leur légende. Sans message, elle rappelle de toucher une case ou de demander un indice.
+4. **L'historique et le mode** : **↶ Annuler**, **↷ Rétablir**, « **Mode : …** » et **💡 Indice ?**.
+5. **Le pavé** de chiffres de 1 à 9 et **Effacer**.
+6. **Les aides** : la **Touche magique** 🪄✨ et la liste des techniques.
+7. **Chercher** (bouton bleu, l'action principale) et **Valider le coup** (qui devient vert quand un indice est affiché).
+
 ### Sélectionner une case
 
 Touchez une case pour la sélectionner (fond bleu). Les cases de sa ligne, de sa colonne et de son bloc sont teintées,
@@ -107,7 +120,7 @@ en **rouge**.
 
 ### Trois modes de saisie
 
-Un **seul bouton** sous la grille, « **Mode : Chiffre** », « **Mode : Annotation** » ou « **Mode : Candidat** », indique le mode
+Un **seul bouton** sous le message, « **Mode : Chiffre** », « **Mode : Annotation** » ou « **Mode : Candidat** », indique le mode
 courant. Chaque toucher (ou appui sur **Espace**) passe au suivant, dans cet ordre : Chiffre, Annotation, Candidat, puis de nouveau
 Chiffre. En mode annotation le bouton est jaune, en mode candidat il est violet.
 
@@ -221,7 +234,7 @@ Quand plusieurs rectangles existent dans la grille, la recherche montre d'abord 
 La liste des techniques (les deux singles comprises) est à côté de la Touche magique ; **Chercher** et **Valider le coup** sont juste en dessous.
 Les indices sont les mêmes que dans la version Python.
 
-1. Choisissez une technique dans la liste, puis touchez **Chercher**. L'explication s'affiche sous les boutons, par exemple
+1. Choisissez une technique dans la liste, puis touchez **Chercher**. L'explication s'affiche dans la carte de message sous la grille, par exemple
    « Naked Pair ({1, 3}) en L2C1 et L5C1 (colonne 1) : éliminer 1 et 3 en L3C1, L7C1, L8C1. ».
 2. Sur la grille, les cases qui forment la paire ou le triplet sont **en jaune**, les cases où des candidats vont disparaître
    **en vert**, et ces candidats sont **cerclés de rouge**.
@@ -341,7 +354,7 @@ Limites :
 
 ### Le menu ☰
 
-Les actions rares sont rangées dans un menu qui se déplie : **Enregistrer**, **Ouvrir**, **Réinitialiser** et **Nouvelle grille**. Il se referme
+Le menu se trouve à droite de la barre d'application, en haut. Les actions rares y sont rangées : **Enregistrer**, **Ouvrir**, **Réinitialiser**, **Nouvelle grille** et, tout en bas, **Guide d'utilisation** (ce guide, dans un nouvel onglet). Il se referme
 après un choix, avec **Échap**, ou en touchant ailleurs.
 
 ### Réinitialiser la grille
@@ -353,7 +366,7 @@ d'abord dans un fichier. Comme les candidats retirés sont oubliés, la Touche m
 
 ### Enregistrer dans un fichier
 
-Ouvrez le menu **☰** (en haut à droite des commandes), puis touchez **Enregistrer** : l'application télécharge un fichier `sudoku-AAAA-MM-JJ-HHMM.json` qui contient la grille, les candidats, les exclusions
+Ouvrez le menu **☰** (en haut à droite), puis touchez **Enregistrer** : l'application télécharge un fichier `sudoku-AAAA-MM-JJ-HHMM.json` qui contient la grille, les candidats, les exclusions
 et **tout l'historique** (Annuler et Rétablir). Sur téléphone, le fichier arrive dans le dossier des téléchargements.
 
 ### Ouvrir un fichier

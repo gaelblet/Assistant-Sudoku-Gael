@@ -89,3 +89,10 @@ Pas encore portés : le pointage comme indice. ALS-XY-Wing, Sue de Coq et les ty
 - Dépôt distant GitHub : `origin` configuré (`gaelblet`). Le distant est en SHA-256 : le dépôt local a été converti
   (sauvegardes hors dépôt : `../Assistant-Sudoku-Gael-sha1.bundle` et `../Assistant-Sudoku-Gael.git-sha1-sauvegarde`) puis fusionné
   avec le `main` distant (LICENSE MIT). Premier envoi à faire par Gaël : `git push -u origin main`.
+
+## Interface v2.0 (REQ-WEB-035 à 037)
+
+Charte dans `src/App.css` (jetons `:root` : couleurs de marque, surfaces, états, rayons, ombres, `--tap: 2.75rem`), base dans `src/index.css`. Écran de jeu : `GameScreen` = barre
+d'application (`Brand`, validation, menu avec « Guide d'utilisation »), `board-column` (grille + carte de message `message-card`), `controls` (historique, mode, Indice ?, pavé, aides,
+Chercher/Valider). Une colonne sur téléphone, deux colonnes à partir de 900 × 560 px. Accueil : `hero`, action principale en bleu, lien du guide (`src/ui/links.ts`, `GUIDE_URL`).
+Les noms accessibles de tous les boutons sont inchangés ; l'icône et les émojis sont `aria-hidden`. Contrastes vérifiés par un test (`tests/ui/redesign.test.tsx`). Captures mobile / tablette / ordinateur avec Chrome pour juger.

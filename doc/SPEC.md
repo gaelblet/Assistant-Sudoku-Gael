@@ -3969,7 +3969,7 @@ Feature: Ouvrir l'explication d'une technique proposée
 <!-- REQ-WEB-035 : Écran de jeu repensé (version 2.0)             -->
 <!-- Catégorie : Web                                              -->
 <!-- Priorité  : Should                                           -->
-<!-- Statut    : Spécifié                                         -->
+<!-- Statut    : Testé                                            -->
 <!-- Lié à     : REQ-WEB-006, REQ-WEB-010, REQ-WEB-016, REQ-WEB-025, REQ-WEB-033 -->
 <!-- ============================================================ -->
 Feature: Un écran de jeu plus lisible et mieux organisé
@@ -4027,7 +4027,7 @@ Feature: Un écran de jeu plus lisible et mieux organisé
 <!-- REQ-WEB-036 : Accueil renouvelé et lien vers le guide d'utilisation -->
 <!-- Catégorie : Web                                              -->
 <!-- Priorité  : Should                                           -->
-<!-- Statut    : Spécifié                                         -->
+<!-- Statut    : Testé                                            -->
 <!-- Lié à     : REQ-WEB-001, REQ-WEB-004, REQ-WEB-035            -->
 <!-- ============================================================ -->
 Feature: Un accueil qui explique et un guide à portée de main
@@ -4072,7 +4072,7 @@ Feature: Un accueil qui explique et un guide à portée de main
 <!-- REQ-WEB-037 : Charte visuelle et accessibilité de l'interface -->
 <!-- Catégorie : Web                                              -->
 <!-- Priorité  : Should                                           -->
-<!-- Statut    : Spécifié                                         -->
+<!-- Statut    : Testé                                            -->
 <!-- Lié à     : REQ-WEB-035, REQ-WEB-036                         -->
 <!-- ============================================================ -->
 Feature: Une interface cohérente, tactile et accessible
