@@ -3,6 +3,7 @@ import { conflictingCells, findConflicts } from '../engine/conflicts'
 import { type Hint, type NextStep, TECHNIQUES, type TechniqueId, findNextStep } from '../engine/techniques'
 import { cellLabel } from '../engine/topology'
 import { writeAutosave } from '../session/autosave'
+import { type GridChange, isEmptyChange } from '../session/changes'
 import type { Game } from '../session/game'
 import type { ValidationMode } from '../session/validation'
 import { Grid } from './Grid'
@@ -39,6 +40,7 @@ export function GameScreen({ game, onNewGrid, onOpenText }: GameScreenProps) {
   const [summary, setSummary] = useState<string | null>(null)
   const [technique, setTechnique] = useState<TechniqueId>('naked_pair')
   const [hint, setHint] = useState<Hint | null>(null)
+  const [change, setChange] = useState<GridChange | null>(null)
   const fileInput = useRef<HTMLInputElement>(null)
   const menu = useRef<HTMLDivElement>(null)
 
@@ -49,6 +51,7 @@ export function GameScreen({ game, onNewGrid, onOpenText }: GameScreenProps) {
       saved.ok ? null : "La reprise automatique est indisponible : enregistrez la partie dans un fichier pour la garder.",
     )
     setHint(null)
+    setChange(null)
     refresh()
   }
 
@@ -56,6 +59,7 @@ export function GameScreen({ game, onNewGrid, onOpenText }: GameScreenProps) {
   const quiet = () => {
     setSummary(null)
     setHint(null)
+    setChange(null)
   }
 
   /** Cherche la technique choisie : explication, surlignage et « Valider le coup », ou message d'absence d'indice. */
@@ -63,6 +67,7 @@ export function GameScreen({ game, onNewGrid, onOpenText }: GameScreenProps) {
     const found = game.findHint(id)
     setTechnique(id)
     setHint(found)
+    setChange(null)
     const name = TECHNIQUES.find((t) => t.id === id)!.name
     if (found !== null) setSummary(found.explanation)
     else if (game.hasCandidates()) setSummary(`Aucun indice détecté pour ${name}.`)
@@ -79,6 +84,8 @@ export function GameScreen({ game, onNewGrid, onOpenText }: GameScreenProps) {
   }
 
   const magic = () => {
+    // À partir de la deuxième utilisation, ce que la Touche magique change est mis en valeur ; la première remplit tout.
+    const usedBefore = game.hasUsedMagic()
     const report = game.magic()
     // Rien à ajouter : chercher, du plus simple au plus complexe, ce qui permet d'avancer.
     const next = report === null ? findNextStep(game.board) : null
@@ -88,6 +95,10 @@ export function GameScreen({ game, onNewGrid, onOpenText }: GameScreenProps) {
         : `Touche magique : ${report.passes} passe${report.passes > 1 ? 's' : ''}, ${report.added} candidat${report.added > 1 ? 's' : ''} ajouté${report.added > 1 ? 's' : ''}, ${report.pointing} pointage${report.pointing > 1 ? 's' : ''}, ${report.hidden} hidden single${report.hidden > 1 ? 's' : ''} posé${report.hidden > 1 ? 's' : ''}.`,
     )
     changed()
+    if (usedBefore && report !== null) {
+      const found = game.lastChange()
+      setChange(found !== null && !isEmptyChange(found) ? found : null)
+    }
     if (next !== null) setTechnique(next)
   }
 
@@ -223,6 +234,7 @@ export function GameScreen({ game, onNewGrid, onOpenText }: GameScreenProps) {
           wrong={wrong}
           activeDigit={mode === 'candidate' ? activeDigit : null}
           hint={hint}
+          change={change}
         />
       </div>
       <div className="controls">
@@ -339,8 +351,8 @@ export function GameScreen({ game, onNewGrid, onOpenText }: GameScreenProps) {
         </div>
         <Keypad onDigit={enter} onErase={erase} activeDigit={mode === 'candidate' ? activeDigit : undefined} />
         <div className="solving" role="group" aria-label="Aides à la résolution">
-          <button type="button" className="magic" onClick={magic}>
-            <span aria-hidden="true">✨ </span>Touche magique
+          <button type="button" className="magic" aria-label="Touche magique" title="Touche magique" onClick={magic}>
+            <span aria-hidden="true">🪄✨</span>
           </button>
           <select
             aria-label="Technique"
@@ -368,6 +380,11 @@ export function GameScreen({ game, onNewGrid, onOpenText }: GameScreenProps) {
         {summary !== null && (
           <p className="status" role="status">
             {summary}
+          </p>
+        )}
+        {change !== null && (
+          <p className="legend" data-testid="magic-legend">
+            Touche magique : <span className="magic-key added">vert</span> posé ou ajouté, <span className="magic-key removed">rouge barré</span> retiré.
           </p>
         )}
         {hint !== null && (hint.links.length > 0 || (hint.visualLinks?.length ?? 0) > 0) && (

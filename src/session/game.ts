@@ -9,10 +9,12 @@ import {
   HistoryStack,
   DigitCycleCommand,
   FullEvaluationCommand,
+  MAGIC_LABEL,
   ResetToGivensCommand,
   SetValueCommand,
   ToggleCandidateCommand,
 } from './commands'
+import { type GridChange, diffSnapshots } from './changes'
 import { loadGame, saveGame } from './storage'
 import { type ErrorReport, findFirstError, wrongCells } from './validation'
 
@@ -90,6 +92,17 @@ export class Game {
     const command = new ApplyHintCommand(hint)
     return this.history.execute(command, this.board) ? command.applied : 0
   }
+  /** Vrai si la Touche magique figure déjà dans l'historique Annuler : elle a servi dans cette partie, y compris avant sa réouverture. */
+  hasUsedMagic(): boolean {
+    return this.history.exportEntries().undo.some((entry) => entry.label === MAGIC_LABEL)
+  }
+
+  /** Ce que le dernier coup de l'historique a changé, ou null s'il n'y en a pas. */
+  lastChange(): GridChange | null {
+    const entry = this.history.exportEntries().undo.at(-1)
+    return entry === undefined ? null : diffSnapshots(entry.before, entry.after)
+  }
+
   /** Cases dont la valeur posée est fausse d'après la solution de référence. */
   wrongCells(): Set<number> {
     return wrongCells(this.board, this.oracle)

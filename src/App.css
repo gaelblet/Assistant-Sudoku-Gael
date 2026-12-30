@@ -436,3 +436,42 @@ button.icon {
   stroke: #2563eb;
   stroke-dasharray: 5 4;
 }
+
+/* Touche magique compacte : une baguette et des étoiles ; la liste des techniques prend la place libérée */
+.solving button.magic {
+  flex: 0 0 auto;
+  min-width: 3.4rem;
+  padding: 0.3rem 0.6rem;
+  font-size: 1.35rem;
+  line-height: 1;
+}
+.solving select {
+  flex: 1;
+}
+/* Modifications de la dernière Touche magique (à partir de sa deuxième utilisation) */
+.cell.magic-placed {
+  background: #dcfce7;
+}
+.cell.magic-placed .value {
+  color: #15803d;
+  font-weight: 700;
+}
+.candidates .magic-added {
+  border-radius: 50%;
+  background: #bbf7d0;
+  color: #15803d;
+  font-weight: 700;
+}
+.candidates .magic-removed {
+  color: #dc2626;
+  text-decoration: line-through;
+  opacity: 0.85;
+}
+.magic-key.added {
+  color: #15803d;
+  font-weight: 700;
+}
+.magic-key.removed {
+  color: #dc2626;
+  text-decoration: line-through;
+}

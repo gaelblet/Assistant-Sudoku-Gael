@@ -162,8 +162,11 @@ export class PopulateDigitCandidatesCommand implements Command {
  * Touche magique : évaluation complète (candidats, pointages, hidden singles) en un seul coup annulable. Le rapport
  * de la dernière exécution reste disponible pour l'afficher.
  */
+/** Libellé de la Touche magique dans l'historique (identique à celui de la version Python). */
+export const MAGIC_LABEL = 'Évaluation complète (Touche magique)'
+
 export class FullEvaluationCommand implements Command {
-  readonly label = 'Évaluation complète (Touche magique)'
+  readonly label = MAGIC_LABEL
   readonly options: EvaluationOptions
   report: FullEvaluationReport | null = null
 

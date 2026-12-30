@@ -1,5 +1,6 @@
 import type { SudokuBoard } from '../engine/board'
 import type { Hint, HintLink } from '../engine/techniques'
+import type { GridChange } from '../session/changes'
 import { boxOf, cellLabel, colOf, rowOf } from '../engine/topology'
 
 export interface GridProps {
@@ -16,6 +17,8 @@ export interface GridProps {
   uncertain?: ReadonlySet<number>
   /** Indice affiché : cases de l'indice en jaune, cases touchées en vert, candidats éliminés cerclés de rouge. */
   hint?: Hint | null
+  /** Modifications de la dernière Touche magique, mises en valeur à partir de sa deuxième utilisation. */
+  change?: GridChange | null
 }
 
 /** Centre du candidat `digit` de la case, en unités de case (la grille fait 9 × 9). */
@@ -82,9 +85,12 @@ function describe(board: SudokuBoard, cell: number, isWrong: boolean): string {
 }
 
 /** Grille 9×9 : valeurs, énoncés et candidats en 3×3 dans chaque case vide. */
-export function Grid({ board, selected, onSelect, conflicts, wrong, uncertain, activeDigit, hint }: GridProps) {
+export function Grid({ board, selected, onSelect, conflicts, wrong, uncertain, activeDigit, hint, change }: GridProps) {
   const selectedValue = selected === null ? null : board.value(selected)
   const focus = new Set(hint?.focus ?? [])
+  const placedNow = new Set(change?.placed ?? [])
+  const addedNow = new Set(change?.added.map((c) => c.cell * 10 + c.digit) ?? [])
+  const removedNow = new Set(change?.removed.map((c) => c.cell * 10 + c.digit) ?? [])
   const links = [...(hint?.links ?? []), ...(hint?.visualLinks ?? [])]
   const placed = new Set(hint?.placements.map((p) => p.cell * 10 + p.digit) ?? [])
   const places = new Set(hint?.placements.map((p) => p.cell) ?? [])
@@ -110,6 +116,7 @@ export function Grid({ board, selected, onSelect, conflicts, wrong, uncertain, a
             if (conflicts?.has(cell)) classes.push('conflict')
             if (wrong?.has(cell)) classes.push('wrong')
             if (uncertain?.has(cell)) classes.push('uncertain')
+            if (placedNow.has(cell)) classes.push('magic-placed')
             if (places.has(cell) || (targets.has(cell) && !focus.has(cell))) classes.push('hint-target')
             else if (focus.has(cell)) classes.push('hint-focus')
             if (col % 3 === 2 && col !== 8) classes.push('box-right')
@@ -126,6 +133,7 @@ export function Grid({ board, selected, onSelect, conflicts, wrong, uncertain, a
                 data-conflict={conflicts?.has(cell) ? 'true' : undefined}
                 data-wrong={wrong?.has(cell) ? 'true' : undefined}
                 data-uncertain={uncertain?.has(cell) ? 'true' : undefined}
+                data-magic={placedNow.has(cell) ? 'placed' : undefined}
                 data-hint={places.has(cell) || (targets.has(cell) && !focus.has(cell)) ? 'target' : focus.has(cell) ? 'focus' : undefined}
                 onClick={() => onSelect(cell)}
               >
@@ -135,11 +143,30 @@ export function Grid({ board, selected, onSelect, conflicts, wrong, uncertain, a
                   </span>
                 ) : (
                   <span className="candidates" aria-hidden="true">
-                    {Array.from({ length: 9 }, (_, i) => (
-                      <span key={i} data-digit={i + 1} className={placed.has(cell * 10 + i + 1) ? 'hint-place' : eliminated.has(cell * 10 + i + 1) ? 'hint-elim' : hint?.digit === i + 1 && focus.has(cell) ? 'hint-digit' : activeDigit === i + 1 && board.hasCandidate(cell, i + 1) ? 'active-digit' : undefined}>
-                        {board.hasCandidate(cell, i + 1) ? i + 1 : ''}
-                      </span>
-                    ))}
+                    {Array.from({ length: 9 }, (_, i) => {
+                      const digit = i + 1
+                      const key = cell * 10 + digit
+                      const has = board.hasCandidate(cell, digit)
+                      const ghost = !has && removedNow.has(key)
+                      const className = placed.has(key)
+                        ? 'hint-place'
+                        : eliminated.has(key)
+                          ? 'hint-elim'
+                          : hint?.digit === digit && focus.has(cell)
+                            ? 'hint-digit'
+                            : ghost
+                              ? 'magic-removed'
+                              : has && addedNow.has(key)
+                                ? 'magic-added'
+                                : has && activeDigit === digit
+                                  ? 'active-digit'
+                                  : undefined
+                      return (
+                        <span key={i} data-digit={digit} className={className}>
+                          {has || ghost ? digit : ''}
+                        </span>
+                      )
+                    })}
                   </span>
                 )}
               </button>
