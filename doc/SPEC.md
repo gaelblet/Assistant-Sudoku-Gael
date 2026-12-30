@@ -2431,7 +2431,7 @@ Feature: Un écran de jeu moins chargé
       Then le menu s'ouvre et affiche les quatre actions, Nouvelle grille est exécutée et le referme, Échap le referme, un appui en dehors le referme
 
 <!-- ============================================================ -->
-<!-- REQ-WEB-011 : Validation par l'oracle et « Où est mon erreur ? » -->
+<!-- REQ-WEB-011 : Validation par l'oracle et « Où est mon erreur ? » (devenu « Indice ? » en v1.12, REQ-WEB-033) -->
 <!-- Catégorie : Web                                              -->
 <!-- Priorité  : Should                                           -->
 <!-- Statut    : Testé                                           -->
@@ -2448,12 +2448,12 @@ Feature: Voir ses erreurs en direct ou les demander quand on est bloqué
     Scenario: REQ-WEB-011-S01 : Grille à solution unique → contrôles actifs en mode DIFFÉRÉ
       Given une grille à solution unique
       When la partie s'affiche
-      Then le bouton de validation affiche « Validation : DIFFÉRÉ » et « Où est mon erreur ? » est actif
+      Then le bouton de validation affiche « Validation : DIFFÉRÉ » et « Indice ? » est actif
     @limite @ui
     Scenario: REQ-WEB-011-S02 : Grille sans solution unique → contrôles désactivés
       Given une grille à plusieurs solutions
       When la partie s'affiche
-      Then le bouton de validation affiche « Validation : OFF » et les deux boutons sont désactivés
+      Then le bouton de validation affiche « Validation : OFF » et est désactivé ; « Indice ? » reste actif mais ne contrôle pas les erreurs (REQ-WEB-033)
 
   Rule: The UI shall let the player switch between immediate and deferred mode at any time
 
@@ -2489,24 +2489,24 @@ Feature: Voir ses erreurs en direct ou les demander quand on est bloqué
   Rule: The UI shall locate the first error on request in either mode, without changing the grid or the history
 
     @nominal @ui
-    Scenario: REQ-WEB-011-S08 : « Où est mon erreur ? » sélectionne la première erreur
+    Scenario: REQ-WEB-011-S08 : « Indice ? » (depuis la v1.12, REQ-WEB-033) sélectionne la première erreur
       Given deux chiffres posés, dont un faux
-      When je touche « Où est mon erreur ? »
+      When je touche « Indice ? » (depuis la v1.12, REQ-WEB-033)
       Then la case erronée est sélectionnée, le message donne le chiffre posé et le chiffre attendu, et l'historique n'a pas changé
     @limite @ui
     Scenario: REQ-WEB-011-S09 : Erreur absente de l'historique → trouvée quand même
       Given une partie ouverte sans historique qui contient deux chiffres faux
-      When je touche « Où est mon erreur ? »
+      When je touche « Indice ? » (depuis la v1.12, REQ-WEB-033)
       Then la première case erronée par ordre de grille est sélectionnée
     @limite @ui
     Scenario: REQ-WEB-011-S10 : Aucune erreur → message dédié
       Given aucun chiffre faux
-      When je touche « Où est mon erreur ? »
+      When je touche « Indice ? » (depuis la v1.12, REQ-WEB-033)
       Then le message indique qu'aucune erreur n'est détectée
     @limite @ui
     Scenario: REQ-WEB-011-S11 : Élimination fautive → message sans changer la sélection
       Given un candidat solution retiré d'une case par le joueur
-      When je touche « Où est mon erreur ? »
+      When je touche « Indice ? » (depuis la v1.12, REQ-WEB-033)
       Then le message nomme le candidat et la case, et la sélection ne change pas
 
   Rule: The engine shall find the first error as the Python version does: in the order of the moves, then in grid order, skipping errors already corrected
@@ -3796,6 +3796,92 @@ Feature: Voir ce que la Touche magique vient de changer
       Given une partie réinitialisée, donc sans historique
       When je touche « Touche magique »
       Then c'est de nouveau une première utilisation, sans mise en valeur
+
+<!-- ============================================================ -->
+<!-- REQ-WEB-033 : Bouton « Indice ? » (erreur ou prochaine action) -->
+<!-- Catégorie : Web                                              -->
+<!-- Priorité  : Should                                           -->
+<!-- Statut    : Spécifié                                         -->
+<!-- Lié à     : REQ-WEB-011, REQ-WEB-020, REQ-WEB-025            -->
+<!-- ============================================================ -->
+Feature: Demander un indice
+  En tant que joueur, je veux un bouton « Indice ? » qui signale mon erreur si j'en ai fait une et sinon me conseille la prochaine action,
+  comme la Touche magique le fait quand elle ne trouve plus rien, mais sans passer par ses passes sur les hidden singles, afin d'être guidé sans
+  que l'application joue à ma place. Il remplace « Où est mon erreur ? ».
+
+  Rule: The game screen shall offer an « Indice ? » button, always enabled, in place of « Où est mon erreur ? »
+
+    @nominal @ui
+    Scenario: REQ-WEB-033-S01 : Le bouton remplace « Où est mon erreur ? »
+      Given l'écran de jeu
+      When je regarde la ligne de validation
+      Then le bouton « Indice ? » est là, « Où est mon erreur ? » n'existe plus, et « Indice ? » reste actif même quand la validation est désactivée faute de solution unique
+
+  Rule: The game screen shall, when the player made an error, select it and describe it exactly as « Où est mon erreur ? » did
+
+    @nominal @ui
+    Scenario: REQ-WEB-033-S02 : Chiffre faux
+      Given un chiffre faux posé
+      When je touche « Indice ? »
+      Then la case est sélectionnée et le message donne le chiffre posé et le chiffre attendu, sans modifier la grille ni l'historique
+
+    @limite @ui
+    Scenario: REQ-WEB-033-S03 : Candidat solution retiré
+      Given un candidat qui est la solution d'une case, retiré par le joueur
+      When je touche « Indice ? »
+      Then le message nomme le candidat et la case, et la sélection ne change pas
+
+  Rule: The game screen shall, when there is no error, advise the next action without changing the grid, and without letting pending hidden singles ask for the Magic touch
+
+    @nominal @ui
+    Scenario: REQ-WEB-033-S04 : Candidats à mettre à jour
+      Given aucune erreur et une grille dont les candidats manquent ou dont des pointages restent à faire
+      When je touche « Indice ? »
+      Then le message conseille de lancer la Touche magique ou d'annoter, et rien n'est modifié
+
+    @nominal @ui
+    Scenario: REQ-WEB-033-S05 : Technique conseillée
+      Given aucune erreur et des candidats à jour où une technique permet d'avancer
+      When je touche « Indice ? »
+      Then la liste se place sur la plus simple de ces techniques et le message la nomme en invitant à toucher « Chercher », la grille et l'historique restant inchangés
+
+    @nominal @ui
+    Scenario: REQ-WEB-033-S06 : Un hidden single en attente est conseillé, pas la Touche magique
+      Given des candidats à jour avec un Hidden Single encore à poser
+      When je touche « Indice ? »
+      Then le conseil est « Hidden Single » et non de lancer la Touche magique
+
+    @limite @ui
+    Scenario: REQ-WEB-033-S07 : Aucune technique
+      Given des candidats à jour où aucune technique disponible ne trouve d'indice
+      When je touche « Indice ? »
+      Then le message le dit et la liste garde le choix du joueur
+
+    @limite @ui
+    Scenario: REQ-WEB-033-S08 : Grille complète
+      Given une grille remplie sans erreur
+      When je touche « Indice ? »
+      Then le message dit que la grille est complète
+
+    @limite @ui
+    Scenario: REQ-WEB-033-S09 : Sans solution unique
+      Given une grille sans solution unique, donc sans contrôle d'erreur
+      When je touche « Indice ? »
+      Then le conseil de technique est donné comme d'habitude
+
+    @limite @ui
+    Scenario: REQ-WEB-033-S10 : L'indice précédent est effacé
+      Given un indice de technique affiché
+      When je touche « Indice ? »
+      Then l'indice affiché disparaît et le nouveau conseil le remplace
+
+  Rule: The engine shall be able to evaluate a copy of the grid without the hidden singles pass
+
+    @nominal
+    Scenario: REQ-WEB-033-S11 : Évaluation sans hidden singles
+      Given une grille dont la Touche magique poserait des hidden singles
+      When j'évalue une copie avec l'option sans hidden singles
+      Then les candidats sont ajoutés et les pointages appliqués, mais aucun chiffre n'est posé
 
 ---
 ## 7. Caméra
