@@ -1,4 +1,4 @@
-# Guide utilisateur — Assistant Sudoku (version web) v1.12.0
+# Guide utilisateur — Assistant Sudoku (version web) v1.13.0
 
 ## Table des matières
 
@@ -302,14 +302,16 @@ l'historique, et efface l'indice de technique éventuellement affiché.
    chiffre attendu, par exemple « Première erreur : 5 en L1C1 (attendu : 9). » Il cherche d'abord dans l'historique, dans l'ordre des
    coups, puis dans le reste de la grille. Si un candidat que vous avez retiré est en réalité la solution de sa case, un message
    l'indique, sans sélectionner de case.
-2. **Sinon, il conseille la prochaine action**, comme la Touche magique quand elle ne trouve plus rien, mais sans refaire ses passes :
-   - si les **candidats ne sont pas à jour** (candidats manquants, pointages à faire), il vous invite à lancer la Touche magique ou à
-     annoter ;
-   - sinon, il **choisit dans la liste la technique la plus simple qui permet d'avancer** et vous invite à toucher **Chercher** (« Indice :
-     Naked Pair permet d'avancer (choisi dans la liste : touchez Chercher). ») ; un **Hidden Single** à poser est conseillé comme
-     technique, il ne vous renvoie pas à la Touche magique ;
-   - si aucune technique ne convient : « Indice : aucune technique disponible ne permet d'avancer. » ; si la grille est remplie sans
-     erreur : « La grille est complète. »
+2. **Sinon, il conseille la prochaine action**, comme la Touche magique quand elle ne trouve plus rien, mais sans refaire ses passes. Dans l'ordre :
+   - si des **candidats manquent** (annotations incomplètes), il vous invite d'abord à les compléter, avec la Touche magique ou à la main : une technique
+     cherchée sur des annotations incomplètes pourrait se tromper ;
+   - sinon, si un **Hidden Single** ou un **Naked Single** est à poser, c'est ce qu'il conseille, **même s'il reste des candidats à retirer par pointage** : il ne
+     vous renvoie pas à la Touche magique pour cela. La technique est choisie dans la liste et le message vous invite à toucher **Chercher** (« Indice :
+     Hidden Single permet d'avancer (choisi dans la liste : touchez Chercher). ») ;
+   - sinon, si un **pointage** est possible (des candidats à retirer dans une ligne, une colonne ou un bloc), il le dit et conseille la Touche magique, qui le
+     fait, ou de retirer ces candidats à la main : le pointage est plus simple que les techniques suivantes ;
+   - sinon, il choisit dans la liste **la technique la plus simple** qui permet d'avancer ;
+   - si rien n'avance : « Indice : aucune technique disponible ne permet d'avancer. » ; si la grille est remplie sans erreur : « La grille est complète. »
 
 > Pour voir l'indice lui-même, touchez ensuite **Chercher**, puis **Valider le coup** pour l'appliquer. Corrigez une erreur vous-même, ou
 > utilisez **↶ Annuler**.
