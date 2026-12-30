@@ -138,3 +138,14 @@ comme la version Python. Le texte s'ouvre dans la version Python.
 - Pas de techniques ni d'indices : l'oracle ne sert qu'à annoter les fichiers exportés.
 - Les conflits sont surlignés, mais ne bloquent pas la saisie en cours de partie.
 - La capture par photo (REQ-CAM-001 à 004) n'est pas implémentée.
+
+## Touche magique compacte et modifications mises en valeur (REQ-WEB-032, v1.11)
+
+- Le bouton n'affiche plus que 🪄✨ (nom accessible et infobulle : « Touche magique ») et ne prend que sa largeur ; la liste des techniques occupe le reste de la ligne.
+- « Pas la première utilisation » se lit dans l'historique : `Game.hasUsedMagic()` cherche le libellé `MAGIC_LABEL` parmi les entrées Annuler. Cela tient
+  après une reprise automatique ou l'ouverture d'un fichier (l'historique est enregistré), et redevient faux après Réinitialiser.
+- Ce que la Touche magique a changé se déduit de l'entrée d'historique qu'elle vient d'écrire (`Game.lastChange()`, `diffSnapshots` dans `src/session/changes.ts`) :
+  chiffres posés, candidats ajoutés, candidats retirés des cases restées vides (y compris ceux qu'un chiffre posé retire chez ses voisines).
+  Pas de nouvel état à enregistrer : c'est un état d'écran de `GameScreen`, effacé par `changed()`, `quiet()` et la recherche d'une technique.
+- Quand la Touche magique ne change rien, elle n'écrit pas d'entrée : l'écran ne relit alors pas le dernier coup (sinon il montrerait l'ancien).
+- `Grid` : case posée (`magic-placed`), candidat ajouté (`magic-added`), candidat retiré gardé à l'écran en « fantôme » barré rouge (`magic-removed`).

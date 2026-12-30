@@ -3738,7 +3738,7 @@ Feature: Unique Rectangle étendu à trois lignes
 <!-- REQ-WEB-032 : Touche magique compacte et modifications mises en valeur -->
 <!-- Catégorie : Web                                              -->
 <!-- Priorité  : Should                                           -->
-<!-- Statut    : Spécifié                                         -->
+<!-- Statut    : Testé                                            -->
 <!-- Lié à     : REQ-WEB-008, REQ-WEB-025                         -->
 <!-- ============================================================ -->
 Feature: Voir ce que la Touche magique vient de changer

@@ -1,4 +1,4 @@
-# Guide utilisateur — Assistant Sudoku (version web) v1.10.0
+# Guide utilisateur — Assistant Sudoku (version web) v1.11.0
 
 ## Table des matières
 
@@ -155,7 +155,7 @@ Deux petits boutons fléchés, à gauche de la barre d'outils :
 
 ## 4. Les aides : Touche magique, singles et techniques
 
-Sous le pavé, le groupe « Aides à la résolution » réunit la **Touche magique** (un seul coup annulable) et la **liste des
+Sous le pavé, le groupe « Aides à la résolution » réunit la **Touche magique** (le bouton 🪄✨, petit pour laisser de la place à la liste ; un seul coup annulable) et la **liste des
 techniques**. Juste en dessous, **Chercher** affiche l'indice de la technique choisie et **Valider le coup** l'applique. Une ligne
 annonce ce qui a été fait ou trouvé.
 
@@ -182,6 +182,17 @@ Swordfish, Sashimi X-Wing, Unique Rectangle, Hidden Rectangle, BUG+1, Sue de Coq
 dans le message (« Technique suggérée : X-Wing (choisie dans la liste : touchez Chercher). ») : il ne reste qu'à toucher
 **Chercher**, puis **Valider le coup** si l'indice vous convient. Vous pouvez aussi choisir une autre technique dans la liste. La
 suggestion ne modifie pas la grille. Si aucune technique ne convient, le message le dit et la liste garde votre choix.
+
+**Ce que la Touche magique vient de changer.** La première fois, tout est nouveau : rien n'est mis en valeur. À partir de la deuxième
+utilisation, les modifications restent visibles jusqu'à votre prochain geste :
+
+- un chiffre qu'elle a posé a sa case **en vert**, en gras ;
+- un candidat qu'elle a **ajouté** est en vert sur fond vert clair ;
+- un candidat qu'elle a **retiré** (pointage, ou chiffre posé qui le retire chez les voisines) reste affiché, **barré en rouge**.
+
+Une ligne de légende le rappelle. Toucher une case pour y poser un chiffre, annoter, Annuler, Rétablir ou Chercher une technique efface la mise en
+valeur. Une partie rouverte depuis un fichier compte comme déjà commencée si son historique contient une Touche magique ; après Réinitialiser,
+l'historique est vide et la prochaine Touche magique est de nouveau une « première fois ».
 
 ### Naked Single et Hidden Single
 
