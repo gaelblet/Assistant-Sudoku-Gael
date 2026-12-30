@@ -597,3 +597,26 @@ describe('REQ-WEB-029 : ALS-XY-Wing et Sue de Coq', () => {
     expect(validate()).toBeEnabled()
   })
 })
+
+// Feature: Unique Rectangle Type 4 à l'écran (REQ-WEB-030)
+describe('REQ-WEB-030 : Unique Rectangle Type 4 à l’écran', () => {
+  // Scenario REQ-WEB-030-S08 : le motif de L2C4, L2C6, L4C4 et L4C6
+  it('montre le rectangle et le lien fort du 6, puis retire le 2 des deux cases du toit', () => {
+    const game = Game.fromGivens(Array.from({ length: 81 }, () => null))
+    const notes: Record<number, number[]> = { 12: [2, 6], 14: [2, 6], 30: [1, 2, 5, 6], 32: [2, 4, 5, 6], 28: [2, 3, 7], 33: [4, 9] }
+    for (const [c, digits] of Object.entries(notes)) for (const d of digits) game.board.addCandidate(Number(c), d, { force: true })
+    show(game)
+    choose('unique_rectangle')
+    search()
+    for (const l of ['L2C4', 'L2C6', 'L4C4', 'L4C6']) expect(cell(l)).toHaveAttribute('data-hint', 'focus')
+    expect(screen.getByRole('status')).toHaveTextContent('Unique Rectangle Type 4 ({2, 6})')
+    expect(document.querySelectorAll('[data-testid="hint-links"] line.hint-link.strong')).toHaveLength(1)
+    expect(cell('L4C4').querySelector('[data-digit="6"]')).toHaveClass('hint-digit')
+    expect([...cell('L4C4').querySelectorAll('.hint-elim')].map((e) => e.textContent)).toEqual(['2'])
+    expect([...cell('L4C6').querySelectorAll('.hint-elim')].map((e) => e.textContent)).toEqual(['2'])
+    fireEvent.click(validate())
+    expect(game.board.candidates(30)).toEqual([1, 5, 6])
+    expect(game.board.candidates(32)).toEqual([4, 5, 6])
+    expect(game.history.undoCount()).toBe(1)
+  })
+})

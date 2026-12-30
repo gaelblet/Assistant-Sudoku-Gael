@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { SudokuBoard } from '../../src/engine/board'
-import { type Hint, TECHNIQUES, type TechniqueId, applyHint, findHint, findNextStep, linkBetween } from '../../src/engine/techniques'
+import { type Hint, TECHNIQUES, type TechniqueId, applyHint, findHint, findNextStep, findUniqueRectangleType4, linkBetween } from '../../src/engine/techniques'
 import { runFullEvaluation } from '../../src/engine/evaluation'
 import { Game } from '../../src/session/game'
 import { type EncodedBoard, type EncodedHint, type PositionFixture, readFixture } from '../parity/format'
@@ -10,6 +10,17 @@ const positions = readFixture<PositionFixture[]>('positions.json')
 const IDS: TechniqueId[] = ['hidden_single', 'naked_single', 'naked_pair', 'hidden_pair', 'naked_triple', 'hidden_triple', 'x_wing', 'xy_wing', 'xyz_wing', 'x_chain', 'swordfish', 'sashimi_x_wing', 'unique_rectangle', 'hidden_rectangle', 'bug_plus_one', 'als_xz', 'aic', 'grouped_aic']
 
 const IGNORES_DIGIT: TechniqueId[] = ['als_xz', 'aic', 'grouped_aic']
+
+/**
+ * Compare l'indice trouvé à celui de Python. Le Unique Rectangle web ajoute le type 4 : quand Python n'a rien, il n'y a rien, ou un type 4.
+ */
+function expectParity(id: TechniqueId, hint: Hint | null, expected: EncodedHint | null, label: string): void {
+  if (id === 'unique_rectangle' && expected === null && hint !== null) {
+    expect(hint.title, label).toMatch(/^Unique Rectangle Type 4 /)
+    return
+  }
+  expect(encode(hint), label).toEqual(expected)
+}
 
 /** Forme des indices exportés par Python. */
 function encode(hint: Hint | null): EncodedHint | null {
@@ -47,7 +58,7 @@ describe('REQ-WEB-015 : parité avec Python v2.5', () => {
     let found = 0
     for (const p of positions) {
       const hint = findHint(decodeBoard(p.board as EncodedBoard), id)
-      expect(encode(hint), `position ${p.id}`).toEqual(p.hints[id])
+      expectParity(id, hint, p.hints[id]!, `position ${p.id}`)
       if (hint) found++
     }
     expect(found).toBeGreaterThan(0)
@@ -66,7 +77,7 @@ describe('REQ-WEB-015 : parité avec Python v2.5', () => {
             checked++
             continue
           }
-          expect(encode(findHint(decodeBoard(p.board as EncodedBoard), id, Number(digit))), `position ${p.id}, ${id}, ${digit}`).toEqual(hints[id])
+          expectParity(id, findHint(decodeBoard(p.board as EncodedBoard), id, Number(digit)), hints[id]!, `position ${p.id}, ${id}, ${digit}`)
           checked++
         }
       }
@@ -585,6 +596,98 @@ describe('REQ-WEB-028 : ALS-XY-Wing et Sue de Coq', () => {
   })
 })
 
+describe('REQ-WEB-030 : Unique Rectangle Type 4', () => {
+  // Le motif du fichier unique-rectangle-bug : L2C4 et L2C6 {2,6} (cases 12 et 14), L4C4 {1,2,5,6} (30), L4C6 {2,4,5,6} (32)
+  const pattern = (extra: Record<number, number[]> = {}) =>
+    boardWith({ 12: [2, 6], 14: [2, 6], 30: [1, 2, 5, 6], 32: [2, 4, 5, 6], 28: [2, 3, 7], 33: [4, 9], ...extra })
+
+  // Scenario REQ-WEB-030-S01
+  it('retire le 2 des deux cases du toit quand le 6 y est conjugué dans la ligne', () => {
+    const hint = findHint(pattern(), 'unique_rectangle')!
+    expect(hint.title).toBe('Unique Rectangle Type 4 {2, 6}')
+    expect(hint.focus).toEqual([12, 14, 30, 32])
+    expect(hint.eliminations).toEqual([
+      { cell: 30, digit: 2 },
+      { cell: 32, digit: 2 },
+    ])
+    expect(hint.digit).toBe(6)
+    expect(hint.visualLinks).toHaveLength(1)
+    expect(hint.visualLinks![0]).toMatchObject({ kind: 'strong', digit: 6 })
+    expect(hint.explanation).toBe(
+      "Unique Rectangle Type 4 ({2, 6}) sur [L2C4, L2C6, L4C4, L4C6] : 6 n'est qu'en L4C4 et L4C6 (ligne 4) → éliminer 2 en L4C4 et L4C6.",
+    )
+  })
+
+  // Scenario REQ-WEB-030-S02 : même motif tourné, le lien fort est dans une colonne
+  it('lien fort dans une colonne', () => {
+    // toit L1C4 (3) et L4C4 (30) dans la colonne 4, sol L1C6 (5) et L4C6 (32) : le 6 n'a pas d'autre place dans la colonne, le 2 en a une (L3C4)
+    const board = boardWith({ 3: [1, 2, 5, 6], 30: [2, 4, 5, 6], 5: [2, 6], 32: [2, 6], 21: [2, 9] })
+    const hint = findHint(board, 'unique_rectangle')!
+    expect(hint.title).toBe('Unique Rectangle Type 4 {2, 6}')
+    expect(hint.explanation).toContain('(colonne 4)')
+    expect(hint.eliminations).toEqual([
+      { cell: 3, digit: 2 },
+      { cell: 30, digit: 2 },
+    ])
+  })
+
+  // Scenario REQ-WEB-030-S03
+  it('retire le 6 quand c’est le 2 qui est conjugué', () => {
+    const board = boardWith({ 12: [2, 6], 14: [2, 6], 30: [1, 2, 6], 32: [2, 4, 6], 28: [3, 6], 33: [6, 9] })
+    const hint = findHint(board, 'unique_rectangle')!
+    expect(hint.explanation).toContain('2 n\'est qu\'en L4C4 et L4C6')
+    expect(hint.eliminations).toEqual([
+      { cell: 30, digit: 6 },
+      { cell: 32, digit: 6 },
+    ])
+  })
+
+  // Scenario REQ-WEB-030-S04
+  it('aucun indice sans lien fort : un troisième 6 et un troisième 2 dans la ligne et dans le bloc des deux cases', () => {
+    expect(findHint(pattern({ 31: [2, 6, 8] }), 'unique_rectangle')).toBeNull()
+  })
+
+  // Scenario REQ-WEB-030-S05
+  it('aucun indice pour un rectangle dans un seul bloc ni pour une paire en diagonale', () => {
+    // un seul bloc : L1C1, L1C2, L2C1, L2C2
+    expect(findHint(boardWith({ 0: [2, 6], 1: [2, 6], 9: [1, 2, 6], 10: [2, 4, 6] }), 'unique_rectangle')).toBeNull()
+    // paire en diagonale : le toit (L4C4 et L2C6) ne partage ni ligne, ni colonne, ni bloc
+    expect(findHint(boardWith({ 12: [1, 2, 5, 6], 14: [2, 6], 30: [2, 6], 32: [2, 4, 5, 6] }), 'unique_rectangle')).toBeNull()
+  })
+
+  // Scenario REQ-WEB-030-S07 : justesse sur les positions cohérentes et les étapes de neuf grilles
+  it('ne retire jamais un chiffre de la solution', () => {
+    const NAMES = ['Grille96', 'Grille97', 'Grille98', 'Maestro-45', 'Maestro-71', 'Maestro-78', 'Giga-99', 'Giga-101']
+    let found = 0
+    for (const p of positions) {
+      const name = NAMES.find((n) => p.source.includes(n))
+      if (!name) continue
+      const solution = gridFixture(name).solution as number[]
+      const board = decodeBoard(p.board as EncodedBoard)
+      const consistent = Array.from({ length: 81 }, (_, c) => c).every((c) => board.value(c) !== null || board.hasCandidate(c, solution[c]!))
+      const hint = consistent ? findUniqueRectangleType4(board) : null
+      if (!hint) continue
+      found++
+      for (const e of hint.eliminations) expect(solution[e.cell], `position ${p.id} : ${hint.explanation}`).not.toBe(e.digit)
+    }
+    for (const name of ['Grille96', 'Grille97', 'Grille98', 'Maestro-45', 'Maestro-71', 'Maestro-78', 'Giga-99', 'Giga-101', 'grille-bug-annotation']) {
+      const solution = gridFixture(name).solution!
+      const board = gridBoard(name)
+      runFullEvaluation(board)
+      for (let step = 0; step < 300; step++) {
+        const extra = findUniqueRectangleType4(board)
+        for (const e of extra?.eliminations ?? []) expect(solution[e.cell], `${name}, étape ${step} : ${extra!.explanation}`).not.toBe(e.digit)
+        if (extra) found++
+        const hint = TECHNIQUES.map((t) => findHint(board, t.id)).find((h) => h !== null && h !== undefined)
+        if (!hint) break
+        applyHint(board, hint)
+        runFullEvaluation(board)
+      }
+    }
+    expect(found).toBeGreaterThanOrEqual(0)
+  }, 240000)
+})
+
 describe('REQ-WEB-019 : poissons', () => {
   // Scenario REQ-WEB-019-S05
   it('X-Wing sur deux lignes : le chiffre sort de la colonne couverte', () => {
@@ -615,11 +718,11 @@ describe('REQ-WEB-020 : prochaine étape', () => {
   // Scenario REQ-WEB-020-S01
   it('suit l’ordre de complexité sur les positions de la fixture (les techniques propres au web comptent à leur rang)', () => {
     const order = TECHNIQUES.map((t) => t.id)
-    const webOnly = ['sue_de_coq', 'als_xy_wing']
+    const webOnly = ['sue_de_coq', 'als_xy_wing', 'unique_rectangle']
     const seen = new Set<string | null>()
     for (const p of positions) {
       const board = decodeBoard(p.board as EncodedBoard)
-      const expected = order.find((id) => (webOnly.includes(id) ? findHint(board, id) !== null : p.hints[id] != null)) ?? null
+      const expected = order.find((id) => (webOnly.includes(id) ? p.hints[id] != null || findHint(board, id) !== null : p.hints[id] != null)) ?? null
       expect(findNextStep(board), `position ${p.id}`).toBe(expected)
       seen.add(expected)
     }

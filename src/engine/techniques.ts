@@ -255,7 +255,7 @@ const pairs = (n: number): [number, number][] => combinations(Array.from({ lengt
  * Unique Rectangle de type 1 et 2 sur un rectangle qui occupe deux blocs (REQ-SOL-011, REQ-SOL-012). Suppose que la grille a une
  * solution unique : un rectangle dont les quatre cases se réduisent à la même paire donnerait deux solutions.
  */
-export function findUniqueRectangle(board: SudokuBoard, digit?: number): Hint | null {
+export function findUniqueRectangleTypes12(board: SudokuBoard, digit?: number): Hint | null {
   for (const [r1, r2] of pairs(9)) {
     for (const [k1, k2] of pairs(9)) {
       const rect = [r1 * 9 + k1, r1 * 9 + k2, r2 * 9 + k1, r2 * 9 + k2]
@@ -309,6 +309,57 @@ export function findUniqueRectangle(board: SudokuBoard, digit?: number): Hint | 
     }
   }
   return null
+}
+
+/**
+ * Unique Rectangle de type 4 (REQ-WEB-030, propre à la version web) : deux cases du rectangle (le « sol ») n'ont que la paire {a, b}, les
+ * deux autres (le « toit ») ont a, b et d'autres candidats et partagent une maison où a n'a pas d'autre place que ces deux cases. L'une des
+ * deux porte a ; si l'autre portait b, le rectangle serait mortel (deux solutions) : b est retiré des deux cases du toit. Suppose une
+ * solution unique. Parcours des rectangles comme Python.
+ */
+export function findUniqueRectangleType4(board: SudokuBoard, digit?: number): Hint | null {
+  for (const [r1, r2] of pairs(9)) {
+    for (const [k1, k2] of pairs(9)) {
+      const rect = [r1 * 9 + k1, r1 * 9 + k2, r2 * 9 + k1, r2 * 9 + k2]
+      if (rect.some((cell) => board.value(cell) !== null || board.candidateMask(cell) === 0)) continue
+      if (new Set(rect.map(boxOf)).size !== 2) continue
+      const common = rect.reduce((mask, cell) => mask & board.candidateMask(cell), 0x1ff)
+      if (popcount(common) < 2) continue
+      for (const [a, b] of combinations(digitsOf(common), 2) as [number, number][]) {
+        if (digit !== undefined && digit !== a && digit !== b) continue
+        const pair = (1 << (a - 1)) | (1 << (b - 1))
+        const floor = rect.filter((cell) => board.candidateMask(cell) === pair)
+        if (floor.length !== 2) continue
+        const roof = rect.filter((cell) => board.candidateMask(cell) !== pair) as [number, number]
+        for (const house of HOUSES) {
+          if (!roof.every((cell) => house.cells.includes(cell))) continue
+          for (const [conjugate, other] of [[a, b], [b, a]] as const) {
+            const places = house.cells.filter((cell) => board.hasCandidate(cell, conjugate))
+            if (places.length !== 2 || !roof.every((cell) => places.includes(cell))) continue
+            const eliminations = roof.filter((cell) => board.hasCandidate(cell, other)).map((cell) => ({ cell, digit: other }))
+            if (eliminations.length === 0) continue
+            return {
+              strategyId: 'unique_rectangle',
+              title: `Unique Rectangle Type 4 {${a}, ${b}}`,
+              explanation: `Unique Rectangle Type 4 ({${a}, ${b}}) sur [${list(rect.map(cellLabel))}] : ${conjugate} n'est qu'en ${cellLabel(roof[0])} et ${cellLabel(roof[1])} (${houseLabel(house)}) → éliminer ${other} en ${cellLabel(roof[0])} et ${cellLabel(roof[1])}.`,
+              focus: rect,
+              placements: [],
+              eliminations,
+              links: [],
+              digit: conjugate,
+              visualLinks: [linkBetween(board, conjugate, roof[0], roof[1])],
+            }
+          }
+        }
+      }
+    }
+  }
+  return null
+}
+
+/** Unique Rectangle : les types 1 et 2 de Python, puis, s'ils ne trouvent rien, le type 4 propre à la version web. */
+export function findUniqueRectangle(board: SudokuBoard, digit?: number): Hint | null {
+  return findUniqueRectangleTypes12(board, digit) ?? findUniqueRectangleType4(board, digit)
 }
 
 /** Hidden Rectangle : liens forts sur les lignes et colonnes d'un rectangle, le chiffre du « toit » est retiré (REQ-SOL-013). */
