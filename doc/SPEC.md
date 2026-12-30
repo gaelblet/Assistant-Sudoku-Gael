@@ -3606,6 +3606,70 @@ Feature: Chercher et valider un ALS-XY-Wing ou un Sue de Coq
       When je touche « Touche magique »
       Then la liste se place sur cette technique
 
+<!-- ============================================================ -->
+<!-- REQ-WEB-030 : Unique Rectangle Type 4 (paire conjuguée)      -->
+<!-- Catégorie : Web                                              -->
+<!-- Priorité  : Should                                           -->
+<!-- Statut    : Spécifié                                         -->
+<!-- Lié à     : REQ-SOL-011, REQ-SOL-012, REQ-WEB-017, REQ-WEB-024 -->
+<!-- ============================================================ -->
+Feature: Unique Rectangle Type 4
+  En tant que joueur, je veux que l'assistant reconnaisse le Unique Rectangle de type 4, afin de ne pas laisser passer des rectangles
+  comme celui de L2C4, L2C6, L4C4 et L4C6 : deux cases {2,6} en L2C4 et L2C6, et en L4C4 et L4C6 un 6 qui n'a plus que ces deux places dans
+  la ligne (lien fort). Un 2 dans L4C4 ou L4C6 forcerait le 6 dans l'autre case et dans les deux cases du dessus un motif mortel
+  (deux solutions) : le 2 est retiré de L4C4 et de L4C6. La version Python ne connaît que les types 1 et 2 ; ce type est propre à la version
+  web et reste sous le nom « Unique Rectangle » dans la liste. Comme les types 1 et 2, il suppose une solution unique.
+
+  Rule: The engine shall, when Python's Unique Rectangle types 1 and 2 find nothing, find a rectangle on two boxes whose two floor cells hold exactly the pair {a, b} and whose two roof cells share a house where one digit of the pair has no other place than the two roof cells, and remove the other digit of the pair from both roof cells
+
+    @nominal
+    Scenario: REQ-WEB-030-S01 : Le cas de L2C4, L2C6, L4C4, L4C6
+      Given les cases L2C4 et L2C6 {2,6}, L4C4 {1,2,5,6} et L4C6 {2,4,5,6}, et aucun autre 6 dans la ligne 4
+      When je cherche un Unique Rectangle
+      Then le 2 est éliminé de L4C4 et de L4C6, l'indice est un Type 4 {2, 6}, et l'explication nomme le rectangle, le chiffre conjugué et la maison
+
+    @nominal
+    Scenario: REQ-WEB-030-S02 : Lien fort dans une colonne
+      Given le même motif tourné d'un quart de tour, avec le lien fort dans une colonne
+      When je cherche un Unique Rectangle
+      Then le 2 est éliminé des deux cases du toit
+
+    @nominal
+    Scenario: REQ-WEB-030-S03 : L'autre chiffre de la paire
+      Given le même motif où c'est le 2 qui n'a plus que les deux places du toit
+      When je cherche un Unique Rectangle
+      Then le 6 est éliminé des deux cases du toit
+
+    @limite
+    Scenario: REQ-WEB-030-S04 : Pas de lien fort
+      Given le même motif avec un troisième 6 dans la ligne 4 et dans le bloc des deux cases du toit
+      When je cherche un Unique Rectangle
+      Then aucun indice n'est trouvé
+
+    @limite
+    Scenario: REQ-WEB-030-S05 : Rectangle dans un seul bloc ou dont les cases du toit ne se voient pas
+      Given un rectangle dans un seul bloc, puis un rectangle dont les cases de la paire sont en diagonale
+      When je cherche un Unique Rectangle
+      Then aucun indice n'est trouvé
+
+    @limite
+    Scenario: REQ-WEB-030-S06 : Les types 1 et 2 gardent la priorité et la parité avec Python
+      Given les positions des fixtures de parité
+      When je cherche un Unique Rectangle
+      Then l'indice est celui de Python quand Python en trouve un ; quand Python n'en trouve pas, il n'y en a pas, ou c'est un Type 4
+
+    @nominal
+    Scenario: REQ-WEB-030-S07 : Aucune solution éliminée
+      Given les positions cohérentes des fixtures de parité et les étapes de la résolution de neuf grilles
+      When je cherche un Unique Rectangle de type 4
+      Then aucun chiffre de la solution n'est éliminé
+
+    @nominal @ui
+    Scenario: REQ-WEB-030-S08 : À l'écran
+      Given le motif de L2C4, L2C6, L4C4 et L4C6
+      When je choisis Unique Rectangle, je cherche, puis je valide le coup
+      Then les quatre cases sont en jaune, le lien fort du 6 entre L4C4 et L4C6 est tracé en rouge avec le 6 mis en évidence, les 2 de L4C4 et L4C6 sont cerclés de rouge, puis retirés en un coup annulable
+
 ---
 ## 7. Caméra
 <!-- ============================================================ -->
